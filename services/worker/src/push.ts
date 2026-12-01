@@ -1,20 +1,26 @@
 /**
- * Optional push sender (PUSH_ENABLED=true): turns new notifications into Expo pushes.
- * Every notification is marked pushed_at, whether or not the user has a device token,
- * so the backlog never grows.
+ * Optional push sender (PUSH_ENABLED=true). Batches are claimed with claim_push_batch()
+ * (FOR UPDATE SKIP LOCKED, marks pushed_at), so any number of replicas can run this without
+ * double-sending (B11). The RPC only returns notifications the user wants (push prefs) and has a
+ * device for; everything else is marked pushed so the backlog never grows.
  */
+import { BRAND } from '@poddn/core';
 import { errorMessage, type Logger, silentLogger } from './log';
 import type { Db } from './supabase';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 
-interface NotificationRow {
-  id: string;
+export type PushType = 'follow' | 'like' | 'reply' | 'duet' | 'comment' | 'mention' | 'moderation';
+
+export interface PushItem {
+  notification_id: string;
   user_id: string;
-  type: 'follow' | 'like' | 'reply' | 'duet' | 'comment' | 'mention';
+  type: PushType;
+  message: string | null;
+  actor_name: string | null;
   blurb_id: string | null;
-  actor: { display_name: string | null; handle: string } | null;
-  blurb: { title: string | null } | null;
+  blurb_title: string | null;
+  tokens: string[] | null;
 }
 
 export interface PushMessage {
@@ -25,8 +31,9 @@ export interface PushMessage {
   data: Record<string, string | null>;
 }
 
-export function pushCopy(n: Pick<NotificationRow, 'type' | 'actor' | 'blurb'>): { title: string; body?: string } {
-  const who = n.actor?.display_name || (n.actor?.handle ? `@${n.actor.handle}` : 'Someone');
+export function pushCopy(n: Pick<PushItem, 'type' | 'actor_name' | 'blurb_title' | 'message'>): { title: string; body?: string } {
+  if (n.type === 'moderation') return { title: BRAND.name, body: n.message ?? 'There’s an update about your account.' };
+  const who = n.actor_name || 'Someone';
   const title = {
     follow: `${who} followed you`,
     like: `${who} liked your blurb`,
@@ -35,45 +42,36 @@ export function pushCopy(n: Pick<NotificationRow, 'type' | 'actor' | 'blurb'>): 
     comment: `${who} commented on your blurb`,
     mention: `${who} mentioned you`,
   }[n.type];
-  const t = n.blurb?.title?.trim();
+  const t = n.blurb_title?.trim();
   return t ? { title, body: `“${t}”` } : { title };
 }
 
-export function startPushSender(db: Db, opts: { intervalMs: number; accessToken: string | null; log?: Logger }) {
+export function buildMessages(items: PushItem[]): PushMessage[] {
+  const messages: PushMessage[] = [];
+  for (const n of items) {
+    const copy = pushCopy(n);
+    for (const to of n.tokens ?? []) {
+      messages.push({ to, ...copy, sound: 'default', data: { type: n.type, blurb_id: n.blurb_id, notification_id: n.notification_id } });
+    }
+  }
+  return messages;
+}
+
+export function startPushSender(db: Db, opts: { intervalMs: number; accessToken: string | null; log?: Logger; fetchImpl?: typeof fetch }) {
   const log = opts.log ?? silentLogger;
+  const doFetch = opts.fetchImpl ?? fetch;
   let timer: NodeJS.Timeout | null = null;
   let stopped = false;
   let running: Promise<void> | null = null;
 
   const sendBatch = async () => {
-    const since = new Date(Date.now() - 24 * 3600_000).toISOString();
-    const { data, error } = await db
-      .from('notifications')
-      .select('id, user_id, type, blurb_id, actor:profiles!notifications_actor_id_fkey(display_name, handle), blurb:blurbs(title)')
-      .is('pushed_at', null)
-      .gte('created_at', since)
-      .order('created_at', { ascending: true })
-      .limit(100);
+    const { data, error } = await db.rpc('claim_push_batch', { p_limit: 200 });
     if (error) throw new Error(error.message);
-    const rows = (data ?? []) as unknown as NotificationRow[];
-    if (!rows.length) return;
-
-    const userIds = [...new Set(rows.map((r) => r.user_id))];
-    const { data: tokens, error: tokErr } = await db.from('push_tokens').select('user_id, token').in('user_id', userIds);
-    if (tokErr) throw new Error(tokErr.message);
-    const byUser = new Map<string, string[]>();
-    for (const t of tokens ?? []) byUser.set(t.user_id, [...(byUser.get(t.user_id) ?? []), t.token]);
-
-    const messages: PushMessage[] = [];
-    for (const r of rows) {
-      const copy = pushCopy(r);
-      for (const to of byUser.get(r.user_id) ?? []) {
-        messages.push({ to, ...copy, sound: 'default', data: { type: r.type, blurb_id: r.blurb_id, notification_id: r.id } });
-      }
-    }
+    const items = (data ?? []) as PushItem[];
+    const messages = buildMessages(items);
     for (let i = 0; i < messages.length; i += 100) {
       const chunk = messages.slice(i, i + 100);
-      const res = await fetch(EXPO_PUSH_URL, {
+      const res = await doFetch(EXPO_PUSH_URL, {
         method: 'POST',
         headers: {
           accept: 'application/json',
@@ -82,16 +80,18 @@ export function startPushSender(db: Db, opts: { intervalMs: number; accessToken:
         },
         body: JSON.stringify(chunk),
       });
-      if (!res.ok) throw new Error(`expo push ${res.status}`);
+      if (!res.ok) {
+        // Already claimed: these won't be retried. Log loudly instead of looping.
+        log.error('expo push failed', { status: res.status, messages: chunk.length });
+        continue;
+      }
       const body = (await res.json()) as { data?: { status: string; details?: { error?: string } }[] };
       const dead = (body.data ?? [])
         .map((d, j) => (d.status === 'error' && d.details?.error === 'DeviceNotRegistered' ? chunk[j]!.to : null))
         .filter((t): t is string => !!t);
       if (dead.length) await db.from('push_tokens').delete().in('token', dead);
     }
-    const { error: markErr } = await db.from('notifications').update({ pushed_at: new Date().toISOString() }).in('id', rows.map((r) => r.id));
-    if (markErr) throw new Error(markErr.message);
-    log.info('push batch sent', { notifications: rows.length, messages: messages.length });
+    if (items.length) log.info('push batch sent', { notifications: items.length, messages: messages.length });
   };
 
   const schedule = () => {
@@ -107,6 +107,7 @@ export function startPushSender(db: Db, opts: { intervalMs: number; accessToken:
   };
   schedule();
   return {
+    sendBatch,
     async stop() {
       stopped = true;
       if (timer) clearTimeout(timer);

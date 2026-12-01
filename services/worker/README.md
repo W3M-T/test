@@ -6,19 +6,37 @@ One long-running Node 22 process that:
    `FOR UPDATE SKIP LOCKED`, so you can run several replicas), then:
    download `uploads/{uid}/{id}.*` → trim leading/trailing silence → two-pass loudness
    normalize to **−16 LUFS / −1.5 dBTP** → mono 44.1 kHz AAC (`+faststart`) → 64 waveform
-   bars → upload `audio/blurbs/{id}.m4a` → transcribe with **word timestamps** (captions)
-   → moderate → suggest title/topic if the author left them blank → `status = 'ready'`.
+   bars → transcribe with **word timestamps** (captions; the transcript is saved on the row
+   right away so retries never pay twice) → suggest title/topic if the author left them blank
+   → **moderate transcript + caption + title** → only then upload to the public
+   `audio/blurbs/{id}.m4a` and set `status = 'ready'`.
    Unreadable or silent uploads are marked `failed` without retrying; transient errors go
    back to the queue via `fail_job()` (3 attempts, quadratic backoff).
-2. **Cleans up deletions** (`delete_audio` jobs).
-3. **Refreshes ranking** every `SCORE_INTERVAL_MS` (`refresh_blurb_scores()`).
-4. **Sends push notifications** (optional, `PUSH_ENABLED=true`, via Expo).
-5. Serves **`GET /health`** (runner, scoring and AI status as JSON).
+2. **Fails closed.** Anything moderation can't clear goes to the private `quarantine` bucket:
+   severe categories ⇒ `removed`; flagged, no provider, provider down on the last attempt,
+   nothing to screen, or over the AI budget ⇒ `held` for a moderator (`mod_held()`). Every
+   automated decision is written to `mod_actions` and the author gets a `moderation`
+   notification (`log_moderation_event()`).
+3. **Screens text.** `moderate_comment` (every new comment; flagged ⇒ hidden) and
+   `moderate_profile` (display name / bio changes; flagged field cleared). Comments stay up when
+   no provider is configured — reports are the backstop.
+4. **Moves audio for moderators.** `quarantine_audio` (a published blurb was removed) and
+   `publish_audio` (a held blurb was approved / restored).
+5. **Deletes.** `delete_audio` (author deleted a blurb) and `delete_account` (purges uploads,
+   avatars and audio in both buckets, then deletes the auth user, which cascades every row).
+6. **Refreshes ranking** every `SCORE_INTERVAL_MS` (`refresh_blurb_scores()` holds an advisory
+   lock, so only one replica refreshes at a time).
+7. **Sends push notifications** (optional, `PUSH_ENABLED=true`, via Expo). Batches are claimed
+   with `claim_push_batch()` (SKIP LOCKED) and respect each user's push preferences.
+8. **Caps AI spend.** Every paid call is recorded with `record_ai_usage()`; past
+   `AI_DAILY_BUDGET_USD` paid calls stop and new blurbs are held.
+9. Serves **`GET /health`** (runner, scoring, moderation and budget status as JSON); reports
+   errors to Sentry when `SENTRY_DSN` is set.
 
-| Step | Provider | Fallback when unavailable |
+| Step | Provider | When unavailable |
 | --- | --- | --- |
-| Transcription | OpenAI `whisper-1` (`verbose_json`, word + segment timestamps) | publish without captions |
-| Moderation | OpenAI `omni-moderation-latest` | publish, flagged for review |
+| Transcription | OpenAI `whisper-1` (`verbose_json`, word + segment timestamps) | retried; on the last attempt the blurb is held |
+| Moderation | OpenAI `omni-moderation-latest` | retried; then **held** (never published unscreened) |
 | Title + topic | Claude (`CLAUDE_MODEL`, default `claude-haiku-5-5`), structured JSON output | keyword heuristics |
 
 `whisper-1` is used because it's the transcription model that returns **word-level**
@@ -26,9 +44,9 @@ timestamps; the newer `gpt-*-transcribe` models only return text or coarse diari
 segments. Words are aligned back onto the punctuated transcript to make caption lines.
 
 Moderation only **removes** automatically for `sexual/minors`, `hate/threatening`,
-`harassment/threatening`, `self-harm/instructions`, `illicit/violent`. Everything else is
-recorded in `blurbs.moderation` for review. Someone talking about their own struggles
-is not removed.
+`harassment/threatening`, `self-harm/instructions`, `illicit/violent`. Anything else that's
+flagged is **held** for a human. Someone talking about their own struggles is not removed.
+See [`docs/RUNBOOKS.md`](../../docs/RUNBOOKS.md) for the moderator workflow.
 
 ## Run locally
 
@@ -49,7 +67,8 @@ Requires `ffmpeg` + `ffprobe` on `PATH` (the Docker image installs them).
    That selects `services/worker/Dockerfile`, the `/health` healthcheck, restart-on-failure,
    and watch paths so only worker/core changes redeploy it.
 3. **Variables**: at least `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`; add
-   `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` for captions, moderation and titles
+   `OPENAI_API_KEY` (required in practice: without it every blurb is held) and
+   `ANTHROPIC_API_KEY` for titles; optionally `AI_DAILY_BUDGET_USD` and `SENTRY_DSN`
    (full list in `.env.example`). Railway provides `PORT`.
 4. Scale with replicas or `WORKER_CONCURRENCY`; jobs never double-process.
 

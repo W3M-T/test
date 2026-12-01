@@ -17,6 +17,9 @@ export interface WorkerConfig {
   port: number;
   workerId: string;
   audioBitrate: string;
+  /** Estimated USD per day across OpenAI + Anthropic; 0 = no cap. */
+  aiDailyBudgetUsd: number;
+  sentryDsn: string | null;
 }
 
 function int(name: string, fallback: number, min = 0): number {
@@ -24,6 +27,14 @@ function int(name: string, fallback: number, min = 0): number {
   if (raw == null || raw === '') return fallback;
   const n = Number.parseInt(raw, 10);
   if (!Number.isFinite(n) || n < min) throw new Error(`${name} must be an integer >= ${min} (got "${raw}")`);
+  return n;
+}
+
+function num(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw == null || raw === '') return fallback;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) throw new Error(`${name} must be a number >= 0 (got "${raw}")`);
   return n;
 }
 
@@ -54,5 +65,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     port: int('PORT', 8080, 1),
     workerId: opt('WORKER_ID') ?? `${opt('RAILWAY_REPLICA_ID') ?? hostname()}-${process.pid}`,
     audioBitrate: opt('AUDIO_BITRATE') ?? '64k',
+    aiDailyBudgetUsd: num('AI_DAILY_BUDGET_USD', 25),
+    sentryDsn: opt('SENTRY_DSN'),
   };
 }

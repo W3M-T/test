@@ -90,8 +90,12 @@ describe('moderation summary', () => {
 
 describe('push copy', () => {
   it('names the actor and quotes the blurb', () => {
-    expect(pushCopy({ type: 'reply', actor: { display_name: 'Maya', handle: 'maya' }, blurb: { title: 'Opinions > audiences' } }))
+    expect(pushCopy({ type: 'reply', actor_name: 'Maya', blurb_title: 'Opinions > audiences', message: null }))
       .toEqual({ title: 'Maya replied with their voice', body: '“Opinions > audiences”' });
-    expect(pushCopy({ type: 'follow', actor: null, blurb: null })).toEqual({ title: 'Someone followed you' });
+    expect(pushCopy({ type: 'follow', actor_name: null, blurb_title: null, message: null })).toEqual({ title: 'Someone followed you' });
+  });
+  it('sends moderation notices verbatim', () => {
+    expect(pushCopy({ type: 'moderation', actor_name: null, blurb_title: null, message: 'Your blurb was removed.' }))
+      .toEqual({ title: 'Poddn', body: 'Your blurb was removed.' });
   });
 });

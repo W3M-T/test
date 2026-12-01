@@ -248,9 +248,13 @@ export function createSupabaseApi(sb: SupabaseClient): PoddnApi {
       await sb.rpc('track_event', { p_name: event, p_props: props });
     },
     async completeOnboarding(input) {
-      return check(await sb.rpc('complete_onboarding', {
+      // Returns the profile with ok: true, or { ok: false, code: 'underage', error } — the server
+      // records an underage attempt instead of raising, so the block isn't rolled back.
+      const res = check(await sb.rpc('complete_onboarding', {
         p_handle: input.handle, p_display_name: input.display_name, p_topics: input.topics, p_birthdate: input.birthdate,
-      })) as Profile;
+      })) as (Profile & { ok?: boolean }) | { ok: false; code: string; error: string };
+      if (res.ok === false && 'error' in res) throw new ApiError(res.error, res.code);
+      return res as Profile;
     },
     async deleteAccount() {
       check(await sb.rpc('delete_my_account'));

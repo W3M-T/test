@@ -37,7 +37,7 @@ export default function BlurbDetail() {
 
   // Conversation mode: the original, then every voice reply, back to back.
   useEffect(() => {
-    if (!blurb.data || replies.isLoading) return;
+    if (!blurb.data || replies.isLoading || !blurb.data.audio_url) return;
     if (player.queueKey !== key) {
       const alreadyPlaying = player.current?.id === blurb.data.id && player.playing;
       controls.setQueue(key, queue, 0, { autoplay: autoplay === '1' || alreadyPlaying || player.playing, source: 'thread' });

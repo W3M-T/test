@@ -1,0 +1,79 @@
+/**
+ * Text screening for comments and profiles (queued by DB triggers on every new comment and every
+ * display-name / bio change). Comments are visible immediately and hidden if they fail; without a
+ * moderation provider they stay up (reports are the backstop) — unlike audio, which fails closed.
+ */
+import { SAFETY_EMAIL } from '@poddn/core';
+import { type Budget, PRICES, unlimitedBudget } from '../ai/budget';
+import type { Moderator } from '../ai/moderate';
+import { type Logger, silentLogger } from '../log';
+import type { BlurbStore, JobRow } from '../supabase';
+
+export interface ModerateTextDeps {
+  store: BlurbStore;
+  moderator: Moderator | null;
+  budget?: Budget;
+  log?: Logger;
+}
+
+export type TextOutcome = 'clean' | 'hidden' | 'cleared' | 'skipped';
+
+const appeal = ` If you think this is a mistake, email ${SAFETY_EMAIL}.`;
+
+async function screen(deps: ModerateTextDeps, text: string) {
+  const budget = deps.budget ?? unlimitedBudget;
+  if (!deps.moderator || !text.trim() || !(await budget.allow())) return null;
+  const result = await deps.moderator.moderate(text); // errors → job retry
+  await budget.record('openai', 'moderation', 1, PRICES.moderationPerCall);
+  return result;
+}
+
+export async function moderateCommentJob(job: JobRow, deps: ModerateTextDeps): Promise<TextOutcome> {
+  const log = (deps.log ?? silentLogger).child({ job: job.id });
+  const id = String(job.payload.comment_id ?? '');
+  if (!id) return 'skipped';
+  const comment = await deps.store.getComment(id);
+  if (!comment || comment.hidden_at) return 'skipped';
+  const result = await screen(deps, comment.body);
+  if (!result) return 'skipped';
+  if (!result.flagged) return 'clean';
+  // Comments are short and cheap to hide: any flag hides it; a moderator can restore it.
+  await deps.store.hideComment(id, `moderation: ${result.categories.join(', ')}`);
+  await deps.store.rpc('log_moderation_event', {
+    p_target_type: 'comment',
+    p_target_id: id,
+    p_action: 'auto_remove',
+    p_reason: result.categories.join(', ') || 'moderation',
+    p_details: result,
+    p_message: `Your comment was hidden because it appears to break the community guidelines.${appeal}`,
+  });
+  log.info('comment hidden by moderation', { comment: id, categories: result.categories });
+  return 'hidden';
+}
+
+export async function moderateProfileJob(job: JobRow, deps: ModerateTextDeps): Promise<TextOutcome> {
+  const log = (deps.log ?? silentLogger).child({ job: job.id });
+  const id = String(job.payload.profile_id ?? '');
+  if (!id) return 'skipped';
+  const profile = await deps.store.getProfile(id);
+  if (!profile) return 'skipped';
+  // Screen fields separately so only the offending one is cleared.
+  const nameResult = profile.display_name && profile.display_name !== profile.handle ? await screen(deps, profile.display_name) : null;
+  const bioResult = profile.bio ? await screen(deps, profile.bio) : null;
+  const patch: Record<string, unknown> = {};
+  if (nameResult?.flagged) patch.display_name = profile.handle;
+  if (bioResult?.flagged) patch.bio = null;
+  if (!Object.keys(patch).length) return nameResult || bioResult ? 'clean' : 'skipped';
+  await deps.store.updateProfile(id, patch);
+  const categories = [...new Set([...(nameResult?.categories ?? []), ...(bioResult?.categories ?? [])])];
+  await deps.store.rpc('log_moderation_event', {
+    p_target_type: 'profile',
+    p_target_id: id,
+    p_action: 'auto_remove',
+    p_reason: categories.join(', ') || 'moderation',
+    p_details: { fields: Object.keys(patch), name: nameResult, bio: bioResult },
+    p_message: `Part of your profile was removed because it appears to break the community guidelines.${appeal}`,
+  });
+  log.info('profile text cleared by moderation', { profile: id, fields: Object.keys(patch) });
+  return 'cleared';
+}

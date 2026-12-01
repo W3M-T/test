@@ -165,7 +165,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
   }, [playlist]);
 
-  const setQueue = useCallback<PlayerControls['setQueue']>((key, items, startIndex = 0, opts = {}) => {
+  const setQueue = useCallback<PlayerControls['setQueue']>((key, all, startIndex = 0, opts = {}) => {
+    // Held/removed blurbs come back with audio_url null — skip them, keeping the requested start item.
+    const wanted = all[startIndex];
+    const items = all.filter((b) => !!b.audio_url);
+    startIndex = Math.max(0, wanted ? items.indexOf(wanted) : 0);
     const autoplay = opts.autoplay ?? true;
     if (keyRef.current) reportListen(playlist.currentIndex);
     keyRef.current = key;
@@ -192,7 +196,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const append = useCallback<PlayerControls['append']>((key, items) => {
     if (key !== keyRef.current) return;
     const known = new Set(queueRef.current.map((b) => b.id));
-    const fresh = items.filter((b) => !known.has(b.id));
+    const fresh = items.filter((b) => !known.has(b.id) && !!b.audio_url);
     if (!fresh.length) return;
     queueRef.current = [...queueRef.current, ...fresh];
     setQueueState(queueRef.current);

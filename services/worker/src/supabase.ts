@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { TranscriptSegment } from '@poddn/core';
 
 export type Db = SupabaseClient;
 
@@ -19,42 +20,95 @@ export interface JobRow {
   max_attempts: number;
 }
 
+export type BlurbStatus = 'processing' | 'held' | 'ready' | 'failed' | 'removed';
+export type AudioBucket = 'audio' | 'quarantine';
+
 export interface BlurbRow {
   id: string;
   author_id: string;
   raw_path: string | null;
   audio_path: string | null;
+  audio_bucket: AudioBucket;
   title: string | null;
   caption: string | null;
   topic: string | null;
-  status: 'processing' | 'ready' | 'failed' | 'removed';
+  status: BlurbStatus;
   duration_ms: number;
+  is_anonymous: boolean;
+  /** Transcript checkpoint (B10): set as soon as transcription succeeds, so retries reuse it. */
+  transcript: string | null;
+  transcript_segments: TranscriptSegment[] | null;
+  language: string | null;
 }
+
+export interface CommentRow {
+  id: string;
+  body: string;
+  author_id: string;
+  hidden_at: string | null;
+}
+
+export interface ProfileTextRow {
+  id: string;
+  handle: string;
+  display_name: string;
+  bio: string | null;
+}
+
+const BLURB_COLUMNS =
+  'id, author_id, raw_path, audio_path, audio_bucket, title, caption, topic, status, duration_ms, is_anonymous, transcript, transcript_segments, language';
 
 /** Storage + row access the job handlers need (thin layer so tests can fake it). */
 export interface BlurbStore {
   getBlurb(id: string): Promise<BlurbRow | null>;
   updateBlurb(id: string, patch: Record<string, unknown>): Promise<void>;
+  getComment(id: string): Promise<CommentRow | null>;
+  hideComment(id: string, reason: string): Promise<void>;
+  getProfile(id: string): Promise<ProfileTextRow | null>;
+  updateProfile(id: string, patch: Record<string, unknown>): Promise<void>;
   download(bucket: string, path: string): Promise<Buffer>;
   upload(bucket: string, path: string, data: Buffer, contentType: string): Promise<void>;
+  /** Copy then delete (works across buckets). */
+  move(fromBucket: string, toBucket: string, path: string, contentType: string): Promise<void>;
   publicUrl(bucket: string, path: string): string;
   remove(bucket: string, paths: string[]): Promise<void>;
+  rpc<T = unknown>(name: string, args?: Record<string, unknown>): Promise<T>;
 }
 
+/** Cache audio for a day: removals rely on the object disappearing from the CDN reasonably fast. */
+export const AUDIO_CACHE_SECONDS = '86400';
+
 export function createBlurbStore(db: Db): BlurbStore {
-  return {
+  const store: BlurbStore = {
     async getBlurb(id) {
-      const { data, error } = await db
-        .from('blurbs')
-        .select('id, author_id, raw_path, audio_path, title, caption, topic, status, duration_ms')
-        .eq('id', id)
-        .maybeSingle();
+      const { data, error } = await db.from('blurbs').select(BLURB_COLUMNS).eq('id', id).maybeSingle();
       if (error) throw new Error(`load blurb ${id}: ${error.message}`);
       return (data as BlurbRow | null) ?? null;
     },
     async updateBlurb(id, patch) {
       const { error } = await db.from('blurbs').update(patch).eq('id', id);
       if (error) throw new Error(`update blurb ${id}: ${error.message}`);
+    },
+    async getComment(id) {
+      const { data, error } = await db.from('comments').select('id, body, author_id, hidden_at').eq('id', id).maybeSingle();
+      if (error) throw new Error(`load comment ${id}: ${error.message}`);
+      return (data as CommentRow | null) ?? null;
+    },
+    async hideComment(id, reason) {
+      const { error } = await db
+        .from('comments')
+        .update({ hidden_at: new Date().toISOString(), hidden_reason: reason.slice(0, 200) })
+        .eq('id', id);
+      if (error) throw new Error(`hide comment ${id}: ${error.message}`);
+    },
+    async getProfile(id) {
+      const { data, error } = await db.from('profiles').select('id, handle, display_name, bio').eq('id', id).maybeSingle();
+      if (error) throw new Error(`load profile ${id}: ${error.message}`);
+      return (data as ProfileTextRow | null) ?? null;
+    },
+    async updateProfile(id, patch) {
+      const { error } = await db.from('profiles').update(patch).eq('id', id);
+      if (error) throw new Error(`update profile ${id}: ${error.message}`);
     },
     async download(bucket, path) {
       const { data, error } = await db.storage.from(bucket).download(path);
@@ -65,9 +119,14 @@ export function createBlurbStore(db: Db): BlurbStore {
       const { error } = await db.storage.from(bucket).upload(path, data, {
         contentType,
         upsert: true,
-        cacheControl: '31536000',
+        cacheControl: AUDIO_CACHE_SECONDS,
       });
       if (error) throw new Error(`upload ${bucket}/${path}: ${error.message}`);
+    },
+    async move(fromBucket, toBucket, path, contentType) {
+      const data = await store.download(fromBucket, path);
+      await store.upload(toBucket, path, data, contentType);
+      await store.remove(fromBucket, [path]);
     },
     publicUrl(bucket, path) {
       return db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
@@ -77,7 +136,13 @@ export function createBlurbStore(db: Db): BlurbStore {
       const { error } = await db.storage.from(bucket).remove(paths);
       if (error) throw new Error(`remove ${bucket}/${paths.join(',')}: ${error.message}`);
     },
+    async rpc<T>(name: string, args: Record<string, unknown> = {}) {
+      const { data, error } = await db.rpc(name, args);
+      if (error) throw new Error(`${name}: ${error.message}`);
+      return data as T;
+    },
   };
+  return store;
 }
 
 /** The Postgres job queue (claim_job / complete_job / fail_job RPCs). */

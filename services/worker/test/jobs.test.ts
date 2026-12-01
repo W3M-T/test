@@ -1,77 +1,163 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { type Budget, createBudget } from '../src/ai/budget';
 import type { Enricher } from '../src/ai/enrich';
 import type { Moderator } from '../src/ai/moderate';
 import type { Transcriber } from '../src/ai/transcribe';
+import { deleteAccountJob } from '../src/jobs/deleteAccount';
 import { deleteAudioJob } from '../src/jobs/deleteAudio';
-import { processAudioJob } from '../src/jobs/processAudio';
+import { moderateCommentJob, moderateProfileJob } from '../src/jobs/moderateText';
+import { publishAudioJob, quarantineAudioJob } from '../src/jobs/moveAudio';
+import { HOLD_MESSAGE, processAudioJob } from '../src/jobs/processAudio';
 import { JobRunner } from '../src/jobs/runner';
+import { buildMessages, startPushSender } from '../src/push';
 import { createBlurbStore, createJobQueue, type JobRow } from '../src/supabase';
 import { fakeSupabase, makeClip, tempDir } from './helpers';
 
 const BLURB = '10000000-0000-0000-0000-000000000001';
 const AUTHOR = '00000000-0000-0000-0000-00000000000a';
 const RAW = `${AUTHOR}/${BLURB}.m4a`;
+const TEXT = 'Your first business should be boring. Lawn care works.';
 
+let clipCache: Buffer | null = null;
 async function clip(): Promise<Buffer> {
+  if (clipCache) return clipCache;
   const dir = await tempDir();
   const p = join(dir, 'in.wav');
   await makeClip(p, { lead: 0.5, body: 4, tail: 0.5 });
-  return readFile(p);
+  clipCache = await readFile(p);
+  return clipCache;
 }
 
-const transcriber: Transcriber = {
-  async transcribe(_path, durationMs) {
-    return { text: 'Your first business should be boring. Lawn care works.', language: 'en', model: 'fake',
-      segments: [{ start: 0, end: durationMs, text: 'Your first business should be boring. Lawn care works.' }] };
-  },
-};
+function countingTranscriber(): Transcriber & { calls: number } {
+  const t = {
+    calls: 0,
+    async transcribe(_path: string, durationMs: number) {
+      t.calls++;
+      return { text: TEXT, language: 'en', model: 'fake', segments: [{ start: 0, end: durationMs, text: TEXT }] };
+    },
+  };
+  return t;
+}
+const transcriber = countingTranscriber();
 const cleanModerator: Moderator = { async moderate() { return { model: 'fake', flagged: false, remove: false, categories: [], top_scores: {} }; } };
+const flaggingModerator: Moderator = {
+  async moderate() { return { model: 'fake', flagged: true, remove: false, categories: ['harassment'], top_scores: { harassment: 0.71 } }; },
+};
 const removingModerator: Moderator = {
   async moderate() { return { model: 'fake', flagged: true, remove: true, categories: ['harassment/threatening'], top_scores: { 'harassment/threatening': 0.97 } }; },
 };
+const brokenModerator: Moderator = { async moderate() { throw new Error('moderation 503'); } };
 const enricher: Enricher = { async enrich() { return { title: 'Start boring', topic: 'business', source: 'claude' }; } };
+const overBudget: Budget = { async allow() { return false; }, async record() {} };
 const job = (over: Partial<JobRow> = {}): JobRow => ({
   id: 1, type: 'process_audio', blurb_id: BLURB, payload: {}, status: 'running', attempts: 1, max_attempts: 3, ...over,
 });
-const baseBlurb = { id: BLURB, author_id: AUTHOR, raw_path: RAW, audio_path: null, title: null, caption: null, topic: 'money', status: 'processing', duration_ms: 5000 };
+const baseBlurb = {
+  id: BLURB, author_id: AUTHOR, raw_path: RAW, audio_path: null, audio_bucket: 'audio', title: null, caption: null, topic: 'money',
+  status: 'processing', duration_ms: 5000, is_anonymous: false, transcript: null, transcript_segments: null, language: null,
+};
+async function setup(blurb: Record<string, unknown> = {}) {
+  return fakeSupabase({ blurbs: [{ ...baseBlurb, ...blurb }], files: { [`uploads/${RAW}`]: await clip() } });
+}
+const moderationEvents = (fake: ReturnType<typeof fakeSupabase>) => fake.rpcCalls.filter((c) => c.name === 'log_moderation_event');
 
 describe('process_audio job', () => {
-  it('publishes a processed blurb and cleans up the raw upload', async () => {
-    const fake = fakeSupabase({ blurbs: [baseBlurb], files: { [`uploads/${RAW}`]: await clip() } });
+  it('publishes a clean blurb to the public bucket and cleans up the raw upload', async () => {
+    const fake = await setup();
     const outcome = await processAudioJob(job(), { store: createBlurbStore(fake.db), transcriber, moderator: cleanModerator, enricher });
     expect(outcome).toBe('ready');
     const row = fake.blurbs.get(BLURB)!;
     expect(row).toMatchObject({
       status: 'ready',
+      audio_bucket: 'audio',
       audio_path: `blurbs/${BLURB}.m4a`,
       audio_url: `https://cdn.test/storage/v1/object/public/audio/blurbs/${BLURB}.m4a`,
-      transcript: 'Your first business should be boring. Lawn care works.',
+      transcript: TEXT,
       title: 'Start boring', // filled because the author left it blank
       topic: 'money', // the author's choice wins over the suggestion
       language: 'en',
+      held_reason: null,
     });
     expect(row.duration_ms as number).toBeGreaterThan(3800);
     expect((row.waveform as number[]).length).toBe(64);
     expect(fake.files.has(`audio/blurbs/${BLURB}.m4a`)).toBe(true);
+    expect(fake.files.has(`quarantine/blurbs/${BLURB}.m4a`)).toBe(false);
     expect(fake.files.has(`uploads/${RAW}`)).toBe(false);
+    expect(moderationEvents(fake)).toHaveLength(0);
   }, 60_000);
 
-  it('removes blurbs that fail moderation', async () => {
-    const fake = fakeSupabase({ blurbs: [baseBlurb], files: { [`uploads/${RAW}`]: await clip() } });
+  it('screens the caption and title together with the transcript', async () => {
+    const fake = await setup({ caption: 'my caption', title: 'my title' });
+    const seen: string[] = [];
+    const spy: Moderator = { async moderate(text) { seen.push(text); return cleanModerator.moderate(text); } };
+    await processAudioJob(job(), { store: createBlurbStore(fake.db), transcriber, moderator: spy, enricher });
+    expect(seen[0]).toContain('my title');
+    expect(seen[0]).toContain('my caption');
+    expect(seen[0]).toContain(TEXT);
+  }, 60_000);
+
+  it('removes severe violations: audio quarantined, author told, event logged', async () => {
+    const fake = await setup();
     const outcome = await processAudioJob(job(), { store: createBlurbStore(fake.db), transcriber, moderator: removingModerator, enricher });
     expect(outcome).toBe('removed');
-    expect(fake.blurbs.get(BLURB)).toMatchObject({ status: 'removed', removed_reason: 'moderation' });
-    expect((fake.blurbs.get(BLURB)!.moderation as { categories: string[] }).categories).toEqual(['harassment/threatening']);
+    expect(fake.blurbs.get(BLURB)).toMatchObject({ status: 'removed', removed_reason: 'moderation', audio_bucket: 'quarantine', audio_url: null });
+    expect(fake.files.has(`quarantine/blurbs/${BLURB}.m4a`)).toBe(true);
+    expect(fake.files.has(`audio/blurbs/${BLURB}.m4a`)).toBe(false);
+    const [ev] = moderationEvents(fake);
+    expect(ev?.args).toMatchObject({ p_target_type: 'blurb', p_target_id: BLURB, p_action: 'auto_remove', p_reason: 'harassment/threatening' });
+    expect(String(ev?.args.p_message)).toMatch(/removed.*safety@poddn\.app/);
   }, 60_000);
 
-  it('still publishes when transcription is down', async () => {
-    const fake = fakeSupabase({ blurbs: [baseBlurb], files: { [`uploads/${RAW}`]: await clip() } });
+  it('holds flagged-but-not-severe blurbs for a human', async () => {
+    const fake = await setup();
+    expect(await processAudioJob(job(), { store: createBlurbStore(fake.db), transcriber, moderator: flaggingModerator, enricher })).toBe('held');
+    expect(fake.blurbs.get(BLURB)).toMatchObject({ status: 'held', held_reason: 'flagged', audio_bucket: 'quarantine', audio_url: null });
+    expect(moderationEvents(fake)[0]?.args).toMatchObject({ p_action: 'auto_hold', p_reason: 'flagged', p_message: HOLD_MESSAGE });
+  }, 60_000);
+
+  it('fails closed with no moderation provider', async () => {
+    const fake = await setup();
+    expect(await processAudioJob(job(), { store: createBlurbStore(fake.db), transcriber, moderator: null, enricher })).toBe('held');
+    expect(fake.blurbs.get(BLURB)).toMatchObject({ status: 'held', held_reason: 'moderation_unavailable', audio_bucket: 'quarantine' });
+    expect(fake.files.has(`audio/blurbs/${BLURB}.m4a`)).toBe(false);
+  }, 60_000);
+
+  it('over the AI budget: skips paid calls and holds', async () => {
+    const fake = await setup();
+    const t = countingTranscriber();
+    expect(await processAudioJob(job(), { store: createBlurbStore(fake.db), transcriber: t, moderator: cleanModerator, enricher, budget: overBudget })).toBe('held');
+    expect(t.calls).toBe(0);
+    expect(fake.blurbs.get(BLURB)).toMatchObject({ status: 'held', held_reason: 'over_budget' });
+  }, 60_000);
+
+  it('retries a moderation outage, then holds on the final attempt', async () => {
+    const fake = await setup();
+    const deps = { store: createBlurbStore(fake.db), transcriber, moderator: brokenModerator, enricher };
+    await expect(processAudioJob(job({ attempts: 1 }), deps)).rejects.toThrow(/moderation 503/);
+    expect(fake.blurbs.get(BLURB)!.status).toBe('processing');
+    expect(await processAudioJob(job({ attempts: 3 }), deps)).toBe('held');
+    expect(fake.blurbs.get(BLURB)).toMatchObject({ status: 'held', held_reason: 'moderation_error' });
+  }, 60_000);
+
+  it('checkpoints the transcript so a retry never pays for transcription twice (B10)', async () => {
+    const fake = await setup();
+    const t = countingTranscriber();
+    const deps = { store: createBlurbStore(fake.db), transcriber: t, moderator: brokenModerator, enricher };
+    await expect(processAudioJob(job({ attempts: 1 }), deps)).rejects.toThrow();
+    expect(fake.blurbs.get(BLURB)).toMatchObject({ status: 'processing', transcript: TEXT, language: 'en' });
+    expect(await processAudioJob(job({ attempts: 2 }), { ...deps, moderator: cleanModerator })).toBe('ready');
+    expect(t.calls).toBe(1);
+  }, 60_000);
+
+  it('retries a transcription outage, then holds (nothing to screen) on the final attempt', async () => {
+    const fake = await setup();
     const broken: Transcriber = { async transcribe() { throw new Error('503'); } };
-    const outcome = await processAudioJob(job(), { store: createBlurbStore(fake.db), transcriber: broken, moderator: cleanModerator, enricher });
-    expect(outcome).toBe('ready');
-    expect(fake.blurbs.get(BLURB)).toMatchObject({ status: 'ready', transcript: null, transcript_segments: [] });
+    const deps = { store: createBlurbStore(fake.db), transcriber: broken, moderator: cleanModerator, enricher };
+    await expect(processAudioJob(job({ attempts: 1 }), deps)).rejects.toThrow('503');
+    expect(await processAudioJob(job({ attempts: 3 }), deps)).toBe('held');
+    expect(fake.blurbs.get(BLURB)).toMatchObject({ status: 'held', held_reason: 'no_transcript', transcript: null, transcript_segments: [] });
   }, 60_000);
 
   it('marks unreadable uploads failed without retrying', async () => {
@@ -88,6 +174,138 @@ describe('process_audio job', () => {
   });
 });
 
+describe('AI budget', () => {
+  it('caches spend, blocks at the cap and records usage', async () => {
+    let spend = 24.9;
+    const calls: string[] = [];
+    const budget = createBudget(async <T,>(name: string) => {
+      calls.push(name);
+      return (name === 'ai_spend_today' ? spend : null) as T;
+    }, 25, { cacheMs: 60_000 });
+    expect(await budget.allow()).toBe(true);
+    await budget.record('openai', 'transcribe', 20, 0.12); // local estimate crosses the cap
+    expect(await budget.allow()).toBe(false);
+    expect(calls.filter((c) => c === 'ai_spend_today')).toHaveLength(1);
+    expect(calls).toContain('record_ai_usage');
+    spend = 0;
+    expect(await createBudget(async <T,>() => 0 as T, 0).allow()).toBe(true); // 0 = no cap
+  });
+});
+
+describe('text moderation jobs', () => {
+  it('hides flagged comments and tells the author', async () => {
+    const fake = fakeSupabase({ comments: [{ id: 'c1', body: 'nasty', author_id: AUTHOR, hidden_at: null }] });
+    const out = await moderateCommentJob(job({ type: 'moderate_comment', blurb_id: null, payload: { comment_id: 'c1' } }),
+      { store: createBlurbStore(fake.db), moderator: flaggingModerator });
+    expect(out).toBe('hidden');
+    expect(fake.tables.comments!.get('c1')!.hidden_at).toBeTruthy();
+    expect(moderationEvents(fake)[0]?.args).toMatchObject({ p_target_type: 'comment', p_target_id: 'c1', p_action: 'auto_remove' });
+  });
+
+  it('leaves clean comments alone and skips without a provider', async () => {
+    const fake = fakeSupabase({ comments: [{ id: 'c1', body: 'nice', author_id: AUTHOR, hidden_at: null }] });
+    const j = job({ type: 'moderate_comment', blurb_id: null, payload: { comment_id: 'c1' } });
+    expect(await moderateCommentJob(j, { store: createBlurbStore(fake.db), moderator: cleanModerator })).toBe('clean');
+    expect(await moderateCommentJob(j, { store: createBlurbStore(fake.db), moderator: null })).toBe('skipped');
+    expect(fake.tables.comments!.get('c1')!.hidden_at).toBeNull();
+  });
+
+  it('clears only the offending profile field', async () => {
+    const fake = fakeSupabase({ profiles: [{ id: AUTHOR, handle: 'maya', display_name: 'Maya', bio: 'offensive bio' }] });
+    const picky: Moderator = {
+      async moderate(text) {
+        return text.includes('offensive') ? flaggingModerator.moderate(text) : cleanModerator.moderate(text);
+      },
+    };
+    const out = await moderateProfileJob(job({ type: 'moderate_profile', blurb_id: null, payload: { profile_id: AUTHOR } }),
+      { store: createBlurbStore(fake.db), moderator: picky });
+    expect(out).toBe('cleared');
+    expect(fake.tables.profiles!.get(AUTHOR)).toMatchObject({ display_name: 'Maya', bio: null });
+    expect(moderationEvents(fake)[0]?.args).toMatchObject({ p_target_type: 'profile', p_action: 'auto_remove' });
+  });
+});
+
+describe('quarantine / publish audio', () => {
+  const path = `blurbs/${BLURB}.m4a`;
+  it('moves removed audio out of the public bucket', async () => {
+    const fake = fakeSupabase({
+      blurbs: [{ ...baseBlurb, status: 'removed', audio_bucket: 'audio', audio_path: path, audio_url: 'x' }],
+      files: { [`audio/${path}`]: Buffer.from('a') },
+    });
+    expect(await quarantineAudioJob(job({ type: 'quarantine_audio' }), { store: createBlurbStore(fake.db) })).toBe('moved');
+    expect(fake.files.has(`audio/${path}`)).toBe(false);
+    expect(fake.files.has(`quarantine/${path}`)).toBe(true);
+    expect(fake.blurbs.get(BLURB)).toMatchObject({ audio_bucket: 'quarantine', audio_url: null });
+  });
+
+  it('publishes approved audio and flips the blurb to ready', async () => {
+    const fake = fakeSupabase({
+      blurbs: [{ ...baseBlurb, status: 'held', audio_bucket: 'quarantine', audio_path: path }],
+      files: { [`quarantine/${path}`]: Buffer.from('a') },
+    });
+    expect(await publishAudioJob(job({ type: 'publish_audio' }), { store: createBlurbStore(fake.db) })).toBe('published');
+    expect(fake.files.has(`audio/${path}`)).toBe(true);
+    expect(fake.blurbs.get(BLURB)).toMatchObject({
+      status: 'ready', audio_bucket: 'audio', audio_url: `https://cdn.test/storage/v1/object/public/audio/${path}`, held_reason: null,
+    });
+  });
+
+  it('does not publish something removed again before the job ran', async () => {
+    const fake = fakeSupabase({ blurbs: [{ ...baseBlurb, status: 'removed', audio_bucket: 'quarantine', audio_path: path }] });
+    expect(await publishAudioJob(job({ type: 'publish_audio' }), { store: createBlurbStore(fake.db) })).toBe('skipped');
+  });
+});
+
+describe('delete_account job', () => {
+  it('purges every bucket, then deletes the user', async () => {
+    const fake = fakeSupabase({
+      files: {
+        [`audio/blurbs/${BLURB}.m4a`]: Buffer.from('a'),
+        [`quarantine/blurbs/b2.m4a`]: Buffer.from('q'),
+        [`uploads/${AUTHOR}/leftover.m4a`]: Buffer.from('u'),
+        [`avatars/${AUTHOR}/avatar-1.jpg`]: Buffer.from('i'),
+        'audio/blurbs/someone-else.m4a': Buffer.from('keep'),
+      },
+      rpc: {
+        account_storage_paths: () => ({
+          audio: [`blurbs/${BLURB}.m4a`, 'blurbs/b2.m4a'],
+          uploads: [`${AUTHOR}/leftover.m4a`],
+          avatars: [`${AUTHOR}/avatar-1.jpg`],
+        }),
+        finish_account_deletion: () => true,
+      },
+    });
+    const out = await deleteAccountJob(job({ type: 'delete_account', blurb_id: null, payload: { user_id: AUTHOR } }), { store: createBlurbStore(fake.db) });
+    expect(out).toBe('deleted');
+    expect([...fake.files.keys()]).toEqual(['audio/blurbs/someone-else.m4a']);
+    expect(fake.rpcCalls.map((c) => c.name)).toEqual(['account_storage_paths', 'finish_account_deletion']);
+  });
+});
+
+describe('push sender', () => {
+  it('builds one message per device and claims via the RPC', async () => {
+    const items = [
+      { notification_id: 'n1', user_id: 'u', type: 'moderation' as const, message: 'Your blurb was removed.', actor_name: null,
+        blurb_id: 'b', blurb_title: null, tokens: ['t1', 't2'] },
+    ];
+    expect(buildMessages(items)).toEqual([
+      { to: 't1', title: 'Poddn', body: 'Your blurb was removed.', sound: 'default', data: { type: 'moderation', blurb_id: 'b', notification_id: 'n1' } },
+      { to: 't2', title: 'Poddn', body: 'Your blurb was removed.', sound: 'default', data: { type: 'moderation', blurb_id: 'b', notification_id: 'n1' } },
+    ]);
+    const fake = fakeSupabase({ rpc: { claim_push_batch: () => items } });
+    const sent: unknown[] = [];
+    const fetchImpl = (async (_url: string, init: { body: string }) => {
+      sent.push(...JSON.parse(init.body));
+      return new Response(JSON.stringify({ data: [{ status: 'ok' }, { status: 'ok' }] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const push = startPushSender(fake.db, { intervalMs: 60_000, accessToken: null, fetchImpl });
+    await push.sendBatch();
+    await push.stop();
+    expect(sent).toHaveLength(2);
+    expect(fake.rpcCalls[0]).toMatchObject({ name: 'claim_push_batch', args: { p_limit: 200 } });
+  });
+});
+
 describe('job runner', () => {
   it('completes successful jobs and fail_job()s transient errors for retry', async () => {
     const fake = fakeSupabase({
@@ -97,14 +315,17 @@ describe('job runner', () => {
     });
     fake.failures.download = true; // storage outage → transient
     const store = createBlurbStore(fake.db);
+    const errors: unknown[] = [];
     const runner = new JobRunner({
       queue: createJobQueue(fake.db), workerId: 'test', concurrency: 1, pollIntervalMs: 10,
+      onError: (err) => errors.push(err),
       handlers: { process_audio: (j) => processAudioJob(j, { store, transcriber, moderator: cleanModerator, enricher }) },
     });
     expect(await runner.tick()).toBe(true);
     const fail = fake.rpcCalls.find((c) => c.name === 'fail_job');
     expect(fail?.args).toMatchObject({ p_id: 7 });
     expect(String(fail?.args.p_error)).toMatch(/storage unavailable/);
+    expect(errors).toHaveLength(1); // reported (e.g. to Sentry)
     expect(fake.blurbs.get(BLURB)!.status).toBe('processing'); // left for the retry
     expect(fake.rpcCalls.find((c) => c.name === 'claim_job')?.args).toEqual({ p_worker: 'test', p_types: ['process_audio'] });
 
@@ -141,10 +362,14 @@ describe('job runner', () => {
 });
 
 describe('delete_audio job', () => {
-  it('removes processed and raw audio', async () => {
+  it('removes processed audio from both buckets and the raw upload', async () => {
     const fake = fakeSupabase({
       blurbs: [{ ...baseBlurb, status: 'removed', audio_path: `blurbs/${BLURB}.m4a` }],
-      files: { [`audio/blurbs/${BLURB}.m4a`]: Buffer.from('x'), [`uploads/${RAW}`]: Buffer.from('y') },
+      files: {
+        [`audio/blurbs/${BLURB}.m4a`]: Buffer.from('x'),
+        [`quarantine/blurbs/${BLURB}.m4a`]: Buffer.from('q'),
+        [`uploads/${RAW}`]: Buffer.from('y'),
+      },
     });
     await deleteAudioJob(job({ type: 'delete_audio' }), { store: createBlurbStore(fake.db) });
     expect(fake.files.size).toBe(0);

@@ -10,6 +10,8 @@ export interface RunnerOptions {
   concurrency: number;
   pollIntervalMs: number;
   log?: Logger;
+  /** Called for every failed job and poll error (e.g. Sentry). */
+  onError?: (err: unknown, context: Record<string, unknown>) => void;
 }
 
 export interface RunnerStatus {
@@ -88,6 +90,7 @@ export class JobRunner {
       this.status.failed++;
       this.status.last_job = { id: job.id, type: job.type, ok: false, at: new Date().toISOString(), ms: Date.now() - started };
       this.log.error('job failed', { job: job.id, type: job.type, attempt: job.attempts, error: errorMessage(err) });
+      this.opts.onError?.(err, { job: job.id, type: job.type, attempt: job.attempts, blurb: job.blurb_id });
       try {
         await this.opts.queue.fail(job.id, errorMessage(err));
       } catch (e) {
@@ -108,7 +111,10 @@ export class JobRunner {
         if (!worked) await sleep(this.opts.pollIntervalMs, this.abort.signal);
       } catch (err) {
         const message = errorMessage(err);
-        if (this.status.last_poll_error !== message) this.log.warn('poll failed', { slot, error: message });
+        if (this.status.last_poll_error !== message) {
+          this.log.warn('poll failed', { slot, error: message });
+          this.opts.onError?.(err, { where: 'poll', slot });
+        }
         this.status.last_poll_error = message;
         await sleep(backoff, this.abort.signal);
         backoff = Math.min(backoff * 2, 30_000);

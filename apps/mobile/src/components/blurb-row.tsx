@@ -8,6 +8,7 @@ import { Waveform } from '@/components/ui/waveform';
 import { STATUS_LABEL } from '@/components/feed/blurb-page';
 import { useActions } from '@/hooks/use-actions';
 import { useCardView } from '@/lib/card-store';
+import { useToast } from '@/providers/toast';
 import { usePlayer, usePlayerControls } from '@/providers/player';
 import { colors, fonts } from '@/theme';
 
@@ -26,14 +27,20 @@ export const BlurbRow = memo(function BlurbRow({
   const player = usePlayer();
   const controls = usePlayerControls();
   const actions = useActions();
+  const toast = useToast();
   const isCurrent = player.current?.id === card.id;
   const playing = isCurrent && player.playing;
   const progress = isCurrent && player.durationMs > 0 ? player.positionMs / player.durationMs : 0;
   const topic = getTopic(card.topic);
 
   const onPlay = () => {
-    if (isCurrent) controls.toggle();
-    else if (player.queueKey === listKey) controls.skipTo(index);
+    if (!card.audio_url) {
+      toast(card.status === 'held' ? 'This blurb is in review — it’ll play once it’s approved.' : 'This blurb isn’t available.');
+      return;
+    }
+    if (isCurrent) return controls.toggle();
+    const inQueue = player.queueKey === listKey ? player.queue.findIndex((b) => b.id === card.id) : -1;
+    if (inQueue >= 0) controls.skipTo(inQueue);
     else controls.setQueue(listKey, list, index, { source });
   };
 

@@ -5,6 +5,7 @@ export interface ScoringStatus {
   last_refresh_at: string | null;
   last_refreshed_rows: number | null;
   last_error: string | null;
+  skipped?: number;
 }
 
 /** Periodically recompute quality/score/tier/trending (refresh_blurb_scores()). */
@@ -19,9 +20,15 @@ export function startScoring(db: Db, intervalMs: number, log: Logger = silentLog
     try {
       const { data, error } = await db.rpc('refresh_blurb_scores');
       if (error) throw new Error(error.message);
+      status.last_error = null;
+      // -1: another replica holds the advisory lock and is refreshing right now (B11).
+      if (data === -1) {
+        status.skipped = (status.skipped ?? 0) + 1;
+        log.debug('score refresh skipped: another replica is refreshing');
+        return;
+      }
       status.last_refresh_at = new Date().toISOString();
       status.last_refreshed_rows = typeof data === 'number' ? data : null;
-      status.last_error = null;
       log.info('scores refreshed', { rows: status.last_refreshed_rows, ms: Date.now() - started });
     } catch (err) {
       status.last_error = errorMessage(err);

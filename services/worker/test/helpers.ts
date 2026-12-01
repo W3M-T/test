@@ -23,29 +23,44 @@ export async function makeClip(path: string, opts: { lead?: number; body?: numbe
 }
 
 type Row = Record<string, unknown>;
+type RpcHandler = (args: Row) => unknown;
 
 /** Just enough of the supabase-js surface for the worker's adapters. */
-export function fakeSupabase(init: { blurbs?: Row[]; files?: Record<string, Buffer>; jobs?: Row[] } = {}) {
-  const blurbs = new Map<string, Row>((init.blurbs ?? []).map((b) => [b.id as string, { ...b }]));
+export function fakeSupabase(init: {
+  blurbs?: Row[];
+  comments?: Row[];
+  profiles?: Row[];
+  files?: Record<string, Buffer>;
+  jobs?: Row[];
+  rpc?: Record<string, RpcHandler>;
+} = {}) {
+  const tables: Record<string, Map<string, Row>> = {
+    blurbs: new Map((init.blurbs ?? []).map((b) => [b.id as string, { ...b }])),
+    comments: new Map((init.comments ?? []).map((b) => [b.id as string, { ...b }])),
+    profiles: new Map((init.profiles ?? []).map((b) => [b.id as string, { ...b }])),
+  };
+  const blurbs = tables.blurbs!;
   const files = new Map<string, Buffer>(Object.entries(init.files ?? {}));
   const jobs = [...(init.jobs ?? [])];
   const rpcCalls: { name: string; args: Row }[] = [];
   const failures: { download?: boolean } = {};
+  const handlers: Record<string, RpcHandler> = { ...(init.rpc ?? {}) };
 
   const db = {
     from(table: string) {
-      if (table !== 'blurbs') throw new Error(`fake: unexpected table ${table}`);
+      const rows = tables[table];
+      if (!rows) throw new Error(`fake: unexpected table ${table}`);
       return {
         select: () => ({
           eq: (_c: string, id: string) => ({
-            maybeSingle: async () => ({ data: blurbs.get(id) ?? null, error: null }),
+            maybeSingle: async () => ({ data: rows.get(id) ?? null, error: null }),
           }),
         }),
         update: (patch: Row) => ({
           eq: async (_c: string, id: string) => {
-            const row = blurbs.get(id);
+            const row = rows.get(id);
             if (!row) return { error: { message: 'not found' } };
-            blurbs.set(id, { ...row, ...patch });
+            rows.set(id, { ...row, ...patch });
             return { error: null };
           },
         }),
@@ -77,8 +92,14 @@ export function fakeSupabase(init: { blurbs?: Row[]; files?: Record<string, Buff
         const job = jobs.shift();
         return { data: job ? [{ ...job, status: 'running', attempts: ((job.attempts as number) ?? 0) + 1 }] : [], error: null };
       }
-      return { data: null, error: null };
+      const h = handlers[name];
+      if (!h) return { data: null, error: null };
+      try {
+        return { data: await h(args), error: null };
+      } catch (e) {
+        return { data: null, error: { message: (e as Error).message } };
+      }
     },
   };
-  return { db: db as unknown as Db, blurbs, files, rpcCalls, failures };
+  return { db: db as unknown as Db, blurbs, tables, files, rpcCalls, failures, handlers };
 }

@@ -1,23 +1,29 @@
 /**
  * Poddn worker (Railway). One long-running process:
- *   - claims jobs from Postgres and runs the audio pipeline,
- *   - refreshes ranking scores every SCORE_INTERVAL_MS,
- *   - optionally sends push notifications,
+ *   - claims jobs from Postgres: the audio pipeline (moderation fails closed), comment/profile
+ *     screening, quarantine/publish moves, blurb + account deletion,
+ *   - refreshes ranking scores every SCORE_INTERVAL_MS (leader-only via an advisory lock),
+ *   - optionally sends push notifications (claim-based, safe with replicas),
  *   - serves /health.
  */
 import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
+import { createBudget } from './ai/budget';
 import { createClaudeEnricher, heuristicEnricher } from './ai/enrich';
 import { createOpenAIModerator } from './ai/moderate';
 import { createOpenAITranscriber } from './ai/transcribe';
 import { loadConfig } from './config';
 import { startHealthServer } from './health';
+import { deleteAccountJob } from './jobs/deleteAccount';
 import { deleteAudioJob } from './jobs/deleteAudio';
+import { moderateCommentJob, moderateProfileJob } from './jobs/moderateText';
+import { publishAudioJob, quarantineAudioJob } from './jobs/moveAudio';
 import { processAudioJob } from './jobs/processAudio';
 import { JobRunner } from './jobs/runner';
 import { createLogger, errorMessage } from './log';
 import { startPushSender } from './push';
 import { startScoring } from './scoring';
+import { initErrorReporter } from './sentry';
 import { createBlurbStore, createJobQueue, createServiceClient } from './supabase';
 
 async function main() {
@@ -30,15 +36,24 @@ async function main() {
     process.exit(1);
   }
 
+  const reporter = await initErrorReporter(config.sentryDsn, { release: process.env.RAILWAY_GIT_COMMIT_SHA, log });
+  process.on('unhandledRejection', (err) => {
+    log.error('unhandled rejection', { error: errorMessage(err) });
+    reporter.capture(err, { where: 'unhandledRejection' });
+  });
+
   const db = createServiceClient(config.supabaseUrl, config.supabaseServiceRoleKey);
   const store = createBlurbStore(db);
+  const budget = createBudget((name, args) => store.rpc(name, args), config.aiDailyBudgetUsd, { log: log.child({ component: 'budget' }) });
   const openai = config.openaiApiKey ? new OpenAI({ apiKey: config.openaiApiKey }) : null;
   const transcriber = openai ? createOpenAITranscriber(openai, config.transcribeModel) : null;
   const moderator = openai ? createOpenAIModerator(openai, config.moderationModel) : null;
   const enricher = config.anthropicApiKey
     ? createClaudeEnricher(new Anthropic({ apiKey: config.anthropicApiKey }), config.claudeModel, log.child({ component: 'enrich' }))
     : heuristicEnricher();
-  if (!openai) log.warn('OPENAI_API_KEY not set: blurbs will publish without transcripts or moderation');
+  if (!openai) {
+    log.warn('OPENAI_API_KEY not set: moderation is unavailable, so every new blurb is HELD for human review (fail closed)');
+  }
   if (!config.anthropicApiKey) log.info('ANTHROPIC_API_KEY not set: using heuristic titles/topics');
 
   const runner = new JobRunner({
@@ -47,9 +62,15 @@ async function main() {
     concurrency: config.concurrency,
     pollIntervalMs: config.pollIntervalMs,
     log,
+    onError: (err, context) => reporter.capture(err, context),
     handlers: {
-      process_audio: (job) => processAudioJob(job, { store, transcriber, moderator, enricher, log, bitrate: config.audioBitrate }),
+      process_audio: (job) => processAudioJob(job, { store, transcriber, moderator, enricher, budget, log, bitrate: config.audioBitrate }),
+      moderate_comment: (job) => moderateCommentJob(job, { store, moderator, budget, log }),
+      moderate_profile: (job) => moderateProfileJob(job, { store, moderator, budget, log }),
+      quarantine_audio: (job) => quarantineAudioJob(job, { store, log }),
+      publish_audio: (job) => publishAudioJob(job, { store, log }),
       delete_audio: (job) => deleteAudioJob(job, { store, log }),
+      delete_account: (job) => deleteAccountJob(job, { store, log }),
     },
   });
   const scoring = startScoring(db, config.scoreIntervalMs, log.child({ component: 'scoring' }));
@@ -62,9 +83,11 @@ async function main() {
     jobs: runner.status,
     scoring: scoring.status,
     transcription: !!transcriber,
-    moderation: !!moderator,
+    moderation: moderator ? 'openai' : 'unavailable (holding all blurbs)',
     enrichment: config.anthropicApiKey ? 'claude' : 'heuristic',
+    ai_daily_budget_usd: config.aiDailyBudgetUsd,
     push: !!push,
+    sentry: !!config.sentryDsn,
   }));
   log.info('health server listening', { port: config.port });
   runner.start();
@@ -80,6 +103,7 @@ async function main() {
     }, 90_000);
     force.unref();
     await Promise.allSettled([runner.stop(), scoring.stop(), push?.stop()]);
+    await reporter.flush();
     server.close();
     log.info('bye');
     process.exit(0);
