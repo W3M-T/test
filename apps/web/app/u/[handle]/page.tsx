@@ -1,0 +1,89 @@
+import { BRAND, formatCount, formatDuration, getTopic } from '@vox/core';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { FollowButton } from '@/components/FollowButton';
+import { VerifiedIcon } from '@/components/Icons';
+import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
+import { Aurora, Avatar } from '@/components/Visuals';
+import { getReadStore } from '@/lib/store';
+
+export const dynamic = 'force-dynamic';
+type Params = Promise<{ handle: string }>;
+type Search = Promise<{ tab?: string }>;
+
+async function loadProfile(raw: string) {
+  const handle = decodeURIComponent(raw).replace(/^@/, '');
+  if (!/^[A-Za-z0-9_.]{3,24}$/.test(handle)) return null;
+  try {
+    return await getReadStore().profile(handle);
+  } catch {
+    return null;
+  }
+}
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const p = await loadProfile((await params).handle);
+  if (!p) return { title: 'Profile not found' };
+  return {
+    title: `${p.display_name} (@${p.handle})`,
+    description: p.bio ?? `Listen to ${p.display_name} on ${BRAND.name}.`,
+    alternates: { canonical: `/@${p.handle}` },
+  };
+}
+
+export default async function ProfilePage({ params, searchParams }: { params: Params; searchParams: Search }) {
+  const p = await loadProfile((await params).handle);
+  if (!p) notFound();
+  const tab = (await searchParams).tab === 'replies' ? 'replies' : 'blurbs';
+  const blurbs = await getReadStore().profileBlurbs(p.id, tab).catch(() => []);
+  const hue = getTopic(p.topics[0])?.hue ?? 300;
+  return (
+    <>
+      <SiteHeader />
+      <main className="share-wrap">
+        <Aurora hue={hue} />
+        <div className="container" style={{ position: 'relative', zIndex: 1, maxWidth: 760, padding: '32px 0 80px' }}>
+          <section className="glass profile-head">
+            <div className="profile-top">
+              <Avatar name={p.display_name} seed={p.handle} size={92} />
+              <div className="stats">
+                <div><b>{formatCount(p.blurb_count)}</b><span>Blurbs</span></div>
+                <div><b>{formatCount(p.follower_count)}</b><span>Followers</span></div>
+                <div><b>{formatCount(p.following_count)}</b><span>Following</span></div>
+              </div>
+            </div>
+            <div>
+              <h1>{p.display_name}{p.is_verified && <VerifiedIcon size={20} />}</h1>
+              <span className="faint">@{p.handle}</span>
+              {p.bio && <p className="bio">{p.bio}</p>}
+            </div>
+            <FollowButton profileId={p.id} initial={!!p.viewer_follows} name={p.display_name} />
+            <div className="profile-tabs">
+              <Link href={`/@${p.handle}`} className={tab === 'blurbs' ? 'active' : ''}>Blurbs</Link>
+              <Link href={`/@${p.handle}?tab=replies`} className={tab === 'replies' ? 'active' : ''}>Replies</Link>
+            </div>
+          </section>
+          {blurbs.length === 0 ? (
+            <p className="muted" style={{ textAlign: 'center', padding: 40 }}>Nothing here yet.</p>
+          ) : (
+            <div className="tiles">
+              {blurbs.map((b) => {
+                const h = getTopic(b.topic)?.hue ?? 330;
+                return (
+                  <Link key={b.id} href={`/b/${b.id}`} className="tile" style={{ ['--tile-bg' as string]: `radial-gradient(circle at 50% 30%, hsl(${h} 70% 35% / 0.85), #150B33 75%)` }}>
+                    <span className="rings" aria-hidden />
+                    <span className="pill" style={{ alignSelf: 'flex-start', background: 'rgba(13,6,35,0.45)' }}>{getTopic(b.topic)?.name ?? 'Blurb'}</span>
+                    <span className="tt">{b.title ?? b.transcript?.slice(0, 90)}</span>
+                    <span className="tm"><span>{formatDuration(b.duration_ms)}</span><span>♥ {formatCount(b.like_count)}</span></span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}

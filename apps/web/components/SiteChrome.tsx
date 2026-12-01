@@ -1,0 +1,34 @@
+import { BRAND } from '@vox/core';
+import Link from 'next/link';
+import { Logo } from './Icons';
+
+export function SiteHeader() {
+  return (
+    <header className="site-header">
+      <Link href="/" className="brand" aria-label={`${BRAND.name} home`}>
+        <Logo />
+        {BRAND.name}
+      </Link>
+      <nav className="nav" aria-label="Main">
+        <Link href="/#devices" className="hide-sm">Devices</Link>
+        <Link href="/#how" className="hide-sm">How it works</Link>
+        <Link href="/link">Pair a device</Link>
+        <Link href="/listen" className="btn btn-primary btn-sm">Start listening</Link>
+      </nav>
+    </header>
+  );
+}
+
+export function SiteFooter() {
+  return (
+    <footer className="site-footer">
+      <span>© {new Date().getFullYear()} {BRAND.name}. {BRAND.tagline}</span>
+      <nav aria-label="Footer">
+        <Link href="/listen">Listen</Link>
+        <Link href="/link">Pair a device</Link>
+        <Link href="/privacy">Privacy</Link>
+        <Link href="/terms">Terms</Link>
+      </nav>
+    </footer>
+  );
+}

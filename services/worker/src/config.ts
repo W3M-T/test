@@ -1,0 +1,58 @@
+import { hostname } from 'node:os';
+
+export interface WorkerConfig {
+  supabaseUrl: string;
+  supabaseServiceRoleKey: string;
+  openaiApiKey: string | null;
+  anthropicApiKey: string | null;
+  claudeModel: string;
+  transcribeModel: string;
+  moderationModel: string;
+  concurrency: number;
+  pollIntervalMs: number;
+  scoreIntervalMs: number;
+  pushEnabled: boolean;
+  pushIntervalMs: number;
+  expoAccessToken: string | null;
+  port: number;
+  workerId: string;
+  audioBitrate: string;
+}
+
+function int(name: string, fallback: number, min = 0): number {
+  const raw = process.env[name];
+  if (raw == null || raw === '') return fallback;
+  const n = Number.parseInt(raw, 10);
+  if (!Number.isFinite(n) || n < min) throw new Error(`${name} must be an integer >= ${min} (got "${raw}")`);
+  return n;
+}
+
+function opt(name: string): string | null {
+  const v = process.env[name]?.trim();
+  return v ? v : null;
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
+  const missing = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'].filter((k) => !env[k]?.trim());
+  if (missing.length) {
+    throw new Error(`Missing required environment variables: ${missing.join(', ')}. See services/worker/.env.example`);
+  }
+  return {
+    supabaseUrl: env.SUPABASE_URL!.trim(),
+    supabaseServiceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY!.trim(),
+    openaiApiKey: opt('OPENAI_API_KEY'),
+    anthropicApiKey: opt('ANTHROPIC_API_KEY'),
+    claudeModel: opt('CLAUDE_MODEL') ?? 'claude-haiku-5-5',
+    transcribeModel: opt('TRANSCRIBE_MODEL') ?? 'whisper-1',
+    moderationModel: opt('MODERATION_MODEL') ?? 'omni-moderation-latest',
+    concurrency: int('WORKER_CONCURRENCY', 2, 1),
+    pollIntervalMs: int('POLL_INTERVAL_MS', 2000, 100),
+    scoreIntervalMs: int('SCORE_INTERVAL_MS', 300_000, 10_000),
+    pushEnabled: (env.PUSH_ENABLED ?? '').toLowerCase() === 'true',
+    pushIntervalMs: int('PUSH_INTERVAL_MS', 15_000, 1000),
+    expoAccessToken: opt('EXPO_ACCESS_TOKEN'),
+    port: int('PORT', 8080, 1),
+    workerId: opt('WORKER_ID') ?? `${opt('RAILWAY_REPLICA_ID') ?? hostname()}-${process.pid}`,
+    audioBitrate: opt('AUDIO_BITRATE') ?? '64k',
+  };
+}

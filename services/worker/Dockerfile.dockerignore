@@ -1,0 +1,12 @@
+# BuildKit uses this file (next to the Dockerfile) instead of a root .dockerignore.
+**/node_modules
+**/.git
+**/.next
+**/.expo
+**/dist
+**/tmp
+apps/mobile/assets
+apps/web/public
+**/*.log
+**/.env
+**/.env.*

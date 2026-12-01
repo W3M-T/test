@@ -1,0 +1,134 @@
+import { BRAND } from '@vox/core';
+import { useRouter } from 'expo-router';
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Glass } from '@/components/ui/glass';
+import { Icon, type IconName } from '@/components/ui/icon';
+import { ScreenHeader } from '@/components/ui/screen-header';
+import { getApi } from '@/lib/api';
+import { config } from '@/lib/config';
+import { PLAYBACK_RATES, usePlayerControls } from '@/providers/player';
+import { useSession } from '@/providers/session';
+import { useSettings } from '@/providers/settings';
+import { colors, fonts } from '@/theme';
+
+export default function Settings() {
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { settings, update } = useSettings();
+  const { profile, mode } = useSession();
+  const controls = usePlayerControls();
+
+  return (
+    <View style={styles.root}>
+      <ScreenHeader title="Settings" />
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}>
+        <Section title="Listening">
+          <Toggle icon="play" title="Autoplay" sub="Start playing when you open the feed" value={settings.autoplay} onChange={(v) => update({ autoplay: v })} />
+          <Row icon="gauge" title="Playback speed">
+            <View style={styles.rates}>
+              {PLAYBACK_RATES.map((r) => (
+                <Pressable
+                  key={r}
+                  onPress={() => { update({ playback_rate: r }); controls.setRate(r); }}
+                  style={[styles.rate, settings.playback_rate === r && styles.rateActive]}
+                >
+                  <Text style={[styles.rateText, settings.playback_rate === r && { color: '#fff' }]}>{r}×</Text>
+                </Pressable>
+              ))}
+            </View>
+          </Row>
+        </Section>
+
+        <Section title="Hands-free (glasses, earbuds, car)">
+          <Toggle icon="speaker" title="Narrator" sub="Announce who’s talking before each blurb" value={settings.narrator} onChange={(v) => update({ narrator: v })} />
+          <Toggle icon="volume" title="Earcons" sub="Short sounds confirm likes, saves and posts" value={settings.earcons} onChange={(v) => update({ earcons: v })} />
+          <Toggle icon="ear" title="Voice commands" sub="“next”, “like that”, “reply”, “play tech”…" value={settings.hands_free_voice} onChange={(v) => update({ hands_free_voice: v })} />
+          <Toggle icon="glasses" title="Prefer Bluetooth mic" sub="Record with your glasses’ or earbuds’ mic when connected" value={settings.prefer_bluetooth_mic} onChange={(v) => update({ prefer_bluetooth_mic: v })} />
+          <Link icon="radio" title="Open hands-free mode" onPress={() => router.push('/hands-free')} />
+        </Section>
+
+        <Section title="Devices">
+          <Link icon="link" title="Pair Alexa, glasses or VR" sub="Enter the 6-digit code your device shows or says" onPress={() => router.push('/settings/devices')} />
+        </Section>
+
+        <Section title="Account">
+          {profile ? (
+            <>
+              <Link icon="user" title={`@${profile.handle}`} sub="Edit name, handle and interests" onPress={() => router.push('/onboarding')} />
+              <Link icon="logout" title="Sign out" danger onPress={() => getApi().signOut().then(() => router.replace('/'))} />
+            </>
+          ) : (
+            <Link icon="user" title="Sign in" onPress={() => router.push('/sign-in')} />
+          )}
+        </Section>
+
+        <Text style={styles.footer}>
+          {BRAND.name} 0.1.0 · {mode === 'demo' ? 'Demo mode (no backend configured)' : 'Connected'}{'\n'}
+          {config.webUrl.replace(/^https?:\/\//, '')}
+        </Text>
+      </ScrollView>
+    </View>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      <Glass style={styles.section} intensity={30}>{children}</Glass>
+    </View>
+  );
+}
+
+function Row({ icon, title, sub, children }: { icon: IconName; title: string; sub?: string; children?: ReactNode }) {
+  return (
+    <View style={styles.row}>
+      <Icon name={icon} size={20} color={colors.textSecondary} />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.rowTitle}>{title}</Text>
+        {!!sub && <Text style={styles.rowSub}>{sub}</Text>}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function Toggle({ icon, title, sub, value, onChange }: { icon: IconName; title: string; sub?: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Row icon={icon} title={title} sub={sub}>
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.accent, false: 'rgba(255,255,255,0.2)' }} thumbColor="#fff" />
+    </Row>
+  );
+}
+
+function Link({ icon, title, sub, onPress, danger }: { icon: IconName; title: string; sub?: string; onPress: () => void; danger?: boolean }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button">
+      <View style={styles.row}>
+        <Icon name={icon} size={20} color={danger ? colors.danger : colors.textSecondary} />
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.rowTitle, danger && { color: colors.danger }]}>{title}</Text>
+          {!!sub && <Text style={styles.rowSub}>{sub}</Text>}
+        </View>
+        <Icon name="chevron-right" size={18} color={colors.textTertiary} />
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  content: { paddingHorizontal: 16, gap: 22, paddingTop: 8 },
+  sectionTitle: { color: colors.textSecondary, fontFamily: fonts.bold, fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.6, marginLeft: 4 },
+  section: { borderRadius: 20 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 13, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  rowTitle: { color: colors.text, fontFamily: fonts.semibold, fontSize: 15 },
+  rowSub: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 12, marginTop: 2, lineHeight: 16 },
+  rates: { flexDirection: 'row', gap: 4 },
+  rate: { paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8 },
+  rateActive: { backgroundColor: colors.accent },
+  rateText: { color: colors.textSecondary, fontFamily: fonts.bold, fontSize: 12 },
+  footer: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 12, textAlign: 'center', lineHeight: 18 },
+});

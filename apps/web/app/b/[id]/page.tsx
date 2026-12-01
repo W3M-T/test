@@ -1,0 +1,118 @@
+import { BRAND, formatCount, formatDuration, getTopic, timeAgo } from '@vox/core';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { BlurbStage } from '@/components/BlurbStage';
+import { VerifiedIcon } from '@/components/Icons';
+import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
+import { Aurora, Avatar, topicHue } from '@/components/Visuals';
+import { resolveAudioUrl } from '@/lib/audio';
+import { publicEnv } from '@/lib/env';
+import { getReadStore } from '@/lib/store';
+
+export const dynamic = 'force-dynamic';
+type Params = Promise<{ id: string }>;
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function load(id: string) {
+  if (!UUID_RE.test(id)) return null;
+  try {
+    return await getReadStore().blurb(id);
+  } catch {
+    return null;
+  }
+}
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { id } = await params;
+  const b = await load(id);
+  if (!b) return { title: 'Blurb not found' };
+  const who = b.author.display_name;
+  const title = b.title ? `${who}: “${b.title}”` : `${who} on ${BRAND.name}`;
+  const description = (b.transcript ?? b.caption ?? BRAND.shortPitch).slice(0, 200);
+  const site = publicEnv().siteUrl;
+  const audio = resolveAudioUrl(b.audio_url, site);
+  return {
+    title,
+    description,
+    alternates: { canonical: `/b/${b.id}` },
+    openGraph: {
+      title,
+      description,
+      type: 'music.song',
+      url: `/b/${b.id}`,
+      audio: audio ? [{ url: audio, type: 'audio/mp4' }] : undefined,
+    },
+    twitter: { card: 'summary_large_image', title, description },
+    other: { 'al:ios:url': `vox://blurb/${b.id}`, 'al:android:url': `vox://blurb/${b.id}` },
+  };
+}
+
+export default async function BlurbPage({ params }: { params: Params }) {
+  const { id } = await params;
+  const b = await load(id);
+  if (!b) notFound();
+  const store = getReadStore();
+  const [replies, comments] = await Promise.all([
+    store.replies(b.id).catch(() => []),
+    store.comments(b.id).catch(() => []),
+  ]);
+  const topic = getTopic(b.topic);
+  return (
+    <>
+      <SiteHeader />
+      <main className="share-wrap">
+        <Aurora hue={topicHue(b.topic)} />
+        <div className="container share-grid">
+          <BlurbStage blurb={b} orbSize={200} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div className="glass panel-block">
+              <h2>Transcript</h2>
+              <p className="transcript">{b.transcript ?? 'Transcript is being prepared…'}</p>
+              <p className="faint" style={{ margin: '14px 0 0', fontSize: 13.5 }}>
+                {topic ? `${topic.name} · ` : ''}{formatDuration(b.duration_ms)} · {formatCount(b.listen_count)} listens · {formatCount(b.like_count)} likes
+              </p>
+            </div>
+            <div className="glass panel-block">
+              <h2>Join the conversation</h2>
+              <p className="muted" style={{ marginTop: 0 }}>Reply with your own voice — on your phone, or just say “reply” on your glasses.</p>
+              <div className="open-app">
+                <a className="btn btn-primary" href={`vox://blurb/${b.id}`}>Open in the app</a>
+                <Link className="btn btn-glass" href={`/listen?b=${b.id}`}>Keep listening</Link>
+              </div>
+            </div>
+            <div className="glass panel-block" id="replies">
+              <h2>{replies.length > 0 ? `Voice replies (${replies.length})` : 'Voice replies'}</h2>
+              {replies.length === 0 && <p className="muted" style={{ margin: 0 }}>No voice replies yet. Be the first.</p>}
+              {replies.map((r) => (
+                <Link key={r.id} href={`/b/${r.id}`} className="reply-row">
+                  <Avatar name={r.author.display_name} seed={r.author.handle} size={36} anonymous={r.is_anonymous} />
+                  <div className="body">
+                    <div><b>{r.author.display_name}</b> {r.author.is_verified && <VerifiedIcon size={14} />} <span className="t">· {formatDuration(r.duration_ms)} · <time dateTime={r.created_at} suppressHydrationWarning>{timeAgo(r.created_at)}</time></span></div>
+                    <p>{r.title ?? r.transcript?.slice(0, 120)}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+            {comments.length > 0 && (
+              <div className="glass panel-block">
+                <h2>Comments</h2>
+                {comments.map((c) => (
+                  <div key={c.id} className="reply-row">
+                    <Avatar name={c.author.display_name} seed={c.author.handle} size={32} />
+                    <div className="body">
+                      <div><b>{c.author.display_name}</b> <span className="t">· <time dateTime={c.created_at} suppressHydrationWarning>{timeAgo(c.created_at)}</time>{c.source === 'alexa' ? ' · via Alexa' : ''}</span></div>
+                      <p>{c.body}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}

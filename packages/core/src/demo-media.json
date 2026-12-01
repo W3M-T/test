@@ -1,1 +1,1369 @@
-{}
+{
+ "00000000-0000-4000-9000-000000000001": {
+  "duration_ms": 21500,
+  "waveform": [
+   0.7,
+   0.63,
+   0.45,
+   0.51,
+   0.06,
+   0.06,
+   0.25,
+   0.6,
+   0.78,
+   0.18,
+   0.61,
+   0.43,
+   0.11,
+   0.55,
+   0.36,
+   0.06,
+   0.06,
+   0.42,
+   0.65,
+   0.3,
+   0.26,
+   0.51,
+   0.3,
+   0.06,
+   0.14,
+   0.51,
+   0.86,
+   0.58,
+   0.17,
+   0.53,
+   0.37,
+   0.08,
+   0.06,
+   0.27,
+   0.38,
+   0.63,
+   0.6,
+   0.53,
+   0.58,
+   0.36,
+   0.06,
+   0.29,
+   0.71,
+   0.65,
+   0.6,
+   0.43,
+   0.58,
+   0.2,
+   0.06,
+   0.06,
+   0.62,
+   1,
+   0.67,
+   0.06,
+   0.6,
+   0.66,
+   0.32,
+   0.9,
+   0.46,
+   0.08,
+   0.06,
+   0.37,
+   0.5,
+   0.18
+  ],
+  "transcript_segments": [
+   {
+    "start": 0,
+    "end": 1500,
+    "text": "Welcome to Vox."
+   },
+   {
+    "start": 2300,
+    "end": 5020,
+    "text": "No camera, no script, no editing."
+   },
+   {
+    "start": 6080,
+    "end": 7780,
+    "text": "Press the mic, say what you think,"
+   },
+   {
+    "start": 8040,
+    "end": 10640,
+    "text": "and somebody out there is going to hear it."
+   },
+   {
+    "start": 11240,
+    "end": 13300,
+    "text": "If you're wearing glasses or earbuds,"
+   },
+   {
+    "start": 13820,
+    "end": 16080,
+    "text": "you don't even need your phone out."
+   },
+   {
+    "start": 16800,
+    "end": 18880,
+    "text": "Just say next, like that,"
+   },
+   {
+    "start": 18880,
+    "end": 19800,
+    "text": "or reply."
+   },
+   {
+    "start": 20380,
+    "end": 21340,
+    "text": "Let's hear you."
+   }
+  ]
+ },
+ "00000000-0000-4000-9000-000000000002": {
+  "duration_ms": 27500,
+  "waveform": [
+   0.53,
+   0.72,
+   0.71,
+   0.48,
+   0.09,
+   0.62,
+   0.79,
+   0.56,
+   0.65,
+   0.88,
+   0.3,
+   0.54,
+   0.49,
+   0.15,
+   0.06,
+   0.27,
+   0.58,
+   0.06,
+   0.51,
+   0.63,
+   0.76,
+   0.66,
+   0.79,
+   0.45,
+   0.71,
+   0.06,
+   0.57,
+   0.85,
+   0.55,
+   0.55,
+   0.06,
+   0.82,
+   0.83,
+   0.65,
+   0.62,
+   0.45,
+   0.06,
+   1,
+   0.52,
+   0.61,
+   0.54,
+   0.63,
+   0.57,
+   0.56,
+   0.26,
+   0.06,
+   0.56,
+   0.59,
+   0.48,
+   0.54,
+   0.51,
+   0.17,
+   0.32,
+   0.68,
+   0.62,
+   0.54,
+   0.46,
+   0.41,
+   0.57,
+   0.06,
+   0.32,
+   0.28,
+   0.32,
+   0.15
+  ],
+  "transcript_segments": [
+   {
+    "start": 0,
+    "end": 3340,
+    "text": "I think we're entering an era where having an"
+   },
+   {
+    "start": 3340,
+    "end": 5880,
+    "text": "opinion is more valuable than having an audience."
+   },
+   {
+    "start": 6960,
+    "end": 7480,
+    "text": "Think about it."
+   },
+   {
+    "start": 7880,
+    "end": 11080,
+    "text": "The tools to make content are basically free now."
+   },
+   {
+    "start": 11680,
+    "end": 12900,
+    "text": "AI can write the script,"
+   },
+   {
+    "start": 13540,
+    "end": 15260,
+    "text": "edit the video, make the thumbnail."
+   },
+   {
+    "start": 15660,
+    "end": 19120,
+    "text": "The one thing it can't do is actually have a take."
+   },
+   {
+    "start": 19440,
+    "end": 21980,
+    "text": "So the scarce thing isn't reach anymore."
+   },
+   {
+    "start": 22360,
+    "end": 25840,
+    "text": "It's somebody who has thought about something long to"
+   },
+   {
+    "start": 25840,
+    "end": 27280,
+    "text": "say something real about it."
+   }
+  ]
+ },
+ "00000000-0000-4000-9000-000000000003": {
+  "duration_ms": 24300,
+  "waveform": [
+   0.48,
+   0.25,
+   0.06,
+   0.34,
+   0.58,
+   0.6,
+   0.06,
+   0.57,
+   0.77,
+   0.23,
+   0.06,
+   0.63,
+   0.69,
+   0.37,
+   0.5,
+   0.35,
+   0.56,
+   0.06,
+   0.19,
+   0.58,
+   0.58,
+   0.38,
+   0.32,
+   0.58,
+   0.42,
+   0.06,
+   0.72,
+   0.56,
+   0.3,
+   0.06,
+   0.51,
+   0.42,
+   0.15,
+   0.32,
+   0.59,
+   0.29,
+   0.55,
+   0.06,
+   0.06,
+   1,
+   0.76,
+   0.44,
+   0.46,
+   0.54,
+   0.66,
+   0.78,
+   0.52,
+   0.26,
+   0.06,
+   0.06,
+   0.52,
+   0.48,
+   0.06,
+   0.59,
+   0.34,
+   0.21,
+   0.27,
+   0.78,
+   0.67,
+   0.67,
+   0.35,
+   0.48,
+   0.41,
+   0.06
+  ],
+  "transcript_segments": [
+   {
+    "start": 0,
+    "end": 740,
+    "text": "Hot take."
+   },
+   {
+    "start": 1380,
+    "end": 3660,
+    "text": "Your first business should be boring."
+   },
+   {
+    "start": 4760,
+    "end": 6560,
+    "text": "Everybody wants to build the next big app,"
+   },
+   {
+    "start": 7040,
+    "end": 9400,
+    "text": "but the people I know who actually got free"
+   },
+   {
+    "start": 9500,
+    "end": 11080,
+    "text": "started with lawn care."
+   },
+   {
+    "start": 11500,
+    "end": 12360,
+    "text": "A cleaning company."
+   },
+   {
+    "start": 13080,
+    "end": 14160,
+    "text": "Bookkeeping for dentists."
+   },
+   {
+    "start": 15180,
+    "end": 18540,
+    "text": "Boring businesses have customers who already know they need you."
+   },
+   {
+    "start": 19280,
+    "end": 21080,
+    "text": "Learn sales, learn cash flow,"
+   },
+   {
+    "start": 21480,
+    "end": 23940,
+    "text": "then go build the moonshot with your own money."
+   }
+  ]
+ },
+ "00000000-0000-4000-9000-000000000004": {
+  "duration_ms": 19800,
+  "waveform": [
+   0.06,
+   0.89,
+   0.75,
+   0.71,
+   0.39,
+   0.69,
+   0.47,
+   0.5,
+   0.25,
+   0.06,
+   0.26,
+   0.63,
+   0.79,
+   0.58,
+   0.44,
+   0.65,
+   0.66,
+   0.54,
+   0.48,
+   0.5,
+   0.33,
+   0.06,
+   0.06,
+   0.88,
+   0.89,
+   0.69,
+   0.67,
+   0.63,
+   0.58,
+   0.68,
+   0.54,
+   0.41,
+   0.06,
+   0.06,
+   0.72,
+   0.64,
+   0.51,
+   0.68,
+   0.57,
+   0.27,
+   0.28,
+   0.06,
+   0.11,
+   0.7,
+   0.74,
+   0.91,
+   0.62,
+   0.58,
+   0.49,
+   0.06,
+   0.06,
+   0.39,
+   0.74,
+   0.56,
+   0.59,
+   0.51,
+   1,
+   0.62,
+   0.43,
+   0.16,
+   0.06,
+   0.72,
+   0.4,
+   0.2
+  ],
+  "transcript_segments": [
+   {
+    "start": 0,
+    "end": 2540,
+    "text": "Something I wish someone had told me at twenty two."
+   },
+   {
+    "start": 3400,
+    "end": 5260,
+    "text": "The person who's right for you isn't the one"
+   },
+   {
+    "start": 5260,
+    "end": 6320,
+    "text": "who gives you butterflies."
+   },
+   {
+    "start": 7380,
+    "end": 9940,
+    "text": "Butterflies are usually anxiety wearing a nice outfit."
+   },
+   {
+    "start": 10640,
+    "end": 12480,
+    "text": "The right person feels like exhaling."
+   },
+   {
+    "start": 12820,
+    "end": 14940,
+    "text": "Like you can finally stop performing."
+   },
+   {
+    "start": 15720,
+    "end": 18060,
+    "text": "If you're constantly trying to figure out where you"
+   },
+   {
+    "start": 18060,
+    "end": 19560,
+    "text": "stand, that's your answer."
+   }
+  ]
+ },
+ "00000000-0000-4000-9000-000000000005": {
+  "duration_ms": 22300,
+  "waveform": [
+   0.61,
+   0.52,
+   0.06,
+   0.73,
+   0.74,
+   0.69,
+   0.19,
+   0.06,
+   0.43,
+   1,
+   0.77,
+   0.58,
+   0.45,
+   0.45,
+   0.45,
+   0.43,
+   0.36,
+   0.2,
+   0.7,
+   0.57,
+   0.55,
+   0.34,
+   0.06,
+   0.48,
+   0.51,
+   0.53,
+   0.48,
+   0.06,
+   0.06,
+   0.83,
+   0.47,
+   0.74,
+   0.68,
+   0.59,
+   0.5,
+   0.43,
+   0.06,
+   0.71,
+   0.7,
+   0.45,
+   0.71,
+   0.66,
+   0.21,
+   0.55,
+   0.88,
+   0.52,
+   0.6,
+   0.54,
+   0.63,
+   0.34,
+   0.06,
+   0.34,
+   0.48,
+   0.77,
+   0.36,
+   0.25,
+   0.06,
+   0.06,
+   0.6,
+   0.06,
+   0.06,
+   0.65,
+   0.36,
+   0.12
+  ],
+  "transcript_segments": [
+   {
+    "start": 0,
+    "end": 2480,
+    "text": "Fun fact that broke my brain this week."
+   },
+   {
+    "start": 3160,
+    "end": 5400,
+    "text": "There are more possible ways to shuffle a deck"
+   },
+   {
+    "start": 5400,
+    "end": 8080,
+    "text": "of cards than there are atoms on Earth."
+   },
+   {
+    "start": 8280,
+    "end": 9320,
+    "text": "Fifty two factorial."
+   },
+   {
+    "start": 10120,
+    "end": 12620,
+    "text": "Which means every time you properly shuffle a deck,"
+   },
+   {
+    "start": 13020,
+    "end": 15480,
+    "text": "you are almost certainly holding an order that has"
+   },
+   {
+    "start": 15480,
+    "end": 17420,
+    "text": "never existed in the history of the universe."
+   },
+   {
+    "start": 17720,
+    "end": 19600,
+    "text": "And it will never exist again."
+   },
+   {
+    "start": 20220,
+    "end": 20700,
+    "text": "Anyway."
+   },
+   {
+    "start": 21280,
+    "end": 22140,
+    "text": "Go shuffle something."
+   }
+  ]
+ },
+ "00000000-0000-4000-9000-000000000006": {
+  "duration_ms": 19500,
+  "waveform": [
+   0.49,
+   0.12,
+   0.69,
+   0.47,
+   0.62,
+   0.68,
+   0.62,
+   0.76,
+   0.77,
+   0.57,
+   0.47,
+   0.16,
+   0.35,
+   0.56,
+   0.83,
+   0.37,
+   0.06,
+   0.77,
+   0.59,
+   0.06,
+   0.54,
+   0.75,
+   0.06,
+   0.48,
+   0.34,
+   0.62,
+   0.57,
+   0.42,
+   0.15,
+   0.06,
+   0.78,
+   0.81,
+   0.29,
+   0.06,
+   0.06,
+   0.38,
+   0.77,
+   0.5,
+   0.93,
+   0.47,
+   0.06,
+   0.66,
+   0.86,
+   0.53,
+   0.06,
+   0.62,
+   0.79,
+   0.61,
+   0.06,
+   1,
+   0.77,
+   0.71,
+   0.78,
+   0.53,
+   0.87,
+   0.36,
+   0.77,
+   0.63,
+   0.7,
+   0.57,
+   0.49,
+   0.47,
+   0.36,
+   0.06
+  ],
+  "transcript_segments": [
+   {
+    "start": 0,
+    "end": 3440,
+    "text": "Okay so I accidentally joined the wrong video call this morning."
+   },
+   {
+    "start": 3920,
+    "end": 4840,
+    "text": "It was a job interview."
+   },
+   {
+    "start": 5260,
+    "end": 5780,
+    "text": "Not mine."
+   },
+   {
+    "start": 5860,
+    "end": 8680,
+    "text": "And I panicked, and I just answered the first question."
+   },
+   {
+    "start": 9000,
+    "end": 10080,
+    "text": "And they liked me!"
+   },
+   {
+    "start": 10780,
+    "end": 12160,
+    "text": "The guy said great energy."
+   },
+   {
+    "start": 12340,
+    "end": 13480,
+    "text": "I have a job now."
+   },
+   {
+    "start": 13660,
+    "end": 14580,
+    "text": "A great job."
+   },
+   {
+    "start": 14640,
+    "end": 16600,
+    "text": "I'm now trying to figure out how to tell"
+   },
+   {
+    "start": 16600,
+    "end": 19140,
+    "text": "them I don't actually want to be a logistics coordinator."
+   }
+  ]
+ },
+ "00000000-0000-4000-9000-000000000007": {
+  "duration_ms": 21100,
+  "waveform": [
+   0.94,
+   0.73,
+   0.61,
+   0.26,
+   0.06,
+   0.97,
+   0.91,
+   0.84,
+   0.79,
+   0.74,
+   0.88,
+   0.44,
+   0.6,
+   0.57,
+   0.47,
+   0.06,
+   0.63,
+   0.84,
+   0.93,
+   0.73,
+   0.75,
+   0.57,
+   0.48,
+   0.87,
+   0.41,
+   0.62,
+   0.55,
+   0.17,
+   0.06,
+   0.87,
+   0.92,
+   0.66,
+   0.6,
+   0.06,
+   0.41,
+   0.84,
+   0.96,
+   0.49,
+   0.57,
+   0.29,
+   0.06,
+   0.82,
+   0.83,
+   0.87,
+   0.64,
+   0.72,
+   0.94,
+   0.56,
+   0.06,
+   0.06,
+   0.8,
+   1,
+   0.06,
+   0.74,
+   0.97,
+   0.75,
+   0.88,
+   0.19,
+   0.47,
+   0.96,
+   0.69,
+   0.73,
+   0.32,
+   0.06
+  ],
+  "transcript_segments": [
+   {
+    "start": 0,
+    "end": 1120,
+    "text": "Unpopular opinion."
+   },
+   {
+    "start": 1840,
+    "end": 4020,
+    "text": "The best thing that ever happened to basketball is"
+   },
+   {
+    "start": 4020,
+    "end": 6240,
+    "text": "the three point line, and the worst thing that"
+   },
+   {
+    "start": 6240,
+    "end": 8940,
+    "text": "ever happened to basketball is also the three point line."
+   },
+   {
+    "start": 9720,
+    "end": 10720,
+    "text": "It opened up the floor."
+   },
+   {
+    "start": 11460,
+    "end": 13000,
+    "text": "It turned shooters into superstars."
+   },
+   {
+    "start": 13320,
+    "end": 15840,
+    "text": "But every team plays the exact same way now."
+   },
+   {
+    "start": 16580,
+    "end": 18780,
+    "text": "I miss when you could tell who was playing"
+   },
+   {
+    "start": 19040,
+    "end": 20700,
+    "text": "just by watching thirty seconds."
+   }
+  ]
+ },
+ "00000000-0000-4000-9000-000000000008": {
+  "duration_ms": 23200,
+  "waveform": [
+   0.68,
+   0.56,
+   0.66,
+   0.46,
+   0.52,
+   0.19,
+   0.23,
+   0.56,
+   0.65,
+   0.59,
+   0.4,
+   0.28,
+   0.06,
+   0.06,
+   0.74,
+   0.61,
+   0.72,
+   0.53,
+   0.18,
+   0.44,
+   0.15,
+   0.06,
+   0.49,
+   0.76,
+   0.28,
+   0.39,
+   0.46,
+   0.42,
+   0.36,
+   0.06,
+   0.06,
+   0.57,
+   0.59,
+   0.66,
+   0.6,
+   0.4,
+   0.47,
+   0.74,
+   0.33,
+   0.07,
+   0.06,
+   0.63,
+   0.6,
+   0.54,
+   0.06,
+   0.06,
+   0.49,
+   0.72,
+   1,
+   0.61,
+   0.5,
+   0.52,
+   0.28,
+   0.77,
+   0.52,
+   0.16,
+   0.06,
+   0.28,
+   0.64,
+   0.39,
+   0.06,
+   0.52,
+   0.45,
+   0.17
+  ],
+  "transcript_segments": [
+   {
+    "start": 0,
+    "end": 4280,
+    "text": "I'm posting this anonymously because my team uses this app."
+   },
+   {
+    "start": 5100,
+    "end": 7460,
+    "text": "I've been carrying a project for six months,"
+   },
+   {
+    "start": 7460,
+    "end": 10540,
+    "text": "and my manager presents it like it's his."
+   },
+   {
+    "start": 11660,
+    "end": 14100,
+    "text": "Today a vice president thanked him in front of everybody."
+   },
+   {
+    "start": 14880,
+    "end": 15900,
+    "text": "I didn't say anything."
+   },
+   {
+    "start": 16480,
+    "end": 20040,
+    "text": "I'm not sure if I'm being professional or being a pushover."
+   },
+   {
+    "start": 20540,
+    "end": 23000,
+    "text": "If you've been here, what did you do?"
+   }
+  ]
+ },
+ "00000000-0000-4000-9000-000000000009": {
+  "duration_ms": 14200,
+  "waveform": [
+   0.9,
+   0.99,
+   0.94,
+   0.7,
+   0.42,
+   0.29,
+   0.06,
+   0.53,
+   0.45,
+   0.52,
+   0.27,
+   0.07,
+   0.06,
+   0.28,
+   0.89,
+   0.91,
+   0.56,
+   0.18,
+   0.86,
+   0.22,
+   0.06,
+   0.08,
+   0.45,
+   0.46,
+   0.63,
+   0.5,
+   0.44,
+   0.36,
+   0.3,
+   0.73,
+   0.54,
+   0.54,
+   0.59,
+   0.32,
+   0.47,
+   0.53,
+   1,
+   0.43,
+   0.31,
+   0.1,
+   0.06,
+   0.96,
+   0.79,
+   0.78,
+   0.38,
+   0.15,
+   0.06,
+   0.33,
+   0.7,
+   0.6,
+   0.55,
+   0.51,
+   0.66,
+   0.48,
+   0.39,
+   0.58,
+   0.7,
+   0.52,
+   0.4,
+   0.06,
+   0.55,
+   0.29,
+   0.37,
+   0.06
+  ],
+  "transcript_segments": [
+   {
+    "start": 0,
+    "end": 2920,
+    "text": "Hearing Maya's point, and I half agree."
+   },
+   {
+    "start": 3440,
+    "end": 4500,
+    "text": "Opinions are cheap too, though."
+   },
+   {
+    "start": 4920,
+    "end": 7540,
+    "text": "What's actually scarce is an opinion that changes when"
+   },
+   {
+    "start": 7540,
+    "end": 8660,
+    "text": "you get new information."
+   },
+   {
+    "start": 9160,
+    "end": 10140,
+    "text": "Anyone can have a take."
+   },
+   {
+    "start": 10600,
+    "end": 11760,
+    "text": "Having a take, and then saying,"
+   },
+   {
+    "start": 11860,
+    "end": 13040,
+    "text": "actually, I was wrong."
+   },
+   {
+    "start": 13400,
+    "end": 13940,
+    "text": "That's rare."
+   }
+  ]
+ },
+ "00000000-0000-4000-9000-000000000010": {
+  "duration_ms": 18500,
+  "waveform": [
+   0.06,
+   0.77,
+   0.66,
+   0.49,
+   0.68,
+   0.73,
+   0.33,
+   0.06,
+   0.06,
+   0.87,
+   1,
+   0.72,
+   0.44,
+   0.21,
+   0.06,
+   0.25,
+   0.72,
+   0.48,
+   0.41,
+   0.53,
+   0.42,
+   0.53,
+   0.5,
+   0.12,
+   0.06,
+   0.06,
+   0.61,
+   0.55,
+   0.81,
+   0.06,
+   0.56,
+   0.61,
+   0.4,
+   0.06,
+   0.62,
+   0.93,
+   0.69,
+   0.48,
+   0.67,
+   0.06,
+   0.06,
+   0.61,
+   0.97,
+   0.61,
+   0.66,
+   0.63,
+   0.74,
+   0.25,
+   0.06,
+   0.12,
+   0.99,
+   0.28,
+   0.06,
+   0.52,
+   0.43,
+   0.06,
+   0.06,
+   0.82,
+   0.97,
+   0.73,
+   0.44,
+   0.57,
+   0.54,
+   0.06
+  ],
+  "transcript_segments": [
+   {
+    "start": 0,
+    "end": 1980,
+    "text": "To whoever posted that anonymously."
+   },
+   {
+    "start": 2680,
+    "end": 3920,
+    "text": "You are not a pushover."
+   },
+   {
+    "start": 4340,
+    "end": 7040,
+    "text": "But silence teaches people what they can get away with."
+   },
+   {
+    "start": 8020,
+    "end": 11280,
+    "text": "Next meeting, just say: I'm glad the project landed,"
+   },
+   {
+    "start": 12100,
+    "end": 14120,
+    "text": "happy to walk everyone through how I built it."
+   },
+   {
+    "start": 14260,
+    "end": 14820,
+    "text": "Calm."
+   },
+   {
+    "start": 15680,
+    "end": 15880,
+    "text": "Factual."
+   },
+   {
+    "start": 16580,
+    "end": 17560,
+    "text": "Put your name on your work,"
+   },
+   {
+    "start": 17760,
+    "end": 18200,
+    "text": "out loud."
+   }
+  ]
+ },
+ "00000000-0000-4000-9000-000000000011": {
+  "duration_ms": 24700,
+  "waveform": [
+   0.75,
+   0.81,
+   0.55,
+   0.36,
+   0.28,
+   0.34,
+   0.06,
+   0.51,
+   0.85,
+   0.45,
+   0.24,
+   0.1,
+   0.29,
+   0.42,
+   0.34,
+   0.32,
+   0.3,
+   0.06,
+   0.51,
+   0.28,
+   0.46,
+   0.57,
+   0.43,
+   0.47,
+   0.06,
+   1,
+   0.34,
+   0.65,
+   0.36,
+   0.06,
+   0.06,
+   0.8,
+   0.75,
+   0.65,
+   0.56,
+   0.34,
+   0.61,
+   0.22,
+   0.26,
+   0.37,
+   0.72,
+   0.46,
+   0.37,
+   0.38,
+   0.56,
+   0.29,
+   0.12,
+   0.06,
+   0.45,
+   0.4,
+   0.82,
+   0.69,
+   0.11,
+   0.42,
+   0.48,
+   0.1,
+   0.06,
+   0.6,
+   0.52,
+   0.26,
+   0.06,
+   0.3,
+   0.43,
+   0.14
+  ],
+  "transcript_segments": [
+   {
+    "start": 0,
+    "end": 2380,
+    "text": "I've been wearing smart glasses for a month,"
+   },
+   {
+    "start": 2940,
+    "end": 5860,
+    "text": "and the weirdest change is that I stopped pulling"
+   },
+   {
+    "start": 5860,
+    "end": 6680,
+    "text": "my phone out."
+   },
+   {
+    "start": 7560,
+    "end": 8420,
+    "text": "Music, calls,"
+   },
+   {
+    "start": 9200,
+    "end": 11240,
+    "text": "directions, all of it in my ear."
+   },
+   {
+    "start": 11830,
+    "end": 13980,
+    "text": "And it made me realize how much of my"
+   },
+   {
+    "start": 13980,
+    "end": 17980,
+    "text": "phone time was just listening to something while staring at something."
+   },
+   {
+    "start": 18680,
+    "end": 21580,
+    "text": "Take the staring away and you get your eyes back."
+   },
+   {
+    "start": 21800,
+    "end": 23100,
+    "text": "I walk around more."
+   },
+   {
+    "start": 23600,
+    "end": 24580,
+    "text": "I notice stuff."
+   }
+  ]
+ },
+ "00000000-0000-4000-9000-000000000012": {
+  "duration_ms": 9400,
+  "waveform": [
+   0.93,
+   0.94,
+   0.68,
+   0.56,
+   0.21,
+   0.71,
+   0.63,
+   0.75,
+   0.61,
+   0.32,
+   0.61,
+   0.63,
+   0.64,
+   0.54,
+   0.06,
+   0.72,
+   0.4,
+   0.46,
+   0.57,
+   0.34,
+   0.34,
+   0.47,
+   0.19,
+   0.06,
+   0.06,
+   0.06,
+   0.84,
+   1,
+   0.89,
+   0.64,
+   0.85,
+   0.74,
+   0.8,
+   0.51,
+   0.6,
+   0.81,
+   0.62,
+   0.46,
+   0.16,
+   0.75,
+   0.53,
+   0.24,
+   0.47,
+   0.26,
+   0.14,
+   0.06,
+   0.06,
+   0.06,
+   0.6,
+   0.98,
+   0.39,
+   0.73,
+   0.53,
+   0.68,
+   0.97,
+   0.88,
+   0.67,
+   0.29,
+   0.39,
+   0.63,
+   0.81,
+   0.46,
+   0.23,
+   0.06
+  ],
+  "transcript_segments": [
+   {
+    "start": 0,
+    "end": 3260,
+    "text": "Why does every recipe online start with a life story?"
+   },
+   {
+    "start": 3760,
+    "end": 6520,
+    "text": "I don't need to know about your grandmother's summer in Tuscany."
+   },
+   {
+    "start": 6900,
+    "end": 9200,
+    "text": "I need to know how long the chicken goes in."
+   }
+  ]
+ }
+}

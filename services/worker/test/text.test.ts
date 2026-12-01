@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { cleanTitle, heuristicEnricher } from '../src/ai/enrich';
+import { heuristicTitle, heuristicTopic } from '../src/ai/heuristics';
+import { summarizeModeration } from '../src/ai/moderate';
+import { buildSegments, toLanguageCode } from '../src/ai/segments';
+import { pushCopy } from '../src/push';
+
+describe('caption segments', () => {
+  const words = [
+    { word: 'Hey', start: 0, end: 0.4 },
+    { word: 'quick', start: 0.8, end: 1.1 },
+    { word: 'thought', start: 1.1, end: 1.5 },
+    { word: 'I', start: 1.6, end: 1.7 },
+    { word: 'think', start: 1.7, end: 1.9 },
+    { word: 'it', start: 1.9, end: 2.0 },
+    { word: 'works', start: 2.0, end: 2.4 },
+    { word: 'Anyway', start: 3.6, end: 4.0 },
+    { word: 'try', start: 4.0, end: 4.2 },
+    { word: 'it', start: 4.2, end: 4.4 },
+  ];
+  it('keeps punctuation from the transcript and splits on sentences and pauses', () => {
+    const segs = buildSegments('Hey, quick thought. I think it works. Anyway, try it.', words, 4500);
+    expect(segs.map((s) => s.text)).toEqual(['Hey, quick thought.', 'I think it works.', 'Anyway, try it.']);
+    expect(segs[0]).toMatchObject({ start: 0, end: 1500 });
+    expect(segs[2]).toMatchObject({ start: 3600, end: 4400 });
+  });
+  it('splits long runs and long pauses even without punctuation', () => {
+    const many = Array.from({ length: 20 }, (_, i) => ({ word: `w${i}`, start: i * 0.3, end: i * 0.3 + 0.25 }));
+    const segs = buildSegments(many.map((w) => w.word).join(' '), many, 6000);
+    expect(segs.every((s) => s.text.split(' ').length <= 9)).toBe(true);
+    const ten = 'one two three four five six seven eight nine ten'.split(' ');
+    const widow = buildSegments(`${ten.join(' ')}.`, ten.map((w, i) => ({ word: w, start: i * 0.3, end: i * 0.3 + 0.25 })), 3500);
+    expect(widow.map((s) => s.text)).toEqual(['one two three four five six seven eight nine ten.']);
+    const nums = buildSegments('I was twenty two. Then more.', [
+      { word: 'I', start: 0, end: 0.1 }, { word: 'was', start: 0.1, end: 0.3 }, { word: '22', start: 0.3, end: 0.8 },
+      { word: 'Then', start: 1, end: 1.2 }, { word: 'more', start: 1.2, end: 1.5 },
+    ], 2000);
+    expect(nums.map((s) => s.text)).toEqual(['I was twenty two.', 'Then more.']);
+    const gap = buildSegments('a b', [{ word: 'a', start: 0, end: 0.2 }, { word: 'b', start: 2, end: 2.2 }], 2500);
+    expect(gap).toHaveLength(2);
+  });
+  it('falls back to evenly timed segments without word timings', () => {
+    const segs = buildSegments('One two three. Four five.', [], 5000);
+    expect(segs.length).toBe(2);
+    expect(segs.at(-1)!.end).toBe(5000);
+    expect(buildSegments('', [], 5000)).toEqual([]);
+  });
+  it('maps language names to ISO codes', () => {
+    expect(toLanguageCode('english')).toBe('en');
+    expect(toLanguageCode('es')).toBe('es');
+    expect(toLanguageCode('klingon')).toBeNull();
+    expect(toLanguageCode(null)).toBeNull();
+  });
+});
+
+describe('heuristic enrichment', () => {
+  it('titles from the first sentence', () => {
+    expect(heuristicTitle('So, your first business should be boring. Everybody wants an app.')).toBe('Your first business should be boring.');
+    expect(heuristicTitle('')).toBeNull();
+    const long = heuristicTitle('a'.repeat(30) + ' ' + 'b'.repeat(40) + ' ' + 'c'.repeat(40) + '.');
+    expect(long!.length).toBeLessThanOrEqual(90);
+  });
+  it('picks topics by keyword', () => {
+    expect(heuristicTopic('The NBA and basketball and the three point line')).toBe('sports');
+    expect(heuristicTopic('I think AI and startups are changing tech')).toBe('technology');
+    expect(heuristicTopic('Dating advice: love is not butterflies')).toBe('relationships');
+    expect(heuristicTopic('hmm')).toBeNull();
+  });
+  it('cleans model titles', () => {
+    expect(cleanTitle('  "Opinions beat audiences"  ')).toBe('Opinions beat audiences');
+    expect(cleanTitle('')).toBeNull();
+  });
+  it('heuristic enricher uses caption when transcript has no sentence', async () => {
+    const e = await heuristicEnricher().enrich({ transcript: 'cooking recipes and food', caption: 'Dinner thoughts' });
+    expect(e.topic).toBe('food');
+    expect(e.source).toBe('heuristic');
+  });
+});
+
+describe('moderation summary', () => {
+  it('removes only never-acceptable categories', () => {
+    const remove = summarizeModeration('m', { 'harassment/threatening': true, harassment: true, violence: false }, { 'harassment/threatening': 0.91, harassment: 0.95, violence: 0.1 });
+    expect(remove).toMatchObject({ flagged: true, remove: true, categories: ['harassment', 'harassment/threatening'] });
+    expect(Object.keys(remove.top_scores)[0]).toBe('harassment');
+    const keep = summarizeModeration('m', { 'self-harm/intent': true }, { 'self-harm/intent': 0.7 });
+    expect(keep).toMatchObject({ flagged: true, remove: false });
+    expect(summarizeModeration('m', {}, {})).toMatchObject({ flagged: false, remove: false });
+  });
+});
+
+describe('push copy', () => {
+  it('names the actor and quotes the blurb', () => {
+    expect(pushCopy({ type: 'reply', actor: { display_name: 'Maya', handle: 'maya' }, blurb: { title: 'Opinions > audiences' } }))
+      .toEqual({ title: 'Maya replied with their voice', body: '“Opinions > audiences”' });
+    expect(pushCopy({ type: 'follow', actor: null, blurb: null })).toEqual({ title: 'Someone followed you' });
+  });
+});

@@ -1,0 +1,156 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+export interface PlaybackState {
+  playing: boolean;
+  timeMs: number;
+  durationMs: number;
+  /** True when the audio file couldn't load and we're running a silent clock instead. */
+  simulated: boolean;
+  src: string | null;
+}
+
+/**
+ * One <audio> element for the whole page plus a frame-accurate clock for captions and the
+ * waveform. If a file can't be played (e.g. demo audio not generated yet) it falls back to
+ * a silent clock so captions and the scrubber still work.
+ */
+export function usePlayback(opts: { onEnded?: () => void; rate?: number } = {}) {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const onEnded = useRef(opts.onEnded);
+  onEnded.current = opts.onEnded;
+  const rate = useRef(opts.rate ?? 1);
+  const sim = useRef<{ on: boolean; base: number; startedAt: number | null }>({ on: false, base: 0, startedAt: null });
+  const raf = useRef<number | null>(null);
+  const [state, setState] = useState<PlaybackState>({ playing: false, timeMs: 0, durationMs: 0, simulated: false, src: null });
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  const simTime = useCallback(() => {
+    const s = sim.current;
+    return s.base + (s.startedAt !== null ? (performance.now() - s.startedAt) * rate.current : 0);
+  }, []);
+
+  const stopLoop = () => {
+    if (raf.current !== null) cancelAnimationFrame(raf.current);
+    raf.current = null;
+  };
+
+  const loop = useCallback(() => {
+    const a = audioRef.current;
+    if (sim.current.on) {
+      const t = simTime();
+      const d = stateRef.current.durationMs;
+      if (d > 0 && t >= d) {
+        sim.current = { on: true, base: d, startedAt: null };
+        setState((s) => ({ ...s, timeMs: d, playing: false }));
+        stopLoop();
+        onEnded.current?.();
+        return;
+      }
+      setState((s) => ({ ...s, timeMs: t }));
+    } else if (a) {
+      const d = Number.isFinite(a.duration) && a.duration > 0 ? a.duration * 1000 : stateRef.current.durationMs;
+      setState((s) => ({ ...s, timeMs: a.currentTime * 1000, durationMs: d }));
+    }
+    raf.current = requestAnimationFrame(loop);
+  }, [simTime]);
+
+  const startLoop = useCallback(() => {
+    stopLoop();
+    raf.current = requestAnimationFrame(loop);
+  }, [loop]);
+
+  const startSimulated = useCallback(() => {
+    sim.current = { on: true, base: sim.current.on ? simTime() : 0, startedAt: performance.now() };
+    setState((s) => ({ ...s, simulated: true, playing: true }));
+    startLoop();
+  }, [simTime, startLoop]);
+
+  useEffect(() => {
+    const a = new Audio();
+    a.preload = 'auto';
+    audioRef.current = a;
+    const onPlay = () => { setState((s) => ({ ...s, playing: true })); startLoop(); };
+    const onPause = () => { setState((s) => ({ ...s, playing: false, timeMs: a.currentTime * 1000 })); stopLoop(); };
+    const onEnd = () => { setState((s) => ({ ...s, playing: false })); stopLoop(); onEnded.current?.(); };
+    const onError = () => {
+      if (!a.src) return;
+      // Missing/unplayable file → keep the experience going with a silent clock.
+      a.removeAttribute('src');
+      startSimulated();
+    };
+    a.addEventListener('play', onPlay);
+    a.addEventListener('pause', onPause);
+    a.addEventListener('ended', onEnd);
+    a.addEventListener('error', onError);
+    return () => {
+      a.pause();
+      a.removeEventListener('play', onPlay);
+      a.removeEventListener('pause', onPause);
+      a.removeEventListener('ended', onEnd);
+      a.removeEventListener('error', onError);
+      stopLoop();
+    };
+  }, [startLoop, startSimulated]);
+
+  const load = useCallback((src: string | null, durationMs: number, autoplay: boolean) => {
+    const a = audioRef.current;
+    if (!a) return;
+    stopLoop();
+    a.pause();
+    sim.current = { on: false, base: 0, startedAt: null };
+    setState({ playing: false, timeMs: 0, durationMs, simulated: false, src });
+    if (!src) {
+      sim.current = { on: true, base: 0, startedAt: null };
+      setState((s) => ({ ...s, simulated: true }));
+      if (autoplay) startSimulated();
+      return;
+    }
+    a.src = src;
+    a.playbackRate = rate.current;
+    a.currentTime = 0;
+    if (autoplay) a.play().catch((e: Error) => { if (e.name !== 'AbortError') setState((s) => ({ ...s, playing: false })); });
+  }, [startSimulated]);
+
+  const play = useCallback(() => {
+    if (sim.current.on) return startSimulated();
+    audioRef.current?.play().catch(() => {});
+  }, [startSimulated]);
+
+  const pause = useCallback(() => {
+    if (sim.current.on) {
+      sim.current = { on: true, base: simTime(), startedAt: null };
+      setState((s) => ({ ...s, playing: false }));
+      stopLoop();
+      return;
+    }
+    audioRef.current?.pause();
+  }, [simTime]);
+
+  const toggle = useCallback(() => {
+    if (stateRef.current.playing) pause();
+    else play();
+  }, [pause, play]);
+
+  const seek = useCallback((ms: number) => {
+    const t = Math.max(0, Math.min(ms, stateRef.current.durationMs || ms));
+    if (sim.current.on) {
+      sim.current = { on: true, base: t, startedAt: sim.current.startedAt !== null ? performance.now() : null };
+      setState((s) => ({ ...s, timeMs: t }));
+      return;
+    }
+    const a = audioRef.current;
+    if (a) a.currentTime = t / 1000;
+    setState((s) => ({ ...s, timeMs: t }));
+  }, []);
+
+  const setRate = useCallback((r: number) => {
+    if (sim.current.on && sim.current.startedAt !== null) sim.current = { on: true, base: simTime(), startedAt: performance.now() };
+    rate.current = r;
+    if (audioRef.current) audioRef.current.playbackRate = r;
+  }, [simTime]);
+
+  return { state, load, play, pause, toggle, seek, setRate };
+}

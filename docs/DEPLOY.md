@@ -1,0 +1,71 @@
+# Deploy
+
+Order matters: **Supabase → Railway → Vercel → Alexa → EAS**. Each step only needs the
+outputs of the previous ones.
+
+## 1. Supabase (database, auth, storage, realtime)
+
+1. Create a project. Note the **Project URL**, **anon/publishable key** and **service role / secret key**.
+2. Apply the schema:
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <ref>
+   npx supabase db push            # runs supabase/migrations/* (schema, RPCs, RLS, buckets, realtime)
+   ```
+3. **Auth → Providers → Email**: enabled, “Confirm email” off is fine (the code *is* the confirmation).
+   **Auth → Email templates → Magic Link**: include `{{ .Token }}` so users get a 6-digit code
+   (the app signs in with `verifyOtp`, no links needed).
+4. **Auth → URL configuration**: site URL = your Vercel domain; add `vox://**`.
+5. Optional demo content: `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… npm run seed:demo -w @vox/worker`.
+
+## 2. Railway (worker)
+
+See [`services/worker/README.md`](../services/worker/README.md). In short: new service from this
+repo, **Root Directory empty**, config file `/services/worker/railway.json`, variables
+`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`
+(optional `CLAUDE_MODEL`, `PUSH_ENABLED=true`). Check `GET /health`.
+
+## 3. Vercel (web, Device API, Alexa endpoint)
+
+See [`apps/web/README.md`](../apps/web/README.md). Import the repo, **Root Directory `apps/web`**
+(keep “include files outside the root directory” on), framework Next.js. Variables:
+
+| Variable | Value |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | from step 1 |
+| `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | from step 1 (server only) |
+| `NEXT_PUBLIC_SITE_URL` | `https://<your-domain>` (must be https for Alexa audio) |
+| `ALEXA_SKILL_ID` | from step 4 |
+| `APPLE_TEAM_ID`, `ANDROID_CERT_SHA256` | for universal links (step 5) |
+
+`ALEXA_VERIFY_SIGNATURE` defaults to on in production; only set it to `false` for local testing.
+
+## 4. Alexa skill
+
+See [`integrations/alexa/README.md`](../integrations/alexa/README.md): set the endpoint domain in
+`skill.json`, `ask deploy`, then put the skill id in `ALEXA_SKILL_ID`.
+
+## 5. Mobile (Expo / EAS)
+
+```bash
+cd apps/mobile
+npx eas init                                   # creates the EAS project; export EAS_PROJECT_ID
+npx eas env:create --name EXPO_PUBLIC_SUPABASE_URL --value <url> --environment production
+npx eas env:create --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value <anon key> --environment production
+npx eas env:create --name EXPO_PUBLIC_WEB_URL --value https://<your-domain> --environment production
+npx eas build --profile development --platform ios   # dev client (voice commands need native modules)
+npx eas build --profile production --platform all
+npx eas submit --platform all
+```
+
+Set `IOS_BUNDLE_ID` / `ANDROID_PACKAGE` (defaults `app.vox.mobile`) before the first build and
+use the same values on Vercel. OTA updates: `npx eas update --channel production`.
+
+## Security checklist before launch
+
+- [ ] Service role keys only on Railway and Vercel server env — never `EXPO_PUBLIC_*` / `NEXT_PUBLIC_*`.
+- [ ] `ALEXA_SKILL_ID` set (rejects requests for other skills); signature verification on.
+- [ ] Vercel Firewall rate limits on `/api/v1/devices/pair/*`, `/api/v1/command` and `/api/alexa`.
+- [ ] Supabase Auth rate limits reviewed (email OTP sends).
+- [ ] Someone owns the `reports` queue (moderation review tooling is v2).
+- [ ] Final product name chosen and trademark-checked (`BRAND` in `packages/core/src/brand.ts`).

@@ -1,0 +1,508 @@
+'use client';
+
+/**
+ * The web + VR listener. Vertical snap feed of glass pages; designed to work hands-free:
+ *  - touch / wheel / ↑ ↓ / Space / L S F (keyboard)
+ *  - Gamepad API (Meta Quest controllers, Xbox pads): stick up/down, A = play/pause, trigger = like
+ *  - Push-to-talk voice commands (V or the mic button) through the shared @vox/core grammar
+ *  - Optional narrator that announces each speaker, plus earcons for actions
+ */
+import {
+  confirmationFor, narratorIntro, parseVoiceCommand, TOPICS, whoIsThis,
+  type BlurbCard, type FeedMode, type VoiceCommand,
+} from '@vox/core';
+import Link from 'next/link';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { resolveAudioUrl } from '@/lib/audio';
+import { clientIsDemo, fetchFeed, recordListen, recordShare, setFollow, setLike, setSave, type WriteResult } from '@/lib/client-data';
+import { earcon, say, stopSpeaking } from '@/lib/sound';
+import { usePlayback } from '@/lib/use-playback';
+import { useSpeechCommands } from '@/lib/use-speech';
+import { ActionRail, GlassCard } from './BlurbCardView';
+import { Logo, MicIcon, NarratorIcon, PlayIcon } from './Icons';
+import { ampAt, Aurora, topicHue, VoiceOrb } from './Visuals';
+
+type Tab = Exclude<FeedMode, 'topic'>;
+const TABS: { mode: Tab; label: string }[] = [
+  { mode: 'following', label: 'Following' },
+  { mode: 'for_you', label: 'For You' },
+  { mode: 'trending', label: 'Trending' },
+];
+const RATES = [0.8, 1, 1.25, 1.5, 2];
+
+interface Override { liked?: boolean; saved?: boolean; likeDelta?: number }
+type Action = 'like' | 'save' | 'follow' | 'share' | 'reply' | 'comments' | 'toggle';
+
+interface PageProps {
+  blurb: BlurbCard;
+  index: number;
+  active: boolean;
+  timeMs: number;
+  playing: boolean;
+  following: boolean;
+  liked: boolean;
+  saved: boolean;
+  likeCount: number;
+  onAction: (action: Action, index: number) => void;
+  onSeek: (fraction: number) => void;
+  register: (index: number, el: HTMLElement | null) => void;
+}
+
+const FeedPage = memo(function FeedPage(p: PageProps) {
+  const b = p.blurb;
+  const hue = topicHue(b.topic);
+  const time = p.active ? p.timeMs : 0;
+  const progress = b.duration_ms > 0 ? time / b.duration_ms : 0;
+  const anonymous = b.is_anonymous && !b.viewer.is_author;
+  return (
+    <section className="page" ref={(el) => p.register(p.index, el)} data-index={p.index} aria-roledescription="slide" aria-label={`${p.index + 1}: ${b.author.display_name}`}>
+      <Aurora hue={hue} />
+      <div className="stage">
+        <div className="orb-wrap" onClick={() => p.onAction('toggle', p.index)}>
+          <VoiceOrb amp={p.active ? ampAt(b.waveform, progress, p.playing) : 0} hue={hue} label={anonymous ? '' : b.author.display_name} size={220} anonymous={anonymous} />
+        </div>
+        <GlassCard
+          blurb={b}
+          timeMs={time}
+          playing={p.active && p.playing}
+          following={p.following}
+          showPlayButton
+          onToggle={() => p.onAction('toggle', p.index)}
+          onSeek={p.active ? p.onSeek : undefined}
+          onFollow={() => p.onAction('follow', p.index)}
+        />
+      </div>
+      <ActionRail
+        blurb={b}
+        liked={p.liked}
+        saved={p.saved}
+        likeCount={p.likeCount}
+        onLike={() => p.onAction('like', p.index)}
+        onSave={() => p.onAction('save', p.index)}
+        onShare={() => p.onAction('share', p.index)}
+        onReply={() => p.onAction('reply', p.index)}
+        onComments={() => p.onAction('comments', p.index)}
+      />
+    </section>
+  );
+});
+
+export default function Listener({ initial, initialMode = 'for_you', initialTopic = null }: { initial: BlurbCard[]; initialMode?: FeedMode; initialTopic?: string | null }) {
+  const [mode, setMode] = useState<FeedMode>(initialMode);
+  const [topic, setTopic] = useState<string | null>(initialTopic);
+  const [items, setItems] = useState<BlurbCard[]>(initial);
+  const [active, setActive] = useState(0);
+  const [started, setStarted] = useState(false);
+  const [narrator, setNarrator] = useState(false);
+  const [rateIdx, setRateIdx] = useState(1);
+  const [exhausted, setExhausted] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [overrides, setOverrides] = useState<Record<string, Override>>({});
+  const [follows, setFollows] = useState<Record<string, boolean>>({});
+
+  const feedRef = useRef<HTMLDivElement | null>(null);
+  const pages = useRef<Map<number, HTMLElement>>(new Map());
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const loadingMore = useRef(false);
+  const lastPlayed = useRef<{ id: string; ms: number; done: boolean } | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2600);
+  }, []);
+
+  const goTo = useCallback((i: number) => {
+    const el = feedRef.current;
+    if (!el) return;
+    const max = itemsRef.current.length; // last index is the end page
+    const target = Math.max(0, Math.min(i, max));
+    el.scrollTo({ top: target * el.clientHeight, behavior: 'smooth' });
+  }, []);
+
+  const playback = usePlayback({
+    onEnded: () => {
+      const b = itemsRef.current[activeRef.current];
+      if (b) {
+        lastPlayed.current = { id: b.id, ms: b.duration_ms, done: true };
+        void recordListen(b.id, b.duration_ms, true);
+      }
+      goTo(activeRef.current + 1);
+    },
+  });
+  const { state: pb, load, toggle, pause, play, seek, setRate } = playback;
+  const pbRef = useRef(pb);
+  pbRef.current = pb;
+  if (lastPlayed.current && !lastPlayed.current.done && items[active]?.id === lastPlayed.current.id) {
+    lastPlayed.current.ms = pb.timeMs;
+  }
+
+  // ---------------------------------------------------------------- active page tracking
+  const register = useCallback((index: number, el: HTMLElement | null) => {
+    if (el) pages.current.set(index, el);
+    else pages.current.delete(index);
+  }, []);
+
+  useEffect(() => {
+    const root = feedRef.current;
+    if (!root) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting && e.intersectionRatio >= 0.6) {
+            const idx = Number((e.target as HTMLElement).dataset.index);
+            if (Number.isFinite(idx)) setActive(idx);
+          }
+        }
+      },
+      { root, threshold: [0.6] },
+    );
+    pages.current.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [items]);
+
+  // ---------------------------------------------------------------- play the active blurb
+  useEffect(() => {
+    const prev = lastPlayed.current;
+    const b = items[active];
+    if (prev && prev.id !== b?.id && !prev.done) void recordListen(prev.id, prev.ms, false);
+    if (!b) {
+      pause();
+      lastPlayed.current = null;
+      return;
+    }
+    if (!started) return;
+    lastPlayed.current = { id: b.id, ms: 0, done: false };
+    let cancelled = false;
+    const go = () => { if (!cancelled) load(resolveAudioUrl(b.audio_url), b.duration_ms, true); };
+    stopSpeaking();
+    if (narrator) {
+      load(null, b.duration_ms, false);
+      void say(narratorIntro(b)).then(go);
+    } else go();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, started, items[active]?.id]);
+
+  // ---------------------------------------------------------------- infinite feed
+  useEffect(() => {
+    if (exhausted || loadingMore.current || active < items.length - 3) return;
+    loadingMore.current = true;
+    fetchFeed({ mode, topic, limit: 10, exclude: items.map((b) => b.id) })
+      .then((more) => {
+        if (more.length === 0) setExhausted(true);
+        else setItems((cur) => [...cur, ...more.filter((m) => !cur.some((c) => c.id === m.id))]);
+      })
+      .catch(() => setExhausted(true))
+      .finally(() => { loadingMore.current = false; });
+  }, [active, items, mode, topic, exhausted]);
+
+  const switchFeed = useCallback(async (nextMode: FeedMode, nextTopic: string | null) => {
+    stopSpeaking();
+    pause();
+    setMode(nextMode);
+    setTopic(nextTopic);
+    setExhausted(false);
+    try {
+      const fresh = await fetchFeed({ mode: nextMode, topic: nextTopic, limit: 10 });
+      setItems(fresh);
+      setActive(0);
+      lastPlayed.current = null;
+      feedRef.current?.scrollTo({ top: 0 });
+      if (fresh.length === 0) setExhausted(true);
+    } catch {
+      showToast('Could not load that feed.');
+    }
+  }, [pause, showToast]);
+
+  // ---------------------------------------------------------------- actions
+  const handleWrite = useCallback((res: WriteResult, revert: () => void) => {
+    if (res === 'signin') { revert(); showToast('Sign in at /link to like, save and follow.'); earcon('error'); }
+    if (res === 'error') { revert(); showToast('That didn’t save. Try again.'); earcon('error'); }
+  }, [showToast]);
+
+  const isLiked = useCallback((b: BlurbCard) => overrides[b.id]?.liked ?? b.viewer.liked, [overrides]);
+  const isSaved = useCallback((b: BlurbCard) => overrides[b.id]?.saved ?? b.viewer.saved, [overrides]);
+  const isFollowing = useCallback((b: BlurbCard) => (b.author.id ? follows[b.author.id] ?? b.viewer.following : false), [follows]);
+
+  const act = useCallback((action: Action, index: number) => {
+    const b = itemsRef.current[index];
+    if (!b) return;
+    if (!started) setStarted(true);
+    switch (action) {
+      case 'toggle':
+        if (index !== activeRef.current) goTo(index);
+        else if (!started) setStarted(true);
+        else toggle();
+        return;
+      case 'like': {
+        const next = !(overrides[b.id]?.liked ?? b.viewer.liked);
+        setOverrides((o) => ({ ...o, [b.id]: { ...o[b.id], liked: next, likeDelta: (o[b.id]?.likeDelta ?? 0) + (next ? 1 : -1) } }));
+        if (next) earcon('like');
+        void setLike(b.id, next).then((r) => handleWrite(r, () => setOverrides((o) => ({ ...o, [b.id]: { ...o[b.id], liked: !next, likeDelta: (o[b.id]?.likeDelta ?? 0) + (next ? -1 : 1) } }))));
+        return;
+      }
+      case 'save': {
+        const next = !(overrides[b.id]?.saved ?? b.viewer.saved);
+        setOverrides((o) => ({ ...o, [b.id]: { ...o[b.id], saved: next } }));
+        if (next) { earcon('save'); showToast('Saved'); }
+        void setSave(b.id, next).then((r) => handleWrite(r, () => setOverrides((o) => ({ ...o, [b.id]: { ...o[b.id], saved: !next } }))));
+        return;
+      }
+      case 'follow': {
+        if (!b.author.id || b.is_anonymous) { showToast("This one is anonymous, so there's no one to follow."); return; }
+        const authorId = b.author.id;
+        const next = !(follows[authorId] ?? b.viewer.following);
+        setFollows((f) => ({ ...f, [authorId]: next }));
+        if (next) { earcon('follow'); showToast(`Following ${b.author.display_name}`); }
+        void setFollow(authorId, next, b.id).then((r) => handleWrite(r, () => setFollows((f) => ({ ...f, [authorId]: !next }))));
+        return;
+      }
+      case 'share': {
+        const url = `${window.location.origin}/b/${b.id}`;
+        void recordShare(b.id, 'web');
+        if (navigator.share) navigator.share({ title: b.title ?? `${b.author.display_name} on Vox`, url }).catch(() => {});
+        else void navigator.clipboard?.writeText(url).then(() => showToast('Link copied'));
+        return;
+      }
+      case 'reply':
+        showToast(b.reply_count > 0 ? `${b.reply_count} voice replies — reply with your voice in the Vox app` : 'Reply with your voice in the Vox app');
+        return;
+      case 'comments':
+        window.open(`/b/${b.id}#replies`, '_blank', 'noopener');
+        return;
+    }
+  }, [follows, goTo, handleWrite, overrides, showToast, started, toggle]);
+
+  const execute = useCallback((cmd: VoiceCommand) => {
+    const i = activeRef.current;
+    const b = itemsRef.current[i];
+    const confirm = confirmationFor(cmd);
+    switch (cmd.type) {
+      case 'next': goTo(i + 1); break;
+      case 'previous': goTo(i - 1); break;
+      case 'pause': pause(); break;
+      case 'play': if (!started) setStarted(true); else play(); break;
+      case 'replay': seek(0); play(); break;
+      case 'like': if (b && !isLiked(b)) act('like', i); break;
+      case 'unlike': if (b && isLiked(b)) act('like', i); break;
+      case 'save': if (b && !isSaved(b)) act('save', i); break;
+      case 'follow': if (b && !isFollowing(b)) act('follow', i); break;
+      case 'unfollow': if (b && isFollowing(b)) act('follow', i); break;
+      case 'share': act('share', i); break;
+      case 'who': if (b) { showToast(whoIsThis(b)); void say(whoIsThis(b)); } return;
+      case 'read_transcript': if (b?.transcript) void say(b.transcript); return;
+      case 'reply': case 'record': act('reply', i); return;
+      case 'speed': {
+        const nextIdx = cmd.direction === 'normal' ? 1 : Math.max(0, Math.min(RATES.length - 1, rateIdx + (cmd.direction === 'up' ? 1 : -1)));
+        setRateIdx(nextIdx);
+        setRate(RATES[nextIdx]!);
+        showToast(`${RATES[nextIdx]}×`);
+        return;
+      }
+      case 'feed': void switchFeed(cmd.mode, null); break;
+      case 'topic': void switchFeed('topic', cmd.topic); break;
+      default: break;
+    }
+    if (confirm) {
+      showToast(confirm);
+      if (narrator && !['next', 'previous', 'play', 'pause'].includes(cmd.type)) void say(confirm);
+    }
+  }, [act, goTo, isFollowing, isLiked, isSaved, narrator, pause, play, rateIdx, seek, setRate, showToast, started, switchFeed]);
+
+  // ---------------------------------------------------------------- voice
+  const resumeAfterVoice = useRef(false);
+  const speech = useSpeechCommands((alts) => {
+    for (const alt of alts) {
+      const cmd = parseVoiceCommand(alt);
+      if (cmd) {
+        if (['pause', 'next', 'previous', 'feed', 'topic'].includes(cmd.type)) resumeAfterVoice.current = false;
+        execute(cmd);
+        earcon('ok');
+        return;
+      }
+    }
+    showToast(`Didn't catch “${alts[0] ?? ''}”. Try “next” or “like that”.`);
+    earcon('error');
+  });
+  const startVoice = useCallback(() => {
+    if (!speech.supported) { showToast('Voice commands need Chrome, Edge, Safari or the Quest browser.'); return; }
+    resumeAfterVoice.current = pbRef.current.playing;
+    pause();
+    earcon('listen');
+    speech.start();
+  }, [pause, showToast, speech]);
+  useEffect(() => {
+    if (!speech.listening && resumeAfterVoice.current) {
+      resumeAfterVoice.current = false;
+      play();
+    }
+  }, [speech.listening, play]);
+
+  // ---------------------------------------------------------------- keyboard
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const i = activeRef.current;
+      switch (e.key) {
+        case 'ArrowDown': case 'j': e.preventDefault(); goTo(i + 1); break;
+        case 'ArrowUp': case 'k': e.preventDefault(); goTo(i - 1); break;
+        case ' ': e.preventDefault(); if (!started) setStarted(true); else toggle(); break;
+        case 'l': case 'L': act('like', i); break;
+        case 's': case 'S': act('save', i); break;
+        case 'f': case 'F': act('follow', i); break;
+        case 'v': case 'V': if (!e.repeat) startVoice(); break;
+        case 'n': case 'N': setNarrator((n) => { showToast(n ? 'Narrator off' : 'Narrator on'); return !n; }); break;
+        default: return;
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [act, goTo, showToast, startVoice, started, toggle]);
+
+  // ---------------------------------------------------------------- gamepads (Quest controllers)
+  useEffect(() => {
+    let raf = 0;
+    const prev = new Map<number, { buttons: boolean[]; dir: number }>();
+    const loop = () => {
+      const pads = navigator.getGamepads?.() ?? [];
+      for (const gp of pads) {
+        if (!gp) continue;
+        const state = prev.get(gp.index) ?? { buttons: [], dir: 0 };
+        const vertical = [gp.axes[1] ?? 0, gp.axes[3] ?? 0].reduce((a, v) => (Math.abs(v) > Math.abs(a) ? v : a), 0);
+        const dir = vertical > 0.6 ? 1 : vertical < -0.6 ? -1 : 0;
+        if (dir !== 0 && state.dir === 0) {
+          if (!started) setStarted(true);
+          goTo(activeRef.current + dir);
+        }
+        const pressed = gp.buttons.map((b) => b.pressed);
+        const edge = (i: number) => pressed[i] && !state.buttons[i];
+        const xr = gp.mapping === 'xr-standard';
+        const aBtn = xr ? 4 : 0;
+        const triggers = xr ? [0] : [6, 7];
+        if (edge(aBtn)) { if (!started) setStarted(true); else toggle(); }
+        if (triggers.some(edge)) act('like', activeRef.current);
+        if (!xr && edge(1)) startVoice(); // B / circle: push-to-talk
+        if (!xr && edge(12)) goTo(activeRef.current - 1); // d-pad
+        if (!xr && edge(13)) goTo(activeRef.current + 1);
+        prev.set(gp.index, { buttons: pressed, dir });
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [act, goTo, startVoice, started, toggle]);
+
+  // PWA (installable on Meta Quest / Android)
+  useEffect(() => {
+    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  }, []);
+
+  const seekActive = useCallback((f: number) => {
+    const b = itemsRef.current[activeRef.current];
+    if (b) seek(f * b.duration_ms);
+  }, [seek]);
+
+  const tabMode: Tab | null = mode === 'topic' ? null : mode;
+  const emptyMessage = useMemo(() => {
+    if (mode === 'following' && items.length === 0) {
+      return clientIsDemo ? 'Nobody to show yet.' : 'Sign in and follow people to fill this feed.';
+    }
+    return items.length === 0 ? 'Nothing here yet.' : "You're all caught up.";
+  }, [items.length, mode]);
+
+  return (
+    <div className="listener">
+      <header className="listener-top">
+        <div className="listener-bar">
+          <Link href="/" className="brand" aria-label="Vox home"><Logo size={30} /><span className="brand-word">Vox</span></Link>
+          <nav className="glass tabs" aria-label="Feeds">
+            {TABS.map((t) => (
+              <button key={t.mode} className={tabMode === t.mode ? 'active' : ''} onClick={() => void switchFeed(t.mode, null)} aria-pressed={tabMode === t.mode}>
+                {t.label}
+              </button>
+            ))}
+          </nav>
+          <div className="tools">
+            <button className={`icon-btn${narrator ? ' on' : ''}`} onClick={() => { setNarrator((n) => !n); showToast(narrator ? 'Narrator off' : 'Narrator on — each speaker is announced'); }} aria-pressed={narrator} aria-label="Narrator" title="Narrator (N)">
+              <NarratorIcon size={20} />
+            </button>
+            <button className={`icon-btn${speech.listening ? ' listening' : ''}`} onClick={startVoice} aria-label="Voice command" title="Voice command (V)">
+              <MicIcon size={20} />
+            </button>
+          </div>
+        </div>
+        <div className="topics" role="toolbar" aria-label="Topics">
+          {TOPICS.map((t) => (
+            <button key={t.slug} className={`pill${topic === t.slug ? ' active' : ''}`} onClick={() => void switchFeed(topic === t.slug ? 'for_you' : 'topic', topic === t.slug ? null : t.slug)}>
+              {t.name}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <div className="feed" ref={feedRef}>
+        {items.map((b, i) => (
+          <FeedPage
+            key={b.id}
+            blurb={b}
+            index={i}
+            active={i === active}
+            timeMs={i === active ? pb.timeMs : 0}
+            playing={i === active && pb.playing}
+            following={isFollowing(b)}
+            liked={isLiked(b)}
+            saved={isSaved(b)}
+            likeCount={b.like_count + (overrides[b.id]?.likeDelta ?? 0)}
+            onAction={act}
+            onSeek={seekActive}
+            register={register}
+          />
+        ))}
+        <section className="page end-page" ref={(el) => register(items.length, el)} data-index={items.length}>
+          <Aurora hue={262} />
+          <div className="glass panel">
+            <Logo size={44} />
+            <h2 style={{ margin: 0 }}>{emptyMessage}</h2>
+            <p className="muted" style={{ margin: 0 }}>Have something to say? Record a blurb in the Vox app — or say “record” on your glasses.</p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <button className="btn btn-primary btn-sm" onClick={() => void switchFeed('for_you', null)}>Back to For You</button>
+              <button className="btn btn-glass btn-sm" onClick={() => void switchFeed('trending', null)}>Trending</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {!started && items.length > 0 && (
+        <div className="start-overlay">
+          <div className="glass panel">
+            <button className="big-play" onClick={() => setStarted(true)} aria-label="Start listening"><PlayIcon size={34} /></button>
+            <h2>Start listening</h2>
+            <p>Swipe or use ↑ ↓ to move between voices. Press <kbd>V</kbd> or the mic and say “next”, “like that” or “who is this”.</p>
+          </div>
+        </div>
+      )}
+
+      <div className="hints" aria-hidden>
+        <span><kbd>↑</kbd> <kbd>↓</kbd> browse</span>
+        <span><kbd>Space</kbd> play</span>
+        <span><kbd>L</kbd> like</span>
+        <span><kbd>S</kbd> save</span>
+        <span><kbd>F</kbd> follow</span>
+        <span><kbd>V</kbd> voice</span>
+        <span><kbd>N</kbd> narrator</span>
+        {pb.simulated && started && <span>· preview audio</span>}
+      </div>
+
+      {toast && <div className="glass toast" role="status">{toast}</div>}
+    </div>
+  );
+}
