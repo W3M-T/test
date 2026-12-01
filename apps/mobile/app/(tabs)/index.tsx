@@ -30,6 +30,16 @@ export default function HomeFeed() {
           <Aurora topic={null} />
           <ActivityIndicator color={colors.accent} size="large" />
         </View>
+      ) : feed.isError && feed.items.length === 0 ? (
+        <View style={styles.center}>
+          <Aurora topic={null} />
+          <EmptyState
+            icon="waves"
+            title="Can’t reach Poddn"
+            body="Check your connection — your feed will be right here."
+            action={<GradientButton title="Try again" onPress={() => feed.refetch()} loading={feed.isRefetching} />}
+          />
+        </View>
       ) : feed.items.length === 0 ? (
         <View style={styles.center}>
           <Aurora topic={null} />

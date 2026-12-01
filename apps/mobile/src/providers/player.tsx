@@ -12,6 +12,7 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react';
 import { getApi } from '@/lib/api';
+import { track } from '@/lib/analytics';
 import { audioSourceFor } from '@/lib/audio-source';
 import { config } from '@/lib/config';
 import { say, hush } from '@/lib/narrator';
@@ -107,11 +108,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!b || listened < 1500) return;
     const replay = heardRef.current.has(b.id);
     heardRef.current.add(b.id);
+    const completed = isCompletedListen(listened, b.duration_ms);
+    track(completed ? 'listen_complete' : 'skip', { source: sourceRef.current, kind: b.kind, topic: b.topic, pct: Math.round((listened / Math.max(1, b.duration_ms)) * 100) });
     getApi()
       .recordListen({
         blurb_id: b.id,
         listened_ms: listened,
-        completed: isCompletedListen(listened, b.duration_ms),
+        completed,
         replay,
         source: sourceRef.current,
       })

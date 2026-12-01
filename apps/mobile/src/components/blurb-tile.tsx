@@ -36,7 +36,7 @@ export const BlurbTile = memo(function BlurbTile({ card, size, onPress }: { card
       <View style={styles.footer}>
         <Icon name={isCurrent ? 'waves' : 'play'} size={12} color={colors.text} filled={!isCurrent} />
         <Text style={styles.duration}>{formatDuration(card.duration_ms)}</Text>
-        {card.status === 'processing' && <Text style={styles.processing}>Processing</Text>}
+        {card.status !== 'ready' && <Text style={styles.processing}>{card.status === 'held' ? 'In review' : card.status === 'processing' ? 'Processing' : card.status === 'failed' ? 'Failed' : 'Removed'}</Text>}
         {card.is_anonymous && <Icon name="incognito" size={12} color={colors.textSecondary} />}
       </View>
     </Pressable>

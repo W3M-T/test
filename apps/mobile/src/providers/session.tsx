@@ -1,7 +1,8 @@
 import type { Profile } from '@poddn/core';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getApi } from '@/lib/api';
-import { registerForPush } from '@/lib/push';
+import { identify } from '@/lib/monitoring';
+import { registerForPush, unregisterPush } from '@/lib/push';
 
 interface SessionContextValue {
   profile: Profile | null;
@@ -10,6 +11,8 @@ interface SessionContextValue {
   mode: 'demo' | 'live';
   refresh: () => Promise<void>;
   setProfile: (p: Profile | null) => void;
+  /** Unregisters this device's push token, then signs out. */
+  signOut: () => Promise<void>;
   markOnboarded: () => void;
 }
 
@@ -32,13 +35,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return api.onAuthChange(async (p) => {
       setProfile(p);
       setOnboarded(p ? await api.isOnboarded().catch(() => true) : true);
-      if (p) registerForPush(api).catch(() => {});
+      identify(p?.id ?? null);
+      if (p) registerForPush(api, { prompt: false }).catch(() => {});
     });
   }, [api, refresh]);
 
+  const signOut = useCallback(async () => {
+    await unregisterPush(api);
+    await api.signOut();
+    setProfile(null);
+  }, [api]);
+
   const value = useMemo(
-    () => ({ profile, loading, onboarded, mode: api.mode, refresh, setProfile, markOnboarded: () => setOnboarded(true) }),
-    [profile, loading, onboarded, api.mode, refresh],
+    () => ({ profile, loading, onboarded, mode: api.mode, refresh, setProfile, signOut, markOnboarded: () => setOnboarded(true) }),
+    [profile, loading, onboarded, api.mode, refresh, signOut],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

@@ -17,6 +17,7 @@ import { ScreenHeader } from '@/components/ui/screen-header';
 import { Waveform } from '@/components/ui/waveform';
 import { useActions } from '@/hooks/use-actions';
 import { getApi } from '@/lib/api';
+import { track } from '@/lib/analytics';
 import { useCardView } from '@/lib/card-store';
 import { usePlayer, usePlayerControls } from '@/providers/player';
 import { useVoice } from '@/providers/voice';
@@ -41,6 +42,7 @@ export default function HandsFree() {
   }, [feed.data, player.queue.length, controls]);
 
   useEffect(() => {
+    track('hands_free_open');
     controls.setHandsFree(true);
     return () => {
       controls.setHandsFree(false);

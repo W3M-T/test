@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { Share } from 'react-native';
 import { getApi } from '@/lib/api';
+import { track } from '@/lib/analytics';
 import { getFollowOverride, mergeCard, patchCard, setFollowOverride } from '@/lib/card-store';
 import { shareUrlFor } from '@/lib/config';
 import { confirm, earcon } from '@/lib/feedback';
@@ -31,7 +32,10 @@ export function useActions() {
     const next = on ?? !view.liked;
     if (next === view.liked) return true;
     patchCard(card.id, { liked: next, like_count: Math.max(0, view.like_count + (next ? 1 : -1)) });
-    if (next) confirm('like', 'light');
+    if (next) {
+      confirm('like', 'light');
+      track('like', { topic: card.topic });
+    }
     try {
       await api.setLike(card.id, next);
       return true;
@@ -49,7 +53,10 @@ export function useActions() {
     const next = on ?? !view.saved;
     if (next === view.saved) return true;
     patchCard(card.id, { saved: next, save_count: Math.max(0, view.save_count + (next ? 1 : -1)) });
-    if (next) confirm('save', 'light');
+    if (next) {
+      confirm('save', 'light');
+      track('save', { topic: card.topic });
+    }
     try {
       await api.setSave(card.id, next);
       if (next) toast('Saved to your collection', 'success');
@@ -71,7 +78,10 @@ export function useActions() {
     const next = on ?? !current;
     if (next === current) return true;
     setFollowOverride(profileId, next);
-    if (next) confirm('save', 'success');
+    if (next) {
+      confirm('save', 'success');
+      track('follow', { from_blurb: !!sourceBlurbId });
+    }
     try {
       await api.setFollow(profileId, next, sourceBlurbId);
       return true;
@@ -91,6 +101,7 @@ export function useActions() {
         const view = mergeCard(card);
         patchCard(card.id, { share_count: view.share_count + 1 });
         api.recordShare(card.id, res.activityType ?? 'system').catch(() => {});
+        track('share');
       }
     } catch {
       toast('Couldn’t open the share sheet.', 'error');

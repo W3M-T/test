@@ -1,4 +1,5 @@
-import { BRAND } from '@poddn/core';
+import { BRAND, MIN_AGE } from '@poddn/core';
+import { openLegal } from '@/lib/legal';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -98,7 +99,13 @@ export default function SignIn() {
             <GradientButton title="Use a different email" variant="secondary" onPress={() => { setStep('email'); setCode(''); }} />
           </>
         )}
-        <Text style={styles.legal}>By continuing you agree to the Terms and Privacy Policy. Listening never requires an account.</Text>
+        <Text style={styles.legal}>
+          By continuing you agree to the{' '}
+          <Text style={styles.legalLink} onPress={() => openLegal('terms')} accessibilityRole="link">Terms</Text>,{' '}
+          <Text style={styles.legalLink} onPress={() => openLegal('privacy')} accessibilityRole="link">Privacy Policy</Text> and{' '}
+          <Text style={styles.legalLink} onPress={() => openLegal('guidelines')} accessibilityRole="link">Community Guidelines</Text>.
+          You must be {MIN_AGE} or older. Listening never requires an account.
+        </Text>
       </View>
     </KeyboardAvoidingView>
   );
@@ -111,5 +118,6 @@ const styles = StyleSheet.create({
   inputBox: { borderRadius: 18, paddingHorizontal: 16, height: 58, justifyContent: 'center', marginTop: 8 },
   input: { color: colors.text, fontFamily: fonts.semibold, fontSize: 18, height: '100%' },
   code: { letterSpacing: 10, fontSize: 26, textAlign: 'center', fontFamily: fonts.bold },
+  legalLink: { color: colors.accentSoft, fontFamily: fonts.bold },
   legal: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 12, textAlign: 'center', marginTop: 'auto', marginBottom: 32 },
 });

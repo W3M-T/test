@@ -25,7 +25,9 @@ import { GradientButton } from '@/components/ui/gradient-button';
 import { Icon } from '@/components/ui/icon';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Waveform } from '@/components/ui/waveform';
+import * as Crypto from 'expo-crypto';
 import { getApi } from '@/lib/api';
+import { track } from '@/lib/analytics';
 import { confirm, earcon } from '@/lib/feedback';
 import { say } from '@/lib/narrator';
 import { usePlayerControls } from '@/providers/player';
@@ -72,6 +74,8 @@ export default function Record() {
   const [isDuet, setIsDuet] = useState(params.duet === '1');
   const [inputName, setInputName] = useState<string | null>(null);
   const allLevels = useRef<number[]>([]);
+  /** One id per recording, reused by every retry of Post so a flaky network can't double-post. */
+  const recordingId = useRef<string>(Crypto.randomUUID());
   const phaseRef = useRef<Phase>('idle');
   phaseRef.current = phase;
 
@@ -114,11 +118,13 @@ export default function Record() {
       }
     }
     allLevels.current = [];
+    recordingId.current = Crypto.randomUUID();
     setLevels([]);
     confirm('record-start', 'medium');
+    track(params.replyTo ? 'reply_start' : 'record_start', { kind });
     recorder.record();
     setPhase('recording');
-  }, [controls, recorder, settings.prefer_bluetooth_mic, toast]);
+  }, [controls, recorder, settings.prefer_bluetooth_mic, toast, kind, params.replyTo]);
 
   const stop = useCallback(async () => {
     if (phaseRef.current !== 'recording') return;
@@ -154,10 +160,12 @@ export default function Record() {
     setPhase('posting');
     try {
       const blurb = await api.publish({
+        id: recordingId.current,
         localUri: uri, durationMs, caption: caption.trim() || null, topic, isAnonymous: anonymous,
         parentId: params.replyTo ?? null, isDuet: !!params.replyTo && isDuet, levels: allLevels.current,
       });
       confirm('posted', 'success');
+      track('post_success', { reply: !!params.replyTo, anonymous, kind: blurb.kind });
       qc.invalidateQueries({ queryKey: ['profile-blurbs'] });
       qc.invalidateQueries({ queryKey: ['replies'] });
       qc.invalidateQueries({ queryKey: ['feed'] });
@@ -166,6 +174,10 @@ export default function Record() {
         const unwatch = api.watchBlurb(blurb.id, (status) => {
           if (status === 'ready') {
             toast('Your blurb is live 🎙️', 'success');
+            qc.invalidateQueries({ queryKey: ['profile-blurbs'] });
+            unwatch();
+          } else if (status === 'held') {
+            toast('Your blurb is being reviewed — usually within a day.');
             qc.invalidateQueries({ queryKey: ['profile-blurbs'] });
             unwatch();
           } else if (status === 'removed' || status === 'failed') {
@@ -179,11 +191,14 @@ export default function Record() {
       if (handsFree) say('Posted.');
       router.back();
     } catch (e) {
+      // The recording and its id are kept, so "Post" again is a safe retry.
       earcon('error');
-      toast((e as Error).message, 'error');
+      track('post_failed', { reply: !!params.replyTo });
+      const msg = (e as Error).message;
+      toast(/network|fetch/i.test(msg) ? 'No connection — your recording is safe. Tap Post to try again.' : msg, 'error');
       setPhase('review');
     }
-  }, [uri, preview, api, durationMs, caption, topic, anonymous, params.replyTo, isDuet, qc, toast, handsFree, router]);
+  }, [uri, preview, api, durationMs, caption, topic, anonymous, params.replyTo, isDuet, qc, toast, handsFree, router, kind]);
 
   // Voice: "done" / "post it" / "cancel" are handled here while this screen is open.
   useEffect(() => {
@@ -316,7 +331,7 @@ export default function Record() {
               <Icon name="incognito" size={20} color={colors.textSecondary} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.toggleTitle}>Post anonymously</Text>
-                <Text style={styles.toggleSub}>Your name won’t be shown. Moderators can still see who posted.</Text>
+                <Text style={styles.toggleSub}>Your name isn’t shown to listeners. Poddn’s moderators (and law enforcement, when legally required) can see who posted. 18+.</Text>
               </View>
               <Switch value={anonymous} onValueChange={setAnonymous} trackColor={{ true: colors.accent, false: 'rgba(255,255,255,0.2)' }} thumbColor="#fff" />
             </View>

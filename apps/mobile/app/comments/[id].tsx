@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/ui/avatar';
 import { Icon } from '@/components/ui/icon';
 import { useActions } from '@/hooks/use-actions';
+import { useSafety } from '@/hooks/use-safety';
+import { track } from '@/lib/analytics';
 import { getApi } from '@/lib/api';
 import { mergeCard, patchCard } from '@/lib/card-store';
 import { useToast } from '@/providers/toast';
@@ -18,6 +20,7 @@ export default function Comments() {
   const qc = useQueryClient();
   const toast = useToast();
   const { requireAuth } = useActions();
+  const safety = useSafety();
   const api = getApi();
   const [body, setBody] = useState('');
   const [sending, setSending] = useState(false);
@@ -29,6 +32,7 @@ export default function Comments() {
     setSending(true);
     try {
       await api.addComment(id, body.trim());
+      track('comment');
       setBody('');
       if (blurb.data) patchCard(id, { comment_count: mergeCard(blurb.data).comment_count + 1 });
       qc.invalidateQueries({ queryKey: ['comments', id] });
@@ -52,15 +56,24 @@ export default function Comments() {
           ItemSeparatorComponent={() => <View style={styles.sep} />}
           ListEmptyComponent={<Text style={styles.empty}>No comments yet. Voice replies are where the real conversation happens — but a quick note works too.</Text>}
           renderItem={({ item }) => (
-            <View style={styles.row}>
+            <Pressable
+              style={styles.row}
+              onLongPress={() => safety.commentMenu(item, id)}
+              delayLongPress={350}
+              accessibilityHint="Long press for report, block or delete"
+            >
               <Avatar author={item.author} size={38} />
               <View style={{ flex: 1, gap: 3 }}>
                 <Text style={styles.name}>
                   {item.author.display_name} <Text style={styles.meta}>· {timeAgo(item.created_at)}{item.source === 'alexa' ? ' · via Alexa' : ''}</Text>
                 </Text>
-                <Text style={styles.body}>{item.body}</Text>
+                <Text style={[styles.body, item.hidden && styles.hiddenBody]}>{item.body}</Text>
+                {item.hidden && <Text style={styles.hiddenNote}>Hidden by moderation — only you can see this.</Text>}
               </View>
-            </View>
+              <Pressable onPress={() => safety.commentMenu(item, id)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Comment options">
+                <Icon name="more" size={16} color={colors.textTertiary} />
+              </Pressable>
+            </Pressable>
           )}
         />
       )}
@@ -90,6 +103,8 @@ const styles = StyleSheet.create({
   sep: { height: 1, backgroundColor: colors.border },
   name: { color: colors.text, fontFamily: fonts.bold, fontSize: 15 },
   meta: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 13 },
+  hiddenBody: { color: colors.textTertiary },
+  hiddenNote: { color: colors.warning, fontFamily: fonts.semibold, fontSize: 12 },
   body: { color: colors.text, fontFamily: fonts.medium, fontSize: 15, lineHeight: 21 },
   empty: { color: colors.textSecondary, fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, textAlign: 'center', paddingTop: 24 },
   composer: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border },

@@ -14,6 +14,7 @@ import { GradientButton } from '@/components/ui/gradient-button';
 import { Icon } from '@/components/ui/icon';
 import { Waveform } from '@/components/ui/waveform';
 import { useActions } from '@/hooks/use-actions';
+import { useSafety } from '@/hooks/use-safety';
 import { useCardView } from '@/lib/card-store';
 import { usePlayer, usePlayerControls } from '@/providers/player';
 import { useSession } from '@/providers/session';
@@ -21,6 +22,13 @@ import { colors, fonts, type } from '@/theme';
 import { ActionRail, railHeight } from './action-rail';
 import { LiveCaption } from './live-caption';
 import { VoiceOrb } from './voice-orb';
+
+export const STATUS_LABEL: Record<string, string> = {
+  processing: 'Processing…',
+  held: 'In review',
+  failed: 'Couldn’t process',
+  removed: 'Removed',
+};
 
 export const BlurbPage = memo(function BlurbPage({
   card, height, active, topInset, bottomInset,
@@ -33,6 +41,7 @@ export const BlurbPage = memo(function BlurbPage({
 }) {
   const view = useCardView(card);
   const actions = useActions();
+  const safety = useSafety();
   const controls = usePlayerControls();
   const player = usePlayer();
   const { profile } = useSession();
@@ -125,12 +134,13 @@ export const BlurbPage = memo(function BlurbPage({
 
       <View style={[styles.cardWrap, { paddingBottom: bottomInset }]} onLayout={(e) => setCardH(e.nativeEvent.layout.height - bottomInset)}>
         {card.parent && (
-          <Pressable onPress={() => actions.openThread(card.parent!.id)} style={styles.parentChip}>
+          <Pressable onPress={() => !card.parent!.unavailable && actions.openThread(card.parent!.id)} style={styles.parentChip}>
             <Glass style={styles.parentInner} intensity={30}>
               <Icon name="reply" size={14} color={colors.textSecondary} />
               <Text style={styles.parentText} numberOfLines={1}>
-                {card.is_duet ? 'Duet with' : 'Replying to'} @{card.parent.author_handle}
-                {card.parent.title ? ` · ${card.parent.title}` : ''}
+                {card.parent.unavailable
+                  ? `${card.is_duet ? 'Duet with' : 'Replying to'} a blurb that’s no longer available`
+                  : `${card.is_duet ? 'Duet with' : 'Replying to'} @${card.parent.author_handle}${card.parent.title ? ` · ${card.parent.title}` : ''}`}
               </Text>
             </Glass>
           </Pressable>
@@ -172,9 +182,12 @@ export const BlurbPage = memo(function BlurbPage({
             </View>
             {card.status !== 'ready' && (
               <View style={[styles.chip, { borderColor: colors.warning }]}>
-                <Text style={[styles.chipText, { color: colors.warning }]}>{card.status === 'processing' ? 'Processing…' : card.status}</Text>
+                <Text style={[styles.chipText, { color: colors.warning }]}>{STATUS_LABEL[card.status] ?? card.status}</Text>
               </View>
             )}
+            <Pressable onPress={() => safety.blurbMenu(card)} style={styles.moreBtn} hitSlop={10} accessibilityRole="button" accessibilityLabel="More options">
+              <Icon name="more" size={18} color={colors.textSecondary} />
+            </Pressable>
           </View>
 
           {!!card.title && (
@@ -236,7 +249,8 @@ const styles = StyleSheet.create({
   meta: { color: colors.textSecondary, fontFamily: fonts.medium, fontSize: 13 },
   followingPill: { paddingHorizontal: 14, height: 34, borderRadius: 17, borderWidth: 1, borderColor: colors.glassBorder, justifyContent: 'center' },
   followingText: { color: colors.textSecondary, fontFamily: fonts.bold, fontSize: 13 },
-  chips: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  chips: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' },
+  moreBtn: { marginLeft: 'auto', paddingHorizontal: 6, paddingVertical: 2 },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)',

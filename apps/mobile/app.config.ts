@@ -2,6 +2,10 @@ import type { ExpoConfig } from 'expo/config';
 
 const projectId = process.env.EAS_PROJECT_ID;
 const webHost = process.env.EXPO_PUBLIC_WEB_HOST ?? 'poddn.app';
+// Crash reporting: the Sentry plugin (source-map upload) is only added when an org is configured.
+const sentryPlugin: [string, Record<string, unknown>][] = process.env.SENTRY_ORG
+  ? [['@sentry/react-native/expo', { organization: process.env.SENTRY_ORG, project: process.env.SENTRY_PROJECT ?? 'poddn-mobile', url: 'https://sentry.io/' }]]
+  : [];
 
 const config: ExpoConfig = {
   name: 'Poddn',
@@ -14,7 +18,8 @@ const config: ExpoConfig = {
   backgroundColor: '#0D0623',
   ios: {
     bundleIdentifier: process.env.IOS_BUNDLE_ID ?? 'app.poddn.mobile',
-    supportsTablet: true,
+    // v1 ships iPhone-only (no iPad layouts/screenshots yet).
+    supportsTablet: false,
     associatedDomains: [`applinks:${webHost}`],
     infoPlist: {
       NSMicrophoneUsageDescription: 'Poddn uses your microphone (or your glasses’ mic) to record blurbs and voice replies.',
@@ -34,7 +39,11 @@ const config: ExpoConfig = {
       {
         action: 'VIEW',
         autoVerify: true,
-        data: [{ scheme: 'https', host: webHost, pathPrefix: '/b/' }, { scheme: 'https', host: webHost, pathPrefix: '/u/' }],
+        data: [
+          { scheme: 'https', host: webHost, pathPrefix: '/b/' },
+          { scheme: 'https', host: webHost, pathPrefix: '/u/' },
+          { scheme: 'https', host: webHost, pathPattern: '/@.*' },
+        ],
         category: ['BROWSABLE', 'DEFAULT'],
       },
     ],
@@ -83,6 +92,8 @@ const config: ExpoConfig = {
       },
     ],
     'expo-secure-store',
+    'expo-updates',
+    ...sentryPlugin,
     'expo-web-browser',
     'expo-font',
   ],

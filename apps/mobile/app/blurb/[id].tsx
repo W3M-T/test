@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurbRow } from '@/components/blurb-row';
 import { BlurbPage } from '@/components/feed/blurb-page';
@@ -11,7 +11,8 @@ import { GradientButton } from '@/components/ui/gradient-button';
 import { Icon } from '@/components/ui/icon';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { useActions } from '@/hooks/use-actions';
-import { getApi, type ReportReason } from '@/lib/api';
+import { getApi } from '@/lib/api';
+import { useSafety } from '@/hooks/use-safety';
 import { usePlayer, usePlayerControls } from '@/providers/player';
 import { useToast } from '@/providers/toast';
 import { colors, fonts } from '@/theme';
@@ -24,6 +25,7 @@ export default function BlurbDetail() {
   const toast = useToast();
   const qc = useQueryClient();
   const actions = useActions();
+  const safety = useSafety();
   const player = usePlayer();
   const controls = usePlayerControls();
   const api = getApi();
@@ -46,22 +48,7 @@ export default function BlurbDetail() {
   }, [blurb.data, replies.data]);
 
   const more = () => {
-    const b = blurb.data;
-    if (!b) return;
-    const report = (reason: ReportReason) => api.report(b.id, reason).then(() => toast('Thanks — we’ll review it.', 'success'));
-    const options = b.viewer.is_author
-      ? [{ text: 'Delete blurb', style: 'destructive' as const, onPress: () => api.deleteBlurb(b.id).then(() => { qc.invalidateQueries(); router.back(); }) }]
-      : [
-          { text: 'Report spam', onPress: () => report('spam') },
-          { text: 'Report harassment or hate', onPress: () => report('harassment') },
-          ...(b.author.id ? [{ text: `Block ${b.author.display_name}`, style: 'destructive' as const, onPress: () => api.block(b.author.id!).then(() => { toast('Blocked'); qc.invalidateQueries(); router.back(); }) }] : []),
-        ];
-    if (Platform.OS === 'web') {
-      const first = options[0];
-      if (first && window.confirm(`${first.text}?`)) first.onPress();
-      return;
-    }
-    Alert.alert('Options', undefined, [...options, { text: 'Cancel', style: 'cancel' as const }]);
+    if (blurb.data) safety.blurbMenu(blurb.data, { onDeleted: () => router.back() });
   };
 
   if (blurb.isLoading) {

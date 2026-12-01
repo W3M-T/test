@@ -1,4 +1,4 @@
-import { BRAND } from '@poddn/core';
+import { BRAND, SUPPORT_EMAIL } from '@poddn/core';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -6,7 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '@/components/ui/glass';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { ScreenHeader } from '@/components/ui/screen-header';
-import { getApi } from '@/lib/api';
+import { downloadMyData } from '@/lib/export-data';
+import { LEGAL_PAGES, openLegal } from '@/lib/legal';
+import { useToast } from '@/providers/toast';
 import { config } from '@/lib/config';
 import { PLAYBACK_RATES, usePlayerControls } from '@/providers/player';
 import { useSession } from '@/providers/session';
@@ -17,7 +19,8 @@ export default function Settings() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { settings, update } = useSettings();
-  const { profile, mode } = useSession();
+  const { profile, mode, signOut } = useSession();
+  const toast = useToast();
   const controls = usePlayerControls();
 
   return (
@@ -49,6 +52,11 @@ export default function Settings() {
           <Link icon="radio" title="Open hands-free mode" onPress={() => router.push('/hands-free')} />
         </Section>
 
+        <Section title="Notifications & privacy">
+          <Link icon="bell" title="Notifications" sub="Choose what reaches your phone" onPress={() => router.push('/settings/notifications')} />
+          <Link icon="block" title="Blocked" sub="People and anonymous voices you’ve blocked" onPress={() => router.push('/settings/blocked')} />
+        </Section>
+
         <Section title="Devices">
           <Link icon="link" title="Pair Alexa, glasses or VR" sub="Enter the 6-digit code your device shows or says" onPress={() => router.push('/settings/devices')} />
         </Section>
@@ -57,11 +65,29 @@ export default function Settings() {
           {profile ? (
             <>
               <Link icon="user" title={`@${profile.handle}`} sub="Photo, name, username, bio and interests" onPress={() => router.push('/settings/profile')} />
-              <Link icon="logout" title="Sign out" danger onPress={() => getApi().signOut().then(() => router.replace('/'))} />
+              <Link
+                icon="send"
+                title="Download your data"
+                sub="Your blurbs, transcripts, comments and settings as a file"
+                onPress={() => {
+                  toast('Preparing your data…');
+                  downloadMyData().catch((e: Error) => toast(e.message, 'error'));
+                }}
+              />
+              <Link icon="logout" title="Sign out" onPress={() => signOut().then(() => router.replace('/'))} />
+              <Link icon="block" title="Delete account" danger onPress={() => router.push('/settings/delete-account')} />
             </>
           ) : (
             <Link icon="user" title="Sign in" onPress={() => router.push('/sign-in')} />
           )}
+        </Section>
+
+        <Section title="About">
+          <Link icon="users" title={LEGAL_PAGES.guidelines.label} onPress={() => openLegal('guidelines')} />
+          <Link icon="flag" title={LEGAL_PAGES.safety.label} onPress={() => openLegal('safety')} />
+          <Link icon="lock" title={LEGAL_PAGES.privacy.label} onPress={() => openLegal('privacy')} />
+          <Link icon="hash" title={LEGAL_PAGES.terms.label} onPress={() => openLegal('terms')} />
+          <Link icon="comment" title={LEGAL_PAGES.support.label} sub={SUPPORT_EMAIL} onPress={() => openLegal('support')} />
         </Section>
 
         <Text style={styles.footer}>

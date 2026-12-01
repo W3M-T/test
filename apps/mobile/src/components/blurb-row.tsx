@@ -5,6 +5,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Glass } from '@/components/ui/glass';
 import { Icon } from '@/components/ui/icon';
 import { Waveform } from '@/components/ui/waveform';
+import { STATUS_LABEL } from '@/components/feed/blurb-page';
 import { useActions } from '@/hooks/use-actions';
 import { useCardView } from '@/lib/card-store';
 import { usePlayer, usePlayerControls } from '@/providers/player';
@@ -48,10 +49,12 @@ export const BlurbRow = memo(function BlurbRow({
               <Text style={styles.meta}>  · {timeAgo(card.created_at)}{topic ? ` · ${topic.name}` : ''}</Text>
             </Text>
             {showParent && card.parent && (
-              <Text style={styles.parent} numberOfLines={1}>↳ {card.is_duet ? 'duet with' : 'replying to'} @{card.parent.author_handle}</Text>
+              <Text style={styles.parent} numberOfLines={1}>
+                ↳ {card.is_duet ? 'duet with' : 'replying to'} {card.parent.unavailable ? 'a removed blurb' : `@${card.parent.author_handle}`}
+              </Text>
             )}
           </View>
-          {card.status !== 'ready' && <Text style={styles.status}>{card.status === 'processing' ? 'Processing…' : card.status}</Text>}
+          {card.status !== 'ready' && <Text style={styles.status}>{STATUS_LABEL[card.status] ?? card.status}</Text>}
         </View>
         {!!card.title && <Text style={styles.title} numberOfLines={2}>{card.title}</Text>}
         <View style={styles.playerRow}>

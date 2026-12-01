@@ -1,7 +1,7 @@
 import { timeAgo, type AppNotification } from '@poddn/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/ui/avatar';
@@ -9,6 +9,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { getApi } from '@/lib/api';
+import { pushPermission, pushSupported, registerForPush } from '@/lib/push';
+import { Glass } from '@/components/ui/glass';
 import { useSession } from '@/providers/session';
 import { colors, fonts, TAB_BAR_HEIGHT, type } from '@/theme';
 
@@ -19,6 +21,7 @@ const COPY: Record<AppNotification['type'], { verb: string; icon: IconName; colo
   duet: { verb: 'dueted your blurb', icon: 'waves', color: colors.warning },
   comment: { verb: 'commented', icon: 'comment', color: '#5ED0FF' },
   mention: { verb: 'mentioned you', icon: 'hash', color: '#C98BFF' },
+  moderation: { verb: 'Poddn safety team', icon: 'flag', color: colors.warning },
 };
 
 export default function Inbox() {
@@ -28,6 +31,12 @@ export default function Inbox() {
   const qc = useQueryClient();
   const api = getApi();
   const q = useQuery({ queryKey: ['notifications', profile?.id], queryFn: () => api.getNotifications(), enabled: !!profile });
+  // Soft prompt: only ask for push permission when the user chooses to.
+  const [askPush, setAskPush] = useState(false);
+  useEffect(() => {
+    if (!profile || !pushSupported(api)) return;
+    pushPermission().then((s) => setAskPush(s === 'undetermined')).catch(() => {});
+  }, [api, profile]);
 
   useFocusEffect(
     useCallback(() => {
@@ -53,7 +62,25 @@ export default function Inbox() {
         data={q.data ?? []}
         keyExtractor={(n) => n.id}
         contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 40, paddingHorizontal: 16 }}
-        ListHeaderComponent={<Text style={[type.hero, { marginBottom: 16 }]}>Inbox</Text>}
+        ListHeaderComponent={
+          <View style={{ marginBottom: 16, gap: 14 }}>
+            <Text style={type.hero}>Inbox</Text>
+            {askPush && (
+              <Glass style={styles.ask} intensity={30}>
+                <Icon name="bell" size={22} color={colors.accentSoft} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.askTitle}>Hear when people reply</Text>
+                  <Text style={styles.askBody}>Get a notification for voice replies, comments and new followers. You choose which in Settings.</Text>
+                </View>
+                <GradientButton
+                  size="sm"
+                  title="Turn on"
+                  onPress={() => registerForPush(api, { prompt: true }).finally(() => setAskPush(false))}
+                />
+              </Glass>
+            )}
+          </View>
+        }
         refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); }} tintColor={colors.accent} />}
         ListEmptyComponent={q.isLoading ? undefined : <EmptyState icon="bell" title="Quiet for now" body="When people reply to your voice, you’ll hear about it here." />}
         ItemSeparatorComponent={() => <View style={styles.sep} />}
@@ -68,15 +95,21 @@ export default function Inbox() {
               }}
             >
               <View>
-                <Avatar author={item.actor ?? { handle: 'anonymous', display_name: 'Anonymous', avatar_url: null }} size={46} />
+                <Avatar author={item.type === 'moderation' ? { handle: 'poddn', display_name: 'Poddn', avatar_url: null } : item.actor ?? { handle: 'anonymous', display_name: 'Anonymous', avatar_url: null }} size={46} />
                 <View style={[styles.kind, { backgroundColor: c.color }]}>
                   <Icon name={c.icon} size={11} color="#fff" filled={item.type === 'like'} />
                 </View>
               </View>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.text}>
-                  <Text style={styles.actor}>{item.actor?.display_name ?? 'Someone anonymous'}</Text> {c.verb}
-                </Text>
+                {item.type === 'moderation' ? (
+                  <Text style={styles.text}>
+                    <Text style={styles.actor}>{c.verb}</Text> · {item.message ?? 'An update about your content.'}
+                  </Text>
+                ) : (
+                  <Text style={styles.text}>
+                    <Text style={styles.actor}>{item.actor?.display_name ?? 'Someone anonymous'}</Text> {c.verb}
+                  </Text>
+                )}
                 {item.blurb?.title && <Text style={styles.sub} numberOfLines={1}>“{item.blurb.title}”</Text>}
               </View>
               <View style={{ alignItems: 'flex-end', gap: 6 }}>
@@ -102,4 +135,7 @@ const styles = StyleSheet.create({
   sub: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 13 },
   time: { color: colors.textTertiary, fontFamily: fonts.semibold, fontSize: 12 },
   unread: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20 },
+  askTitle: { color: colors.text, fontFamily: fonts.bold, fontSize: 15 },
+  askBody: { color: colors.textSecondary, fontFamily: fonts.medium, fontSize: 12, lineHeight: 17, marginTop: 2 },
 });

@@ -10,6 +10,7 @@ import { Aurora } from '@/components/ui/aurora';
 import { Glass } from '@/components/ui/glass';
 import { Icon } from '@/components/ui/icon';
 import { getApi } from '@/lib/api';
+import { track } from '@/lib/analytics';
 import { colors, fonts, TAB_BAR_HEIGHT, type } from '@/theme';
 
 export default function Discover() {
@@ -19,7 +20,14 @@ export default function Discover() {
   const q = useDeferredValue(query.trim());
   const api = getApi();
 
-  const search = useQuery({ queryKey: ['search', q], queryFn: () => api.search(q), enabled: q.length > 1 });
+  const search = useQuery({
+    queryKey: ['search', q],
+    queryFn: () => {
+      track('search', { length: q.length });
+      return api.search(q);
+    },
+    enabled: q.length > 1,
+  });
   const trending = useQuery({ queryKey: ['feed-preview', 'trending'], queryFn: () => api.getFeed({ mode: 'trending', limit: 5 }) });
   const rising = useQuery({
     queryKey: ['feed-preview', 'rising'],

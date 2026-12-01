@@ -1,14 +1,43 @@
-import type { AppNotification, BlurbCard, Comment, FeedRequest, HandleCheck, ListenEvent, Profile, SearchResults } from '@poddn/core';
+import type {
+  AppNotification, BlockedEntry, BlurbCard, Comment, FeedRequest, HandleCheck, ListenEvent, Profile, ReportResult, SearchResults,
+} from '@poddn/core';
+import { DEFAULT_PUSH_PREFS } from '@poddn/core';
 import { TOPICS } from '@poddn/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import * as Crypto from 'expo-crypto';
 import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
-import type { LinkedDevice, ProfilePatch, ProfileTab, PublishInput, ReportReason, PoddnApi } from './types';
+import type { LinkedDevice, PoddnApi, ProfilePatch, ProfileTab, PublishInput, ServerSettings } from './types';
 
-function check<T>(res: { data: T; error: { message: string } | null }): T {
-  if (res.error) throw new Error(res.error.message);
+/** Error from the API with the Postgres error code (e.g. 53400 = rate limited, 42501 = not allowed). */
+export class ApiError extends Error {
+  constructor(message: string, readonly code?: string) {
+    super(message);
+  }
+}
+
+function check<T>(res: { data: T; error: { message: string; code?: string } | null }): T {
+  if (res.error) throw new ApiError(res.error.message, res.error.code);
   return res.data;
+}
+
+function isTransient(e: unknown) {
+  const msg = (e as Error)?.message ?? '';
+  return /network|fetch|timeout|timed out|503|502|504|ECONN|socket/i.test(msg) && !(e instanceof ApiError && e.code);
+}
+
+/** Retry transient network failures with exponential backoff (0.8s, 1.6s, 3.2s). */
+async function withRetry<T>(fn: () => Promise<T>, attempts = 4): Promise<T> {
+  let last: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      last = e;
+      if (!isTransient(e) || i === attempts - 1) throw e;
+      await new Promise((r) => setTimeout(r, 800 * 2 ** i));
+    }
+  }
+  throw last;
 }
 
 async function readLocalFile(uri: string): Promise<ArrayBuffer | Blob> {
@@ -171,28 +200,72 @@ export function createSupabaseApi(sb: SupabaseClient): PoddnApi {
     },
     async publish(input: PublishInput) {
       const userId = await requireUid();
-      const id = Crypto.randomUUID();
+      // The id comes from the recorder and is reused on every retry, so uploads are idempotent:
+      // the same object path is overwritten and a repeated create_blurb is treated as success.
+      const id = input.id;
       const path = `${userId}/${id}.m4a`;
       const body = await readLocalFile(input.localUri);
-      check(await sb.storage.from('uploads').upload(path, body, { contentType: 'audio/mp4', upsert: false }));
-      check(await sb.rpc('create_blurb', {
-        p_id: id, p_raw_path: path, p_duration_ms: Math.round(input.durationMs), p_caption: input.caption ?? null,
-        p_topic: input.topic ?? null, p_is_anonymous: !!input.isAnonymous, p_parent_id: input.parentId ?? null,
-        p_is_duet: !!input.isDuet,
-      }));
+      await withRetry(async () => {
+        check(await sb.storage.from('uploads').upload(path, body, { contentType: 'audio/mp4', upsert: true }));
+      });
+      await withRetry(async () => {
+        const { error } = await sb.rpc('create_blurb', {
+          p_id: id, p_raw_path: path, p_duration_ms: Math.round(input.durationMs), p_caption: input.caption ?? null,
+          p_topic: input.topic ?? null, p_is_anonymous: !!input.isAnonymous, p_parent_id: input.parentId ?? null,
+          p_is_duet: !!input.isDuet,
+        });
+        if (error && !/duplicate key|already exists/i.test(error.message)) throw new ApiError(error.message, error.code);
+      });
       const rows = check(await sb.rpc('get_blurb', { p_id: id })) as BlurbCard[];
       return rows[0]!;
     },
     async deleteBlurb(id) {
       check(await sb.rpc('delete_blurb', { p_id: id }));
     },
-    async report(blurbId, reason: ReportReason) {
-      const id = await requireUid();
-      check(await sb.from('reports').insert({ reporter_id: id, blurb_id: blurbId, reason }));
+    async report(target, targetId, reason, details) {
+      await requireUid();
+      return check(await sb.rpc('report_content', {
+        p_target_type: target, p_target_id: targetId, p_reason: reason, p_details: details?.trim() || null,
+      })) as ReportResult;
     },
-    async block(profileId) {
-      const id = await requireUid();
-      check(await sb.from('blocks').insert({ blocker_id: id, blocked_id: profileId }));
+    async blockUser(profileId) {
+      check(await sb.rpc('block_user', { p_profile_id: profileId }));
+    },
+    async blockAnonymousAuthor(blurbId) {
+      check(await sb.rpc('block_anonymous_author', { p_blurb_id: blurbId }));
+    },
+    async getBlocked() {
+      return (check(await sb.rpc('get_blocked')) as BlockedEntry[]) ?? [];
+    },
+    async unblock(kind, id) {
+      check(await sb.rpc('unblock', { p_kind: kind, p_id: id }));
+    },
+    async deleteComment(commentId) {
+      check(await sb.from('comments').delete().eq('id', commentId));
+    },
+    async track(event, props = {}) {
+      if (!(await uid())) return;
+      await sb.rpc('track_event', { p_name: event, p_props: props });
+    },
+    async completeOnboarding(input) {
+      return check(await sb.rpc('complete_onboarding', {
+        p_handle: input.handle, p_display_name: input.display_name, p_topics: input.topics, p_birthdate: input.birthdate,
+      })) as Profile;
+    },
+    async deleteAccount() {
+      check(await sb.rpc('delete_my_account'));
+      await sb.auth.signOut();
+    },
+    async exportData() {
+      return check(await sb.rpc('export_my_data'));
+    },
+    async getSettings() {
+      const s = (check(await sb.rpc('get_my_settings')) as Partial<ServerSettings> | null) ?? {};
+      return { ...s, push: { ...DEFAULT_PUSH_PREFS, ...(s.push ?? {}) } };
+    },
+    async updateSettings(patch) {
+      const s = (check(await sb.rpc('update_my_settings', { p_patch: patch })) as Partial<ServerSettings> | null) ?? {};
+      return { ...s, push: { ...DEFAULT_PUSH_PREFS, ...(s.push ?? {}) } };
     },
 
     async claimDeviceCode(code) {
@@ -217,9 +290,11 @@ export function createSupabaseApi(sb: SupabaseClient): PoddnApi {
       };
     },
     async registerPushToken(token, platform) {
-      const id = await uid();
-      if (!id) return;
-      await sb.from('push_tokens').upsert({ user_id: id, token, platform });
+      if (!(await uid())) return;
+      await sb.rpc('register_push_token', { p_token: token, p_platform: platform });
+    },
+    async unregisterPushToken(token) {
+      await sb.rpc('unregister_push_token', { p_token: token });
     },
   };
 }

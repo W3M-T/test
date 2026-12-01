@@ -10,6 +10,7 @@ import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-spe
 import { useRouter } from 'expo-router';
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useActions } from '@/hooks/use-actions';
+import { track } from '@/lib/analytics';
 import { earcon } from '@/lib/feedback';
 import { say } from '@/lib/narrator';
 import { PLAYBACK_RATES, usePlayer, usePlayerControls } from './player';
@@ -134,6 +135,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     setLastHeard(text);
     const ctx = interceptorRef.current?.context() ?? {};
     const cmd = parseVoiceCommand(text, ctx);
+    track('voice_command', { type: cmd?.type ?? 'unrecognized' });
     if (cmd) run(cmd);
     else {
       earcon('error');

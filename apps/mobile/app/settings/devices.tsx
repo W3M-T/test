@@ -9,6 +9,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { useActions } from '@/hooks/use-actions';
 import { getApi } from '@/lib/api';
+import { track } from '@/lib/analytics';
 import { config } from '@/lib/config';
 import { confirm, earcon } from '@/lib/feedback';
 import { useToast } from '@/providers/toast';
@@ -40,6 +41,7 @@ export default function Devices() {
       const res = await api.claimDeviceCode(code);
       if (res.ok) {
         confirm('posted', 'success');
+        track('device_paired', { kind: res.device_kind ?? 'other' });
         toast(`Linked ${res.device_label ?? 'device'}`, 'success');
         setCode('');
         qc.invalidateQueries({ queryKey: ['devices'] });

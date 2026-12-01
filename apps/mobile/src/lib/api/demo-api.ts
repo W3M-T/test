@@ -8,9 +8,10 @@ import {
   TOPICS, baseScore, handleFormatProblem, kindForDuration, normalizeHandle, matchTopic, mixFeed, normalizePeaks, resamplePeaks, synthesizeSegments,
   topicAffinity, trendingScore, WAVEFORM_BARS,
 } from '@poddn/core';
-import { buildDemoBlurbs, DEMO_PROFILES } from '@poddn/core/demo';
+import { buildDemoBlurbs, DEMO_BLURB_SEEDS, DEMO_PROFILES } from '@poddn/core/demo';
+import { ageOn, DEFAULT_PUSH_PREFS, MIN_AGE, type BlockedEntry } from '@poddn/core';
 import * as Crypto from 'expo-crypto';
-import type { LinkedDevice, ProfilePatch, ProfileTab, PublishInput, PoddnApi } from './types';
+import type { LinkedDevice, PoddnApi, ProfilePatch, ProfileTab, PublishInput, ServerSettings } from './types';
 
 const ME_ID = '00000000-0000-4000-8000-0000000000ff';
 const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
@@ -29,6 +30,10 @@ interface State {
   notifications: AppNotification[];
   devices: LinkedDevice[];
   listeners: Set<(p: Profile | null) => void>;
+  blocked: Map<string, string>; // profile id → blocked at
+  anonBlocks: Map<string, { author: string; created_at: string }>; // block id → real author handle
+  reports: Set<string>;
+  settings: ServerSettings;
 }
 
 function seed(): State {
@@ -67,10 +72,26 @@ function seed(): State {
     ],
     devices: [],
     listeners: new Set(),
+    blocked: new Map(),
+    anonBlocks: new Map(),
+    reports: new Set(),
+    settings: { push: { ...DEFAULT_PUSH_PREFS } },
   };
 }
 
 let state = seed();
+
+/** Real author of every demo blurb (anonymous ones are masked on the card). */
+const REAL_AUTHOR = new Map(DEMO_BLURB_SEEDS.map((s) => [s.id, s.author]));
+
+/** Mirrors the server's block rules: profile blocks hide named posts, anonymous blocks hide only anonymous posts. */
+function hiddenByBlocks(b: BlurbCard): boolean {
+  if (b.is_anonymous) {
+    const real = REAL_AUTHOR.get(b.id);
+    return !!real && [...state.anonBlocks.values()].some((x) => x.author === real);
+  }
+  return !!b.author.id && state.blocked.has(b.author.id);
+}
 
 function withViewer(b: BlurbCard): BlurbCard {
   return {
@@ -99,7 +120,7 @@ function feedFor(req: FeedRequest): BlurbCard[] {
   const exclude = new Set(req.exclude ?? []);
   const limit = req.limit ?? 10;
   const all = [...state.blurbs.values()].filter(
-    (b) => b.status === 'ready' && (!b.parent_id || b.is_duet) && !exclude.has(b.id),
+    (b) => b.status === 'ready' && (!b.parent_id || b.is_duet) && !exclude.has(b.id) && !hiddenByBlocks(b),
   );
   if (req.mode === 'following') {
     return all
@@ -209,7 +230,7 @@ export function createDemoApi(): PoddnApi {
     async getReplies(id) {
       await wait();
       return [...state.blurbs.values()]
-        .filter((b) => b.parent_id === id && b.status === 'ready')
+        .filter((b) => b.parent_id === id && b.status === 'ready' && !hiddenByBlocks(b))
         .sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))
         .map(withViewer);
     },
@@ -240,7 +261,7 @@ export function createDemoApi(): PoddnApi {
       const words = q.split(/\s+/);
       return {
         blurbs: [...state.blurbs.values()]
-          .filter((b) => b.status === 'ready' && words.every((w) => `${b.title} ${b.transcript} ${b.caption ?? ''}`.toLowerCase().includes(w)))
+          .filter((b) => b.status === 'ready' && !hiddenByBlocks(b) && words.every((w) => `${b.title} ${b.transcript} ${b.caption ?? ''}`.toLowerCase().includes(w)))
           .map(withViewer),
         profiles: [...state.profiles.values()].filter((p) => p.handle.includes(q) || p.display_name.toLowerCase().includes(q)),
         topics: TOPICS.filter((t) => t.name.toLowerCase().includes(q) || t.aliases.some((a) => a.includes(q))).map((t) => ({ slug: t.slug, name: t.name })),
@@ -307,7 +328,9 @@ export function createDemoApi(): PoddnApi {
       await wait(700);
       const me = state.me;
       if (!me) throw new Error('Sign in to post.');
-      const id = Crypto.randomUUID();
+      const id = input.id;
+      const existing = state.blurbs.get(id);
+      if (existing) return withViewer(existing); // idempotent retry
       const parent = input.parentId ? state.blurbs.get(input.parentId) : undefined;
       const caption = input.caption?.trim() || null;
       const topic = input.topic ?? (caption ? matchTopic(caption.split(/\s+/)[0] ?? '')?.slug : undefined) ?? me.topics[0] ?? 'culture';
@@ -336,12 +359,87 @@ export function createDemoApi(): PoddnApi {
       const b = state.blurbs.get(id);
       if (b && (b.author.id === ME_ID || b.viewer.is_author)) b.status = 'removed';
     },
-    async report() {
+    async report(target, targetId) {
       await wait();
+      const key = `${target}:${targetId}`;
+      const duplicate = state.reports.has(key);
+      state.reports.add(key);
+      return { ok: true, duplicate };
     },
-    async block(profileId) {
+    async blockUser(profileId) {
       state.follows.delete(profileId);
-      for (const b of state.blurbs.values()) if (b.author.id === profileId) b.status = 'removed';
+      state.blocked.set(profileId, new Date().toISOString());
+    },
+    async blockAnonymousAuthor(blurbId) {
+      const author = REAL_AUTHOR.get(blurbId) ?? `posted:${blurbId}`;
+      state.anonBlocks.set(Crypto.randomUUID(), { author, created_at: new Date().toISOString() });
+    },
+    async getBlocked(): Promise<BlockedEntry[]> {
+      const named: BlockedEntry[] = [...state.blocked.entries()].map(([id, at]) => {
+        const p = state.profiles.get(id);
+        return {
+          id, kind: 'profile', created_at: at,
+          profile: p ? { id: p.id, handle: p.handle, display_name: p.display_name, avatar_url: p.avatar_url, is_verified: p.is_verified } : null,
+        };
+      });
+      const anon: BlockedEntry[] = [...state.anonBlocks.entries()].map(([id, x]) => ({ id, kind: 'anonymous', profile: null, created_at: x.created_at }));
+      return [...named, ...anon].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
+    },
+    async unblock(kind, id) {
+      if (kind === 'profile') state.blocked.delete(id);
+      else state.anonBlocks.delete(id);
+    },
+    async deleteComment(commentId) {
+      for (const [blurbId, list] of state.comments) {
+        const next = list.filter((c) => !(c.id === commentId && c.author.id === ME_ID));
+        if (next.length !== list.length) {
+          state.comments.set(blurbId, next);
+          const b = state.blurbs.get(blurbId);
+          if (b) b.comment_count = Math.max(0, b.comment_count - 1);
+        }
+      }
+    },
+    async track() {},
+    async completeOnboarding(input) {
+      await wait(300);
+      if (!state.me) throw new Error('Sign in first.');
+      if (ageOn(input.birthdate) < MIN_AGE) throw new Error(`You need to be ${MIN_AGE} or older to use Poddn.`);
+      const handle = normalizeHandle(input.handle);
+      const problem = handleFormatProblem(handle)
+        ?? ([...state.profiles.values()].some((p) => p.handle === handle && p.id !== ME_ID) ? 'That username is taken.' : null);
+      if (problem) throw new Error(problem);
+      state.me = { ...state.me, handle, display_name: input.display_name.trim() || handle, topics: input.topics };
+      state.profiles.set(ME_ID, state.me);
+      state.onboarded = true;
+      emit();
+      return state.me;
+    },
+    async deleteAccount() {
+      await wait(500);
+      resetDemoState();
+      state.me = null;
+      emit();
+    },
+    async exportData() {
+      const me = state.me;
+      return {
+        exported_at: new Date().toISOString(),
+        profile: me,
+        settings: state.settings,
+        blurbs: [...state.blurbs.values()].filter((b) => b.viewer.is_author || b.author.id === ME_ID),
+        comments: [...state.comments.values()].flat().filter((c) => c.author.id === ME_ID),
+        likes: [...state.likes],
+        saves: [...state.saves],
+        follows: [...state.follows],
+        devices: state.devices,
+      };
+    },
+    async getSettings() {
+      return state.settings;
+    },
+    async updateSettings(patch) {
+      state.settings = { ...state.settings, ...patch, push: { ...state.settings.push, ...(patch.push ?? {}) } };
+      return state.settings;
     },
 
     async claimDeviceCode(code) {
@@ -365,6 +463,7 @@ export function createDemoApi(): PoddnApi {
       return () => {};
     },
     async registerPushToken() {},
+    async unregisterPushToken() {},
   };
 }
 

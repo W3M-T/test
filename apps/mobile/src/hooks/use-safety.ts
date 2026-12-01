@@ -1,0 +1,129 @@
+/**
+ * Report / block / delete menus for blurbs, comments and profiles — one implementation used
+ * by the feed, threads, comments and profile screens.
+ */
+import type { BlurbCard, Comment, Profile } from '@poddn/core';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
+import { useCallback } from 'react';
+import { getApi } from '@/lib/api';
+import { track } from '@/lib/analytics';
+import { useActionSheet } from '@/providers/action-sheet';
+import { useSession } from '@/providers/session';
+import { useToast } from '@/providers/toast';
+import { useActions } from './use-actions';
+
+export function useSafety() {
+  const router = useRouter();
+  const sheet = useActionSheet();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const { profile } = useSession();
+  const { requireAuth, share } = useActions();
+  const api = getApi();
+
+  const report = useCallback((target: 'blurb' | 'comment' | 'profile', id: string, name: string) => {
+    if (!requireAuth()) return;
+    router.push({ pathname: '/report', params: { target, id, name } });
+  }, [requireAuth, router]);
+
+  const refreshAll = useCallback(() => {
+    qc.invalidateQueries({ queryKey: ['feed'] });
+    qc.invalidateQueries({ queryKey: ['replies'] });
+    qc.invalidateQueries({ queryKey: ['comments'] });
+    qc.invalidateQueries({ queryKey: ['search'] });
+    qc.invalidateQueries({ queryKey: ['profile'] });
+    qc.invalidateQueries({ queryKey: ['blocked'] });
+  }, [qc]);
+
+  const blockProfile = useCallback(async (id: string, name: string) => {
+    if (!requireAuth()) return;
+    try {
+      await api.blockUser(id);
+      track('block', { kind: 'profile' });
+      toast(`Blocked ${name}. You won’t see each other’s posts.`, 'success');
+      refreshAll();
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    }
+  }, [api, refreshAll, requireAuth, toast]);
+
+  const blockAnonymous = useCallback(async (blurbId: string) => {
+    if (!requireAuth()) return;
+    try {
+      await api.blockAnonymousAuthor(blurbId);
+      track('block', { kind: 'anonymous' });
+      toast('You won’t hear this anonymous voice again.', 'success');
+      refreshAll();
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    }
+  }, [api, refreshAll, requireAuth, toast]);
+
+  const blurbMenu = useCallback((card: BlurbCard, opts: { onDeleted?: () => void } = {}) => {
+    const mine = card.viewer.is_author || (!!profile && card.author.id === profile.id);
+    const name = card.is_anonymous ? 'this anonymous voice' : `@${card.author.handle}`;
+    sheet({
+      title: card.title ?? undefined,
+      options: [
+        { label: 'Share', icon: 'share', onPress: () => share(card) },
+        ...(mine
+          ? [{
+              label: 'Delete blurb', icon: 'block' as const, destructive: true,
+              onPress: () => sheet({
+                title: 'Delete this blurb?', message: 'It disappears from every feed and its audio is deleted. This can’t be undone.',
+                options: [{
+                  label: 'Delete', destructive: true,
+                  onPress: async () => {
+                    await api.deleteBlurb(card.id).catch((e: Error) => toast(e.message, 'error'));
+                    refreshAll();
+                    qc.invalidateQueries({ queryKey: ['profile-blurbs'] });
+                    toast('Deleted');
+                    opts.onDeleted?.();
+                  },
+                }],
+              }),
+            }]
+          : [
+              { label: 'Report blurb', icon: 'flag' as const, destructive: true, onPress: () => report('blurb', card.id, card.title ?? 'this blurb') },
+              card.is_anonymous
+                ? { label: 'Block this anonymous voice', icon: 'block' as const, destructive: true, onPress: () => blockAnonymous(card.id) }
+                : { label: `Block ${name}`, icon: 'block' as const, destructive: true, onPress: () => card.author.id && blockProfile(card.author.id, name) },
+            ]),
+      ],
+    });
+  }, [api, blockAnonymous, blockProfile, profile, qc, refreshAll, report, share, sheet, toast]);
+
+  const commentMenu = useCallback((comment: Comment, blurbId: string) => {
+    const mine = !!profile && comment.author.id === profile.id;
+    sheet({
+      title: `“${comment.body.slice(0, 80)}${comment.body.length > 80 ? '…' : ''}”`,
+      options: mine
+        ? [{
+            label: 'Delete comment', icon: 'block', destructive: true,
+            onPress: async () => {
+              await api.deleteComment(comment.id).catch((e: Error) => toast(e.message, 'error'));
+              qc.invalidateQueries({ queryKey: ['comments', blurbId] });
+            },
+          }]
+        : [
+            { label: 'Report comment', icon: 'flag', destructive: true, onPress: () => report('comment', comment.id, `${comment.author.display_name}’s comment`) },
+            ...(comment.author.id
+              ? [{ label: `Block @${comment.author.handle}`, icon: 'block' as const, destructive: true, onPress: () => blockProfile(comment.author.id!, `@${comment.author.handle}`) }]
+              : []),
+          ],
+    });
+  }, [api, blockProfile, profile, qc, report, sheet, toast]);
+
+  const profileMenu = useCallback((p: Profile) => {
+    sheet({
+      title: `@${p.handle}`,
+      options: [
+        { label: 'Report profile', icon: 'flag', destructive: true, onPress: () => report('profile', p.id, `@${p.handle}`) },
+        { label: `Block @${p.handle}`, icon: 'block', destructive: true, onPress: () => blockProfile(p.id, `@${p.handle}`) },
+      ],
+    });
+  }, [blockProfile, report, sheet]);
+
+  return { blurbMenu, commentMenu, profileMenu, report, blockProfile, blockAnonymous };
+}
