@@ -28,6 +28,12 @@ do $$ begin
   assert (select count(*) from public.user_settings) = 4, 'settings rows';
 end $$;
 
+-- Posting needs a completed age gate (20261203 safety migration); anonymous posting also needs
+-- an adult account older than 3 days. Fixture: confirmed adults, accounts a week old.
+insert into public.user_private (user_id, birthdate, age_confirmed_at)
+  select id, '1990-01-01', now() from public.profiles;
+update public.profiles set created_at = now() - interval '7 days';
+
 -- ---------------------------------------------------------------- ranking parity with packages/core
 do $$ begin
   -- qualityScore({listens:100, completions:85, likes:20, voiceReplies:10}) === 0.85 in ranking.ts
@@ -222,17 +228,24 @@ end $$;
 delete from public.blocks;
 
 -- ---------------------------------------------------------------- listening signals + ranking refresh
+insert into auth.users (id, email)
+  select ('20000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid, 'listener' || i || '@example.com' from generate_series(1, 60) i;
 select pg_temp.as_service();
 set role service_role;
 do $$
 declare b public.blurbs;
 begin
+  -- Plays from unlinked devices (no user) are shown but never ranked.
+  perform public.record_listen('10000000-0000-0000-0000-000000000001', 46000, false, false, 'alexa', 'device-x', null);
+  assert (select listen_count from public.blurbs where id = '10000000-0000-0000-0000-000000000001') = 1, 'unlinked play not ranked';
+  assert (select anon_play_count from public.blurbs where id = '10000000-0000-0000-0000-000000000001') = 1, 'unlinked play shown';
+  -- 60 linked listeners (e.g. Alexa users acting through the device API).
   for i in 1..60 loop
     perform public.record_listen('10000000-0000-0000-0000-000000000001', case when i % 5 = 0 then 5000 else 46000 end,
-      false, false, 'alexa', 'device-' || i, null);
+      false, false, 'alexa', null, ('20000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid);
   end loop;
   -- A burst from the same listener within 5s is ignored.
-  perform public.record_listen('10000000-0000-0000-0000-000000000001', 46000, false, false, 'feed', 'device-1', null);
+  perform public.record_listen('10000000-0000-0000-0000-000000000001', 46000, false, false, 'feed', null, '20000000-0000-0000-0000-000000000001');
   select * into b from public.blurbs where id = '10000000-0000-0000-0000-000000000001';
   assert b.listen_count = 61, 'unique listens: ' || b.listen_count;
   assert b.completion_count = 49, 'completions: ' || b.completion_count;

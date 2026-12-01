@@ -33,15 +33,20 @@ begin
   assert public.check_handle('sa..m') ->> 'reason' = 'No double periods.', 'double period';
   assert public.check_handle('sam!') ->> 'reason' like 'Use 3–24%', 'bad characters';
 
-  -- Onboarding change (not rate limited), stored lowercase.
-  update public.profiles set handle = 'Sam.Talks', onboarded_at = now() where id = '00000000-0000-0000-0000-0000000000a3';
+  -- Onboarding (complete_onboarding sets onboarded_at server-side), stored lowercase.
+  r := public.complete_onboarding('Sam.Talks', 'Sam', array['technology'], '1995-05-05');
+  assert (r ->> 'ok')::boolean and r ->> 'handle' = 'sam.talks', 'onboarded';
   assert (select handle::text from public.profiles where id = '00000000-0000-0000-0000-0000000000a3') = 'sam.talks', 'stored lowercase';
+  -- Pre-onboarding renames leave no history: no hold, no redirect (B5).
+  assert public.get_profile('sam') is null, 'pre-onboarding handle does not redirect';
 
-  -- Old handle redirects; it can't be grabbed by someone else for 30 days.
-  assert public.get_profile('sam') ->> 'handle' = 'sam.talks' and public.get_profile('@sam') ->> 'redirected_from' = 'sam', 'old handle redirects';
+  -- First change after onboarding is allowed and leaves history: the old name redirects.
+  update public.profiles set handle = 'sam.speaks' where id = '00000000-0000-0000-0000-0000000000a3';
+  assert public.get_profile('sam.talks') ->> 'handle' = 'sam.speaks'
+    and public.get_profile('@sam.talks') ->> 'redirected_from' = 'sam.talks', 'old handle redirects';
+  -- …and it stays available to its previous owner (the hold only blocks others).
+  assert (public.check_handle('sam.talks') ->> 'available')::boolean, 'previous owner can take it back';
 
-  -- Second change right after onboarding is fine (history predates onboarding)…
-  perform pg_sleep(0.01);
   begin
     update public.profiles set handle = 'kai' where id = '00000000-0000-0000-0000-0000000000a3';
     assert false, 'cannot take a taken handle';
@@ -50,13 +55,18 @@ begin
     update public.profiles set handle = 'support' where id = '00000000-0000-0000-0000-0000000000a3';
     assert false, 'cannot take a reserved handle';
   exception when check_violation then null; end;
+  -- onboarded_at is no longer client-writable, so the weekly cooldown can't be reset (B4).
+  begin
+    update public.profiles set onboarded_at = null where id = '00000000-0000-0000-0000-0000000000a3';
+    assert false, 'onboarded_at must not be client-writable';
+  exception when insufficient_privilege then null; end;
 end $$;
 reset role;
 
 -- After onboarding, one change per week.
+update public.profiles set onboarded_at = now() - interval '1 day' where id = '00000000-0000-0000-0000-0000000000a4';
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a4');
 set role authenticated;
-update public.profiles set onboarded_at = now() - interval '1 day' where id = '00000000-0000-0000-0000-0000000000a4';
 update public.profiles set handle = 'kai.speaks' where id = '00000000-0000-0000-0000-0000000000a4';
 do $$ begin
   begin
@@ -73,6 +83,50 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 set role authenticated;
 do $$ begin
   assert public.check_handle('kai') ->> 'reason' like 'That username was just released%', 'released handle cooldown';
+end $$;
+reset role;
+
+-- Handle burning (B5): a not-yet-onboarded account cycling through names leaves nothing behind,
+-- and is capped at 5 renames.
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a5', 'burner@example.com');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a5');
+set role authenticated;
+do $$ begin
+  for i in 1..5 loop
+    update public.profiles set handle = 'burn' || i || '.x' where id = '00000000-0000-0000-0000-0000000000a5';
+  end loop;
+  begin
+    update public.profiles set handle = 'burn6.x' where id = '00000000-0000-0000-0000-0000000000a5';
+    assert false, 'pre-onboarding rename cap';
+  exception when check_violation then null; end;
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+set role authenticated;
+do $$ begin
+  assert public.get_profile('burn1.x') is null, 'burned name does not redirect to the burner';
+  assert (public.check_handle('burn1.x') ->> 'available')::boolean, 'burned name is immediately claimable';
+end $$;
+reset role;
+
+-- check_handle needs a signed-in user and is rate limited (B9).
+select set_config('request.jwt.claims', '{"role":"anon"}', false);
+set role anon;
+do $$ begin
+  begin
+    perform public.check_handle('anything');
+    assert false, 'anon cannot enumerate handles';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a4');
+set role authenticated;
+do $$ begin
+  for i in 1..60 loop perform public.check_handle('probe' || i); end loop;
+  begin
+    perform public.check_handle('probe61');
+    assert false, 'check_handle rate limit';
+  exception when sqlstate '53400' then null; end;
 end $$;
 reset role;
 
