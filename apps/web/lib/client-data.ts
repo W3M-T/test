@@ -7,6 +7,7 @@ import { createBrowserClient } from '@supabase/ssr';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BlurbCard, FeedRequest, ListenSource } from '@poddn/core';
 import { demoFeed } from './demo-feed';
+import { publicBlurbs } from './visibility';
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
@@ -30,7 +31,7 @@ export async function fetchFeed(req: FeedRequest): Promise<BlurbCard[]> {
     p_before: req.before ?? null,
   });
   if (error) throw new Error(error.message);
-  return (data ?? []) as BlurbCard[];
+  return publicBlurbs((data ?? []) as BlurbCard[]);
 }
 
 export type WriteResult = 'ok' | 'demo' | 'signin' | 'error';

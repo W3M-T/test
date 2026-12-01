@@ -173,6 +173,9 @@ export default async function Home() {
               <Link href="/listen" className="btn btn-primary">Open the feed <ArrowRightIcon size={18} /></Link>
               <Link href="/link" className="btn btn-glass">Pair a device</Link>
             </div>
+            <p className="faint" style={{ margin: '18px auto 0', fontSize: 13.5 }}>
+              Real voices, real rules: read our <Link href="/guidelines" style={{ textDecoration: 'underline' }}>Community Guidelines</Link>, how we keep people <Link href="/safety" style={{ textDecoration: 'underline' }}>safe</Link>, and our <Link href="/privacy" style={{ textDecoration: 'underline' }}>Privacy Policy</Link>.
+            </p>
           </div>
         </div>
       </main>

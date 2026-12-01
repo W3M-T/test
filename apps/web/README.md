@@ -9,6 +9,10 @@ Next.js 16 (App Router, Turbopack) deployed on **Vercel**.
 | `/b/[id]` | Share page: player, transcript, voice replies, comments, OG image (`/b/[id]/opengraph-image`) and `og:audio` |
 | `/u/[handle]` (`/@handle`) | Profile |
 | `/link` | Enter a device pairing code (email one-time-code sign-in) |
+| `/mod` | **Moderator console** (noindex): reports queue with SLA timers, held-for-review blurbs, audit log, user drawer, keyboard shortcuts. Requires `profiles.role` = `moderator`/`admin`; demo mode shows labelled fixtures |
+| `/api/mod/audio?blurb_id=` | Short-lived signed URL for held/removed audio in the private `quarantine` bucket (moderators only; Bearer = Supabase access token) |
+| `/privacy`, `/terms`, `/guidelines`, `/safety`, `/support` | Legal + trust pages (drafts pending legal review — facts come from `@poddn/core` + `lib/legal.ts`) |
+| `/account/delete`, `/account/export` | Delete your account (the web deletion URL Google Play requires) / download your data |
 | `/api/v1/*` | Device API — contract in `packages/core/src/api.ts` |
 | `/api/alexa` | Alexa custom skill endpoint — see `integrations/alexa` |
 | `/manifest.webmanifest`, `/sw.js` | PWA: installable from the Quest browser |
@@ -42,10 +46,19 @@ npm run build -w @poddn/web
    | `SUPABASE_URL` | same as above (server) |
    | `SUPABASE_SERVICE_ROLE_KEY` | service role key — server only, never `NEXT_PUBLIC_` |
    | `ALEXA_SKILL_ID` | `amzn1.ask.skill.…` |
-   | `ALEXA_VERIFY_SIGNATURE` | `true` |
+   | `ALEXA_VERIFY_SIGNATURE` | `true` (default in production) |
+   | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | optional — forward server/browser errors to Sentry |
 
 3. In Supabase **Auth → URL configuration**, add `https://<your-domain>/link` to redirect URLs.
 4. Point the Alexa skill endpoint at `https://<your-domain>/api/alexa`.
+
+**Error reporting.** `instrumentation.ts` (`onRequestError`) logs every server error as one JSON line
+and, when `SENTRY_DSN` is set, forwards it to Sentry's envelope endpoint; `instrumentation-client.ts` does the
+same for browser errors with `NEXT_PUBLIC_SENTRY_DSN`. No SDK is bundled — adopting `@sentry/nextjs` (tracing,
+source maps) is a follow-up once it officially supports this Next version.
+
+**Moderators.** Grant the role in SQL: `update profiles set role = 'moderator' where handle = '…';` (service
+role / dashboard only — clients can't write `role`).
 
 No `vercel.json` is needed; CORS for `/api/v1/*` and the `/@handle` rewrite live in `next.config.ts`.
 

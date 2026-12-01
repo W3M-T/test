@@ -4,6 +4,7 @@ import {
 import Link from 'next/link';
 import { BookmarkIcon, ChatIcon, HeartIcon, PauseIcon, PlayIcon, ReplyIcon, ShareIcon, VerifiedIcon } from './Icons';
 import { Avatar, Waveform } from './Visuals';
+import { parentLabel } from '@/lib/visibility';
 
 export interface CardProps {
   blurb: BlurbCard;
@@ -75,11 +76,14 @@ export function GlassCard({ blurb: b, timeMs, playing, following, onFollow, onTo
           </span>
         )}
         <span className="pill">{formatDuration(dur)}</span>
-        {b.parent && (
-          <span className="replying">
-            <ReplyIcon size={14} /> {b.is_duet ? 'Duet with' : 'Replying to'} <b>@{b.parent.author_handle}</b>
-          </span>
-        )}
+        {b.parent && (() => {
+          const label = parentLabel(b.parent, b.is_duet);
+          return (
+            <span className="replying">
+              <ReplyIcon size={14} /> {label.prefix}{label.handle && <> <b>@{label.handle}</b></>}
+            </span>
+          );
+        })()}
       </div>
       {b.title && <h2 className="quote">{b.title}</h2>}
       <CaptionLine blurb={b} timeMs={timeMs} started={timeMs > 0 || playing} />

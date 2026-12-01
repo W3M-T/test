@@ -10,6 +10,7 @@ import {
   demoBlurb, demoComments, demoFeed, demoProfile, demoProfileBlurbs, demoReplies, demoSearch,
 } from './demo-feed';
 import { isDemoMode, publicEnv, serverEnv } from './env';
+import { isPublicBlurb, publicBlurbs, visibleComments } from './visibility';
 
 export type ProfileTab = 'blurbs' | 'replies' | 'saved';
 
@@ -109,26 +110,27 @@ export function supabaseStore(client: SupabaseClient, opts: { service: boolean }
         p_exclude: req.exclude ?? [],
         p_before: req.before ?? null,
         ...viewerArg(viewer),
-      })) as BlurbCard[];
+      })).filter(isPublicBlurb) as BlurbCard[];
     },
     async blurb(id, viewer) {
       const rows = check(await client.rpc('get_blurb', { p_id: id, ...viewerArg(viewer) })) as BlurbCard[];
-      return rows[0] ?? null;
+      const b = rows[0];
+      return b && isPublicBlurb(b) ? b : null;
     },
     async replies(id, viewer) {
-      return check(await client.rpc('get_replies', { p_id: id, ...viewerArg(viewer) })) as BlurbCard[];
+      return publicBlurbs(check(await client.rpc('get_replies', { p_id: id, ...viewerArg(viewer) })) as BlurbCard[]);
     },
     async profile(handleOrId, viewer) {
       return (check(await client.rpc('get_profile', { p_handle: handleOrId.replace(/^@/, ''), ...viewerArg(viewer) })) as Profile | null) ?? null;
     },
     async profileBlurbs(profileId, tab, viewer) {
-      return check(await client.rpc('get_profile_blurbs', { p_profile_id: profileId, p_tab: tab, ...viewerArg(viewer) })) as BlurbCard[];
+      return publicBlurbs(check(await client.rpc('get_profile_blurbs', { p_profile_id: profileId, p_tab: tab, ...viewerArg(viewer) })) as BlurbCard[]);
     },
     async comments(blurbId, viewer) {
-      return check(await client.rpc('get_comments', { p_blurb_id: blurbId, ...viewerArg(viewer) })) as Comment[];
+      return visibleComments(check(await client.rpc('get_comments', { p_blurb_id: blurbId, ...viewerArg(viewer) })) as Comment[]);
     },
     async search(q, viewer) {
-      return check(await client.rpc('search_blurbs', { p_query: q, ...viewerArg(viewer) })) as BlurbCard[];
+      return publicBlurbs(check(await client.rpc('search_blurbs', { p_query: q, ...viewerArg(viewer) })) as BlurbCard[]);
     },
 
     async resolveToken(tokenHash) {

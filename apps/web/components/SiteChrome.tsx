@@ -26,8 +26,12 @@ export function SiteFooter() {
       <nav aria-label="Footer">
         <Link href="/listen">Listen</Link>
         <Link href="/link">Pair a device</Link>
+        <Link href="/guidelines">Guidelines</Link>
+        <Link href="/safety">Safety</Link>
+        <Link href="/support">Support</Link>
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
+        <Link href="/account/delete">Delete account</Link>
       </nav>
     </footer>
   );
