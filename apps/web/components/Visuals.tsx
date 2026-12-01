@@ -1,4 +1,4 @@
-import { getTopic, resamplePeaks } from '@vox/core';
+import { getTopic, resamplePeaks } from '@poddn/core';
 import type { CSSProperties } from 'react';
 import { initials } from '@/lib/audio';
 import { Logo } from './Icons';

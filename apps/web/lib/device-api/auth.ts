@@ -16,7 +16,7 @@ export function bearerToken(req: Request): string | null {
   return m ? m[1]!.trim() : null;
 }
 
-/** Resolve the device token on the request to a Vox user id (null = anonymous). */
+/** Resolve the device token on the request to a Poddn user id (null = anonymous). */
 export async function deviceUser(req: Request, store: DeviceStore): Promise<string | null> {
   const token = bearerToken(req);
   if (!token || !store.writable) return null;

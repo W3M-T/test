@@ -1,6 +1,6 @@
 import {
   activeSegmentIndex, formatCount, formatDuration, getTopic, timeAgo, topicColor, type BlurbCard,
-} from '@vox/core';
+} from '@poddn/core';
 import Link from 'next/link';
 import { BookmarkIcon, ChatIcon, HeartIcon, PauseIcon, PlayIcon, ReplyIcon, ShareIcon, VerifiedIcon } from './Icons';
 import { Avatar, Waveform } from './Visuals';

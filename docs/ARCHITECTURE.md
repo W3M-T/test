@@ -65,7 +65,7 @@ Following.
 | `SUPABASE_URL` | worker, web (server) | |
 | `SUPABASE_SERVICE_ROLE_KEY` | worker, web (server) | never shipped to clients |
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | web (browser) | |
-| `NEXT_PUBLIC_SITE_URL` | web | e.g. `https://vox.app`, used for share links + Alexa audio URLs |
+| `NEXT_PUBLIC_SITE_URL` | web | e.g. `https://poddn.app`, used for share links + Alexa audio URLs |
 | `ALEXA_SKILL_ID` | web | rejects requests for other skills |
 | `ALEXA_VERIFY_SIGNATURE` | web | `true` in production (required for certification) |
 | `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` | mobile | when unset the app runs in demo mode |

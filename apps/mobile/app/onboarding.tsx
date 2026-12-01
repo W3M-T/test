@@ -1,6 +1,7 @@
-import { TOPICS } from '@vox/core';
+import { TOPICS } from '@poddn/core';
+import { HandleField, type HandleState } from '@/components/handle-field';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Aurora } from '@/components/ui/aurora';
@@ -22,7 +23,9 @@ export default function Onboarding() {
   const [name, setName] = useState(profile?.display_name ?? '');
   const [topics, setTopics] = useState<string[]>(profile?.topics ?? []);
   const [busy, setBusy] = useState(false);
-  const handleOk = /^[A-Za-z0-9_.]{3,24}$/.test(handle);
+  const [handleState, setHandleState] = useState<HandleState>({ handle: '', ok: false, checking: false });
+  const onHandleState = useCallback((s: HandleState) => setHandleState(s), []);
+  const handleOk = handleState.ok && !handleState.checking;
 
   const finish = async () => {
     setBusy(true);
@@ -48,12 +51,9 @@ export default function Onboarding() {
         </View>
         {step === 0 && (
           <>
-            <Text style={type.hero}>What should we call you?</Text>
-            <Text style={styles.sub}>This is how people will find your voice.</Text>
-            <Glass style={styles.inputBox} intensity={35}>
-              <Text style={styles.at}>@</Text>
-              <TextInput value={handle} onChangeText={(t) => setHandle(t.replace(/[^A-Za-z0-9_.]/g, ''))} style={styles.input} autoCapitalize="none" maxLength={24} placeholder="handle" placeholderTextColor={colors.textTertiary} />
-            </Glass>
+            <Text style={type.hero}>Pick your username</Text>
+            <Text style={styles.sub}>This is how people find and mention your voice: poddn.app/@{handle || 'you'}</Text>
+            <HandleField value={handle} onChange={setHandle} current={profile?.handle} onState={onHandleState} autoFocus />
             <Glass style={styles.inputBox} intensity={35}>
               <TextInput value={name} onChangeText={setName} style={styles.input} maxLength={50} placeholder="Display name" placeholderTextColor={colors.textTertiary} />
             </Glass>
@@ -87,10 +87,10 @@ export default function Onboarding() {
         {step === 2 && (
           <>
             <Text style={type.hero}>Built for your ears first</Text>
-            <Text style={styles.sub}>Vox works with your phone in your pocket.</Text>
+            <Text style={styles.sub}>Poddn works with your phone in your pocket.</Text>
             {[
               { icon: 'glasses' as const, title: 'Glasses & earbuds', body: 'Next / previous on your glasses or buds moves through voices. Say “like that” or “reply”.' },
-              { icon: 'speaker' as const, title: 'Alexa', body: '“Alexa, open Vox Voices.” Link it in Settings → Devices.' },
+              { icon: 'speaker' as const, title: 'Alexa', body: '“Alexa, open Poddn.” Link it in Settings → Devices.' },
               { icon: 'gamepad' as const, title: 'VR headsets', body: 'Open the web listener in your Quest browser and use the controllers.' },
               { icon: 'mic' as const, title: 'Your voice', body: 'Tap the mic and talk. 90 seconds. No camera, no script.' },
             ].map((f) => (

@@ -1,4 +1,4 @@
-import type { Profile } from '@vox/core';
+import type { Profile } from '@poddn/core';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getApi } from '@/lib/api';
 import { registerForPush } from '@/lib/push';

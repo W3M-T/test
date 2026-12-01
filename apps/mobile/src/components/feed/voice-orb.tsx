@@ -1,4 +1,4 @@
-import { topicColor, type AuthorSummary } from '@vox/core';
+import { topicColor, type AuthorSummary } from '@poddn/core';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';

@@ -1,7 +1,7 @@
 /**
  * Seeds a real Supabase project with the demo voices so a fresh deployment isn't empty.
  *
- *   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run seed:demo -w @vox/worker
+ *   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run seed:demo -w @poddn/worker
  *
  * Idempotent: users are created with fixed ids (skipped if present), audio is upserted
  * to audio/blurbs/{id}.m4a, blurb rows are upserted. Run `npm run demo:audio` first if
@@ -11,8 +11,8 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import { kindForDuration, qualityScore, tierFor } from '@vox/core';
-import { buildDemoBlurbs, DEMO_BLURB_SEEDS, DEMO_PROFILE_SEEDS, demoAudioKey } from '@vox/core/demo';
+import { kindForDuration, qualityScore, tierFor } from '@poddn/core';
+import { buildDemoBlurbs, DEMO_BLURB_SEEDS, DEMO_PROFILE_SEEDS, demoAudioKey } from '@poddn/core/demo';
 import { repoRoot } from './paths';
 
 const url = process.env.SUPABASE_URL;

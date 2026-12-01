@@ -1,10 +1,10 @@
 /**
- * Generates the demo blurbs' audio: OpenAI TTS → the real Vox pipeline (trim, −16 LUFS,
+ * Generates the demo blurbs' audio: OpenAI TTS → the real Poddn pipeline (trim, −16 LUFS,
  * mono AAC) → whisper word timings aligned to the script. Writes:
  *   apps/mobile/assets/demo/NN.m4a, apps/web/public/demo/NN.m4a,
  *   packages/core/src/demo-media.json   (durations, waveforms, caption segments)
  *
- *   OPENAI_API_KEY=... npm run demo:audio -w @vox/worker [-- --only 01,02] [-- --force]
+ *   OPENAI_API_KEY=... npm run demo:audio -w @poddn/worker [-- --only 01,02] [-- --force]
  *
  * TTS output is cached in services/worker/tmp/demo-cache, so re-runs only re-process.
  * Every voice is synthetic; none are real people.
@@ -13,7 +13,7 @@ import { copyFile, mkdir, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import OpenAI from 'openai';
-import { DEMO_BLURB_SEEDS, DEMO_PROFILE_SEEDS, demoAudioKey, type DemoMediaEntry } from '@vox/core/demo';
+import { DEMO_BLURB_SEEDS, DEMO_PROFILE_SEEDS, demoAudioKey, type DemoMediaEntry } from '@poddn/core/demo';
 import { createOpenAITranscriber } from '../src/ai/transcribe';
 import { measureLufs, processAudioFile } from '../src/audio/pipeline';
 import { repoRoot } from './paths';
@@ -53,7 +53,7 @@ async function main() {
         const res = await openai.audio.speech.create({
           model: TTS_MODEL,
           voice: profile.tts_voice,
-          input: seed.script,
+          input: seed.spoken ?? seed.script,
           instructions: `${profile.tts_style} This is a spontaneous voice note posted to a social app, not a polished read.`,
           response_format: 'wav',
         });

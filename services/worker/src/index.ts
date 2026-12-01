@@ -1,5 +1,5 @@
 /**
- * Vox worker (Railway). One long-running process:
+ * Poddn worker (Railway). One long-running process:
  *   - claims jobs from Postgres and runs the audio pipeline,
  *   - refreshes ranking scores every SCORE_INTERVAL_MS,
  *   - optionally sends push notifications,
@@ -21,7 +21,7 @@ import { startScoring } from './scoring';
 import { createBlurbStore, createJobQueue, createServiceClient } from './supabase';
 
 async function main() {
-  const log = createLogger({ service: 'vox-worker' });
+  const log = createLogger({ service: 'poddn-worker' });
   let config;
   try {
     config = loadConfig();

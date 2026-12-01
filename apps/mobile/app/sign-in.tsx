@@ -1,4 +1,4 @@
-import { BRAND } from '@vox/core';
+import { BRAND } from '@poddn/core';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';

@@ -1,4 +1,4 @@
-import { BRAND } from '@vox/core';
+import { BRAND } from '@poddn/core';
 import type { Metadata } from 'next';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 

@@ -1,4 +1,4 @@
-import type { FeedMode } from '@vox/core';
+import type { FeedMode } from '@poddn/core';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '@/components/ui/glass';

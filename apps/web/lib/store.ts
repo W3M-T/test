@@ -5,7 +5,7 @@
  *    and Alexa use the service role and act for a linked user via p_viewer / p_user_id.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { BlurbCard, Comment, DeviceKind, FeedRequest, ListenSource, Profile } from '@vox/core';
+import type { BlurbCard, Comment, DeviceKind, FeedRequest, ListenSource, Profile } from '@poddn/core';
 import {
   demoBlurb, demoComments, demoFeed, demoProfile, demoProfileBlurbs, demoReplies, demoSearch,
 } from './demo-feed';
@@ -57,7 +57,7 @@ export class StoreUnavailableError extends Error {
 
 export function demoStore(): DeviceStore {
   const unavailable = async (): Promise<never> => {
-    throw new StoreUnavailableError('This Vox deployment is running in demo mode, so nothing can be saved. Connect Supabase to enable accounts.');
+    throw new StoreUnavailableError('This Poddn deployment is running in demo mode, so nothing can be saved. Connect Supabase to enable accounts.');
   };
   return {
     mode: 'demo',

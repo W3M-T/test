@@ -1,4 +1,4 @@
-import { formatDuration, getTopic, type BlurbCard } from '@vox/core';
+import { formatDuration, getTopic, type BlurbCard } from '@poddn/core';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/ui/icon';

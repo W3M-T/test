@@ -5,7 +5,7 @@ import { Aurora } from '@/components/Visuals';
 
 export const metadata: Metadata = {
   title: 'Pair a device',
-  description: 'Link your smart glasses, Alexa or VR headset to your Vox account with a 6-digit code.',
+  description: 'Link your smart glasses, Alexa or VR headset to your Poddn account with a 6-digit code.',
 };
 
 export default async function LinkPage({ searchParams }: { searchParams: Promise<{ code?: string }> }) {

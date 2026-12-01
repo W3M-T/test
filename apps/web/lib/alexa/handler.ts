@@ -1,5 +1,5 @@
 /**
- * Vox Alexa skill: lean-back listening on smart speakers.
+ * Poddn Alexa skill: lean-back listening on smart speakers.
  * The feed streams through the AudioPlayer interface; the queue state lives in the
  * AudioPlayer token (see token.ts), so the endpoint is stateless.
  */
@@ -7,7 +7,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import {
   BRAND, VOICE_HELP, getTopic, matchTopic, narratorIntro, pairingCodeSSML, toGlanceCard, whoIsThis,
   type BlurbCard, type FeedMode,
-} from '@vox/core';
+} from '@poddn/core';
 import { resolveAudioUrl } from '../audio';
 import type { DeviceStore } from '../store';
 import { decodeToken, encodeToken, type QueueState } from './token';
@@ -21,7 +21,7 @@ export interface AlexaDeps {
   invocationName?: string;
 }
 
-export const INVOCATION_NAME = 'vox voices';
+export const INVOCATION_NAME = 'podden';
 
 // ------------------------------------------------------------------ response builders
 

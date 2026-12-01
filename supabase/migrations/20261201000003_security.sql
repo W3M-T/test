@@ -1,4 +1,4 @@
--- Vox security: RLS, grants, storage buckets, realtime.
+-- Poddn security: RLS, grants, storage buckets, realtime.
 -- Principle: clients read through security-definer RPCs (which mask anonymous authors and
 -- enforce visibility), and write either through RPCs or narrowly-scoped RLS policies.
 

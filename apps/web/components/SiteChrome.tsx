@@ -1,4 +1,4 @@
-import { BRAND } from '@vox/core';
+import { BRAND } from '@poddn/core';
 import Link from 'next/link';
 import { Logo } from './Icons';
 

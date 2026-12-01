@@ -6,7 +6,7 @@
  */
 import {
   type BlurbCard, type ListenSource, getTopic, isCompletedListen, narratorIntro, toGlanceCard,
-} from '@vox/core';
+} from '@poddn/core';
 import { setAudioModeAsync, useAudioPlaylist, useAudioPlaylistStatus } from 'expo-audio';
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
@@ -60,8 +60,8 @@ function lockScreenMetadata(b: BlurbCard) {
   return {
     title: glance.line2,
     artist: b.is_anonymous ? 'Anonymous' : b.author.display_name || `@${b.author.handle}`,
-    albumTitle: `Vox · ${getTopic(b.topic)?.name ?? 'For You'}`,
-    artworkUrl: b.author.avatar_url ?? `${config.webUrl}/artwork.png`,
+    albumTitle: `Poddn · ${getTopic(b.topic)?.name ?? 'For You'}`,
+    artworkUrl: b.author.avatar_url ?? (config.demo ? undefined : `${config.webUrl}/icon-512.png`),
   };
 }
 

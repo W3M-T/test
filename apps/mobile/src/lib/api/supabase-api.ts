@@ -1,22 +1,22 @@
-import type { AppNotification, BlurbCard, Comment, FeedRequest, ListenEvent, Profile, SearchResults } from '@vox/core';
-import { TOPICS } from '@vox/core';
+import type { AppNotification, BlurbCard, Comment, FeedRequest, HandleCheck, ListenEvent, Profile, SearchResults } from '@poddn/core';
+import { TOPICS } from '@poddn/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import * as Crypto from 'expo-crypto';
 import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
-import type { LinkedDevice, ProfilePatch, ProfileTab, PublishInput, ReportReason, VoxApi } from './types';
+import type { LinkedDevice, ProfilePatch, ProfileTab, PublishInput, ReportReason, PoddnApi } from './types';
 
 function check<T>(res: { data: T; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
   return res.data;
 }
 
-async function readRecording(uri: string): Promise<ArrayBuffer | Blob> {
+async function readLocalFile(uri: string): Promise<ArrayBuffer | Blob> {
   if (Platform.OS === 'web') return (await fetch(uri)).blob();
   return new File(uri).arrayBuffer();
 }
 
-export function createSupabaseApi(sb: SupabaseClient): VoxApi {
+export function createSupabaseApi(sb: SupabaseClient): PoddnApi {
   const uid = async () => (await sb.auth.getSession()).data.session?.user.id ?? null;
   const requireUid = async () => {
     const id = await uid();
@@ -59,6 +59,16 @@ export function createSupabaseApi(sb: SupabaseClient): VoxApi {
       if (onboarded) update.onboarded_at = new Date().toISOString();
       check(await sb.from('profiles').update(update).eq('id', id));
       return (await profileById(id))!;
+    },
+    async checkHandle(handle) {
+      return check(await sb.rpc('check_handle', { p_handle: handle })) as HandleCheck;
+    },
+    async uploadAvatar(localUri) {
+      const userId = await requireUid();
+      const path = `${userId}/avatar-${Date.now()}.jpg`;
+      const body = await readLocalFile(localUri);
+      check(await sb.storage.from('avatars').upload(path, body, { contentType: 'image/jpeg', upsert: true }));
+      return sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
     },
     async isOnboarded() {
       const id = await uid();
@@ -163,7 +173,7 @@ export function createSupabaseApi(sb: SupabaseClient): VoxApi {
       const userId = await requireUid();
       const id = Crypto.randomUUID();
       const path = `${userId}/${id}.m4a`;
-      const body = await readRecording(input.localUri);
+      const body = await readLocalFile(input.localUri);
       check(await sb.storage.from('uploads').upload(path, body, { contentType: 'audio/mp4', upsert: false }));
       check(await sb.rpc('create_blurb', {
         p_id: id, p_raw_path: path, p_duration_ms: Math.round(input.durationMs), p_caption: input.caption ?? null,

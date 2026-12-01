@@ -1,6 +1,6 @@
 import type {
-  AppNotification, BlurbCard, Comment, DeviceKind, FeedRequest, ListenEvent, Profile, SearchResults,
-} from '@vox/core';
+  AppNotification, BlurbCard, Comment, DeviceKind, FeedRequest, HandleCheck, ListenEvent, Profile, SearchResults,
+} from '@poddn/core';
 
 export type ProfileTab = 'blurbs' | 'replies' | 'saved';
 
@@ -25,11 +25,11 @@ export interface LinkedDevice {
   last_used_at: string | null;
 }
 
-export type ProfilePatch = Partial<Pick<Profile, 'handle' | 'display_name' | 'bio' | 'topics'>> & { onboarded?: boolean };
+export type ProfilePatch = Partial<Pick<Profile, 'handle' | 'display_name' | 'bio' | 'topics' | 'avatar_url'>> & { onboarded?: boolean };
 
 export type ReportReason = 'spam' | 'harassment' | 'hate' | 'violence' | 'sexual' | 'self_harm' | 'misinformation' | 'other';
 
-export interface VoxApi {
+export interface PoddnApi {
   readonly mode: 'demo' | 'live';
 
   // Auth
@@ -40,6 +40,10 @@ export interface VoxApi {
   signOut(): Promise<void>;
   updateProfile(patch: ProfilePatch): Promise<Profile>;
   isOnboarded(): Promise<boolean>;
+  /** Live username availability (format, reserved, taken, recently released) + suggestions. */
+  checkHandle(handle: string): Promise<HandleCheck>;
+  /** Upload a square avatar image; returns its public URL (not yet saved to the profile). */
+  uploadAvatar(localUri: string): Promise<string>;
 
   // Reads
   getFeed(req: FeedRequest): Promise<BlurbCard[]>;

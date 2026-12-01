@@ -6,8 +6,8 @@
 import {
   freshness, mixFeed, qualityScore, trendingScore,
   type BlurbCard, type Comment, type FeedRequest, type Profile,
-} from '@vox/core';
-import { buildDemoBlurbs, DEMO_PROFILES } from '@vox/core/demo';
+} from '@poddn/core';
+import { buildDemoBlurbs, DEMO_PROFILES } from '@poddn/core/demo';
 
 /** In demo mode the visitor "follows" these voices so Following isn't empty. */
 export const DEMO_FOLLOWING = ['maya.talks', 'sofi.r', 'junpark'] as const;
@@ -112,7 +112,7 @@ const COMMENT_POOL = [
 
 export function demoComments(blurbId: string, now: Date = new Date()): Comment[] {
   const seed = parseInt(blurbId.slice(-2), 10) || 1;
-  const authors = DEMO_PROFILES.filter((p) => p.handle !== 'vox');
+  const authors = DEMO_PROFILES.filter((p) => p.handle !== 'poddn');
   return [0, 1, 2].map((i) => {
     const a = authors[(seed + i * 3) % authors.length]!;
     return {

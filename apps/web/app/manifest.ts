@@ -1,4 +1,4 @@
-import { BRAND, colors } from '@vox/core';
+import { BRAND, colors } from '@poddn/core';
 import type { MetadataRoute } from 'next';
 
 // Installable on Meta Quest (Browser → Install app), Android and desktop.

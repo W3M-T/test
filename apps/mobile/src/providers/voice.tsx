@@ -1,11 +1,11 @@
 /**
  * Hands-free voice control. Push-to-talk by default (tap the mic chip, or the big button
  * in hands-free mode); "always listening" is an opt-in for glasses wearers. Everything
- * goes through the shared grammar in @vox/core so phone, web/VR and Alexa behave alike.
+ * goes through the shared grammar in @poddn/core so phone, web/VR and Alexa behave alike.
  */
 import {
   type VoiceCommand, type VoiceContext, confirmationFor, getTopic, parseVoiceCommand, whoIsThis,
-} from '@vox/core';
+} from '@poddn/core';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { useRouter } from 'expo-router';
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';

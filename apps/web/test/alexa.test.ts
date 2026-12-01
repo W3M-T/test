@@ -16,14 +16,14 @@ describe('Alexa skill', () => {
     const res = await handleAlexa(envelope({ type: 'LaunchRequest' }), { store: fakeStore(), siteUrl: SITE });
     const play = playDirective(res);
     expect(play.playBehavior).toBe('REPLACE_ALL');
-    expect(play.audioItem.stream.url).toMatch(/^https:\/\/vox\.test\/demo\/\d\d\.m4a$/);
+    expect(play.audioItem.stream.url).toMatch(/^https:\/\/poddn\.test\/demo\/\d\d\.m4a$/);
     expect(play.audioItem.stream.offsetInMilliseconds).toBe(0);
     expect(play.audioItem.metadata?.art?.sources[0]?.url).toBe(`${SITE}/icon-512.png`);
     const state = decodeToken(play.audioItem.stream.token)!;
     expect(state.mode).toBe('for_you');
     expect(res.response.outputSpeech?.ssml).toContain('link my account');
     expect(res.response.shouldEndSession).toBe(true);
-    expect(res.response.card?.title).toContain('Vox');
+    expect(res.response.card?.title).toContain('Poddn');
   });
 
   it('greets linked users without the link hint', async () => {
@@ -95,7 +95,7 @@ describe('Alexa skill', () => {
     const store = fakeStore();
     const token = encodeToken({ mode: 'for_you', topic: null, current: MAYA, recent: [] });
     const unlinked = await handleAlexa(envelope(intent('LikeIntent'), { token }), { store, siteUrl: SITE });
-    expect(unlinked.response.outputSpeech?.ssml).toContain('link your Vox account');
+    expect(unlinked.response.outputSpeech?.ssml).toContain('link your Poddn account');
     expect(store.setLike).not.toHaveBeenCalled();
     const linked = await handleAlexa(envelope(intent('LikeIntent'), { token, user: LINKED_ALEXA_USER }), { store, siteUrl: SITE });
     expect(linked.response.outputSpeech?.ssml).toContain('Liked');

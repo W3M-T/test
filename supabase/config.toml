@@ -1,6 +1,6 @@
 # Supabase CLI config for local development (`supabase start`).
 # Production: link with `supabase link --project-ref <ref>` then `supabase db push`.
-project_id = "vox"
+project_id = "poddn"
 
 [api]
 port = 54321
@@ -21,7 +21,7 @@ file_size_limit = "100MiB"
 [auth]
 enabled = true
 site_url = "http://localhost:3000"
-additional_redirect_urls = ["vox://**", "exp://**", "http://localhost:8081/**"]
+additional_redirect_urls = ["poddn://**", "exp://**", "http://localhost:8081/**"]
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
 

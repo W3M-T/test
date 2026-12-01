@@ -1,4 +1,4 @@
-import { formatCount, type BlurbCard, type Profile } from '@vox/core';
+import { formatCount, type BlurbCard, type Profile } from '@poddn/core';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -63,7 +63,7 @@ export function ProfileView({ profile, header, self }: { profile: Profile; heade
         {self ? (
           <>
             <GradientButton title="Record a blurb" icon={<Icon name="mic" size={18} color="#fff" />} onPress={() => router.push('/record')} style={{ flex: 1 }} />
-            <GradientButton title="Settings" variant="secondary" icon={<Icon name="settings" size={18} />} onPress={() => router.push('/settings')} />
+            <GradientButton title="Edit" variant="secondary" icon={<Icon name="user" size={18} />} onPress={() => router.push('/settings/profile')} />
           </>
         ) : following ? (
           <GradientButton title="Following" variant="secondary" icon={<Icon name="check" size={18} />} onPress={() => actions.follow(profile.id, !!profile.viewer_follows, false)} style={{ flex: 1 }} />

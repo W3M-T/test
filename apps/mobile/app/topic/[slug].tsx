@@ -1,4 +1,4 @@
-import { getTopic } from '@vox/core';
+import { getTopic } from '@poddn/core';
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { FeedPager } from '@/components/feed/feed-pager';

@@ -1,6 +1,6 @@
 'use client';
 
-import type { BlurbCard } from '@vox/core';
+import type { BlurbCard } from '@poddn/core';
 import { useState } from 'react';
 import { resolveAudioUrl } from '@/lib/audio';
 import { setFollow } from '@/lib/client-data';

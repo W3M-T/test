@@ -1,4 +1,4 @@
-import { topicGradient, type AuthorSummary } from '@vox/core';
+import { topicGradient, type AuthorSummary } from '@poddn/core';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';

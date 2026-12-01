@@ -1,4 +1,4 @@
-# @vox/worker — audio pipeline + ranking (Railway)
+# @poddn/worker — audio pipeline + ranking (Railway)
 
 One long-running Node 22 process that:
 
@@ -35,8 +35,8 @@ is not removed.
 ```bash
 cp services/worker/.env.example services/worker/.env   # fill in SUPABASE_URL + key
 set -a; source services/worker/.env; set +a
-npm run dev -w @vox/worker        # tsup --watch, restarts on change
-npm test -w @vox/worker           # uses the local ffmpeg
+npm run dev -w @poddn/worker        # tsup --watch, restarts on change
+npm test -w @poddn/worker           # uses the local ffmpeg
 ```
 
 Requires `ffmpeg` + `ffprobe` on `PATH` (the Docker image installs them).
@@ -53,7 +53,7 @@ Requires `ffmpeg` + `ffprobe` on `PATH` (the Docker image installs them).
    (full list in `.env.example`). Railway provides `PORT`.
 4. Scale with replicas or `WORKER_CONCURRENCY`; jobs never double-process.
 
-Build the image yourself: `docker build -f services/worker/Dockerfile -t vox-worker .`
+Build the image yourself: `docker build -f services/worker/Dockerfile -t poddn-worker .`
 (from the repo root).
 
 ## Demo content
@@ -61,12 +61,12 @@ Build the image yourself: `docker build -f services/worker/Dockerfile -t vox-wor
 ```bash
 # Synthesizes the 12 demo blurbs with OpenAI TTS, runs them through this pipeline,
 # and writes apps/{mobile/assets,web/public}/demo/NN.m4a + packages/core/src/demo-media.json
-OPENAI_API_KEY=... npm run demo:audio -w @vox/worker   # --only 01,02  --force
+OPENAI_API_KEY=... npm run demo:audio -w @poddn/worker   # --only 01,02  --force
 
 # Seeds a real Supabase project with the demo voices, audio, follows and scores
-SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run seed:demo -w @vox/worker
+SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run seed:demo -w @poddn/worker
 ```
 
 Behind an HTTPS proxy (e.g. a sandbox), Node's `fetch` needs `NODE_USE_ENV_PROXY=1`.
-Scripts are bundled with tsup before running (`scripts/run.mjs`), because `@vox/core`
+Scripts are bundled with tsup before running (`scripts/run.mjs`), because `@poddn/core`
 ships TypeScript source.

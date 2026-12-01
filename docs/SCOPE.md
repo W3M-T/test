@@ -1,8 +1,7 @@
-# Vox — product scope
+# Poddn — product scope
 
-> **Vox** is a working codename (it's the name from the concept mockup). "Vox" is also a
-> major media brand, so pick a final name before launch. The name lives in one constant,
-> `BRAND` in `packages/core/src/brand.ts`.
+> The product name lives in one constant, `BRAND` in `packages/core/src/brand.ts`.
+> Spoken, it's "podden" (that's the Alexa invocation name and the voice wake word).
 
 ## One line
 
@@ -11,7 +10,7 @@ Instead of a feed of videos, you get a feed of people's thoughts.
 
 ## Who it's for, and where
 
-Vox is built **for the ears first and the screen second**. The main places people use it
+Poddn is built **for the ears first and the screen second**. The main places people use it
 are, in order:
 
 1. **Smart glasses** (Ray-Ban Meta, Android XR glasses) and earbuds: the phone stays in a
@@ -74,8 +73,8 @@ The kind is set automatically from the final duration (`kindForDuration` in core
 | Next blurb | swipe up | next-track gesture | "Alexa, next" | thumbstick down / ↓ |
 | Previous | swipe down | previous-track gesture | "Alexa, previous" | thumbstick up / ↑ |
 | Play / pause | tap | tap | "Alexa, pause / resume" | A button / space |
-| Like | double-tap / ♥ | voice: "like that" | "Alexa, tell Vox I like this" | trigger / L |
-| Who's talking | on screen | voice: "who is this" | "Alexa, ask Vox who this is" | on screen |
+| Like | double-tap / ♥ | voice: "like that" | "Alexa, tell Poddn I like this" | trigger / L |
+| Who's talking | on screen | voice: "who is this" | "Alexa, ask Poddn who this is" | on screen |
 | Reply | hold mic | voice: "reply" (records) | "…leave a comment …" (text) | — |
 | Record | center mic | voice: "record" | — | — |
 
@@ -100,6 +99,15 @@ The kind is set automatically from the final duration (`kindForDuration` in core
 - **Anonymous mode**: shows "Anonymous" publicly; the author is still stored privately
   for moderation
 
+**Accounts & usernames**
+- Email one-time-code sign-in (no passwords); every account gets a valid username automatically
+- Pick your username at onboarding with a live availability check and suggestions
+- Rules: 3–24 letters/numbers/`_`/`.`, lowercase, must include a letter; reserved system and
+  brand names (e.g. `admin`, `poddn…`) are blocked; unique case-insensitively
+- Change it later from Edit profile (once every 7 days); the old `@handle` link redirects for
+  90 days and can't be claimed by anyone else for 30
+- Edit profile: photo (cropped square, 512px), name, username, bio, interests
+
 **Social**
 - Profiles: avatar, bio, stats, follow; tabs for blurbs, replies and saved
 - Likes, saves (collections), shares (deep links to a web page that plays the blurb)
@@ -118,7 +126,7 @@ The kind is set automatically from the final duration (`kindForDuration` in core
 ### v2 (next)
 - Live rooms (group voice conversations)
 - Sign in with Apple and Google
-- Siri App Intents and Android App Actions ("Hey Siri, play Vox")
+- Siri App Intents and Android App Actions ("Hey Siri, play Poddn")
 - Native Meta Wearables Device Access Toolkit module (deeper glasses integration)
 - Android XR projected glance UI
 - Push notification fan-out, creator analytics, collection sharing

@@ -1,4 +1,4 @@
--- Vox core schema.
+-- Poddn core schema.
 -- Conventions: snake_case wire format (matches packages/core/src/types.ts),
 -- counters are trigger-maintained, all client writes go through RLS or RPCs.
 

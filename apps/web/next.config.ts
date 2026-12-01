@@ -4,7 +4,7 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   // packages/core ships TypeScript source; Turbopack transpiles workspace packages,
   // listing it keeps webpack builds (and older tooling) working too.
-  transpilePackages: ['@vox/core'],
+  transpilePackages: ['@poddn/core'],
   // Monorepo: trace files from the repo root so Vercel bundles packages/core.
   outputFileTracingRoot: path.join(__dirname, '../..'),
   turbopack: { root: path.join(__dirname, '../..') },

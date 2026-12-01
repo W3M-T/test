@@ -1,5 +1,5 @@
 /**
- * Vox Device API handlers (contract: packages/core/src/api.ts).
+ * Poddn Device API handlers (contract: packages/core/src/api.ts).
  * Pure functions of (Request, deps) so they're unit-testable without Next.
  */
 import {
@@ -7,7 +7,7 @@ import {
   type CommandRequest, type CommandResponse, type DeviceKind, type FeedMode, type FeedResponse,
   type ListenRequest, type ListenSource, type PairPollRequest, type PairPollResponse,
   type PairStartRequest, type PairStartResponse, isTopicSlug,
-} from '@vox/core';
+} from '@poddn/core';
 import type { DeviceStore } from '../store';
 import { deviceUser, randomSecret, sha256Hex } from './auth';
 import { apiError, guard, json, NotFoundError, readJson, UUID_RE } from './http';
@@ -24,11 +24,11 @@ const FEED_MODES: FeedMode[] = ['for_you', 'following', 'trending', 'topic'];
 const DEVICE_KINDS: DeviceKind[] = ['alexa', 'glasses', 'vr', 'web', 'other'];
 const LISTEN_SOURCES: ListenSource[] = ['feed', 'profile', 'thread', 'search', 'share', 'alexa', 'glasses', 'web', 'vr'];
 
-const LINK_FIRST = 'Link this device to your Vox account first. Open Vox on your phone, go to Settings, then Devices.';
+const LINK_FIRST = 'Link this device to your Poddn account first. Open Poddn on your phone, go to Settings, then Devices.';
 
 async function requireUser(req: Request, deps: DeviceDeps): Promise<string | Response> {
   if (!deps.store.writable) {
-    return apiError('unauthorized', 'This Vox deployment is running in demo mode, so devices can listen but not save anything.');
+    return apiError('unauthorized', 'This Poddn deployment is running in demo mode, so devices can listen but not save anything.');
   }
   const user = await deviceUser(req, deps.store);
   return user ?? apiError('unauthorized', 'Missing or invalid device token. Pair this device to get one.');
@@ -233,7 +233,7 @@ export function postPairStart(req: Request, deps: DeviceDeps) {
       code: link.code,
       poll_secret: secret,
       expires_at: link.expires_at,
-      speech: `Your Vox code is ${spokenPairingCode(link.code)}. Open Vox on your phone, go to Settings, then Devices, and enter it.`,
+      speech: `Your Poddn code is ${spokenPairingCode(link.code)}. Open Poddn on your phone, go to Settings, then Devices, and enter it.`,
       link_url: `${deps.siteUrl}/link?code=${link.code}`,
     };
     return json(res, 201);

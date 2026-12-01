@@ -1,5 +1,5 @@
 /**
- * Contract for the Vox Device API (served by apps/web on Vercel at /api/v1).
+ * Contract for the Poddn Device API (served by apps/web on Vercel at /api/v1).
  * Thin clients — smart glasses companions, the VR listener, the Alexa skill, and any
  * future integration — talk to this instead of to Supabase directly.
  *

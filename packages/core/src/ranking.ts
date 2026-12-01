@@ -1,5 +1,5 @@
 /**
- * The Vox ranking model. This is the reference implementation: the SQL in
+ * The Poddn ranking model. This is the reference implementation: the SQL in
  * supabase/migrations (refresh_blurb_scores / get_feed) mirrors these formulas, and
  * supabase/tests checks the two agree. Change both together.
  *

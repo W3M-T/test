@@ -1,6 +1,6 @@
 'use client';
 
-import { displayPairingCode, isValidPairingCode, normalizePairingCode } from '@vox/core';
+import { displayPairingCode, isValidPairingCode, normalizePairingCode } from '@poddn/core';
 import { useEffect, useState } from 'react';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
 import { GlassesIcon, HeadsetIcon, SpeakerIcon } from './Icons';
@@ -94,8 +94,8 @@ export function LinkForm({ initialCode = '' }: { initialCode?: string }) {
       {step === 'code' && (
         <>
           <ol className="steps">
-            <li>On Alexa, say <b>“Alexa, ask Vox Voices to link my account.”</b></li>
-            <li>On glasses or a headset, open Vox and choose <b>Link this device</b>.</li>
+            <li>On Alexa, say <b>“Alexa, ask Poddn to link my account.”</b></li>
+            <li>On glasses or a headset, open Poddn and choose <b>Link this device</b>.</li>
             <li>Enter the 6-digit code it shows or says.</li>
           </ol>
           <div className="field">
@@ -117,7 +117,7 @@ export function LinkForm({ initialCode = '' }: { initialCode?: string }) {
       )}
 
       {step === 'done' && (
-        <p className="muted" style={{ margin: 0 }}>You can like, save, follow and comment from {linked} now. Manage devices anytime in the Vox app under Settings → Devices.</p>
+        <p className="muted" style={{ margin: 0 }}>You can like, save, follow and comment from {linked} now. Manage devices anytime in the Poddn app under Settings → Devices.</p>
       )}
 
       {clientIsDemo && step === 'code' && !note && (

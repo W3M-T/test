@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import type { AlexaEnvelope } from '@/lib/alexa/types';
 import { demoStore, type DeviceStore } from '@/lib/store';
 
-export const SITE = 'https://vox.test';
+export const SITE = 'https://poddn.test';
 export const LINKED_ALEXA_USER = 'amzn1.ask.account.LINKED';
 export const USER_ID = '11111111-1111-4111-8111-111111111111';
 

@@ -1,4 +1,4 @@
-/* Vox web — tokens come from @vox/core (injected on <html> in layout.tsx). */
+/* Poddn web — tokens come from @poddn/core (injected on <html> in layout.tsx). */
 :root {
   --bg: #0d0623;
   --bg-raised: #150b33;

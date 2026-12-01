@@ -2,7 +2,7 @@
  * Vertical, full-screen, swipe-to-next feed bound to the player: the visible page and
  * the playing track are always the same blurb, whichever one moved first.
  */
-import type { BlurbCard, ListenSource } from '@vox/core';
+import type { BlurbCard, ListenSource } from '@poddn/core';
 import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
 import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';

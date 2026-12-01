@@ -3,13 +3,13 @@
     "publishingInformation": {
       "locales": {
         "en-US": {
-          "name": "Vox Voices",
+          "name": "Poddn",
           "summary": "A feed of people talking. Short spoken thoughts from real people.",
-          "description": "Vox is a social network for the spoken word. Say \"Alexa, open Vox Voices\" to hear short thoughts from people around the world. While it's playing you can say next, back, pause, or ask Vox Voices who is this, like this, save this, or follow them. Link your Vox account to like, save, follow and comment by voice.",
+          "description": "Poddn is a social network for the spoken word. Say \"Alexa, open Poddn\" to hear short thoughts from people around the world. While it's playing you can say next, back, pause, or ask Poddn who is this, like this, save this, or follow them. Link your Poddn account to like, save, follow and comment by voice.",
           "examplePhrases": [
-            "Alexa, open vox voices",
-            "Alexa, ask vox voices who is this",
-            "Alexa, ask vox voices to play tech"
+            "Alexa, open podden",
+            "Alexa, ask podden who is this",
+            "Alexa, ask podden to play tech"
           ],
           "keywords": ["podcast", "voices", "social", "audio", "stories", "opinions"],
           "smallIconUri": "https://REPLACE_WITH_YOUR_DOMAIN/icon-108.png",
@@ -18,7 +18,7 @@
       },
       "isAvailableWorldwide": false,
       "distributionCountries": ["US"],
-      "testingInstructions": "Say 'Alexa, open vox voices' to start playback. Linking is optional: say 'link my account' to hear a 6-digit code, then enter it at https://REPLACE_WITH_YOUR_DOMAIN/link after signing in with an email code.",
+      "testingInstructions": "Say 'Alexa, open podden' to start playback. Linking is optional: say 'link my account' to hear a 6-digit code, then enter it at https://REPLACE_WITH_YOUR_DOMAIN/link after signing in with an email code.",
       "category": "SOCIAL_NETWORKING"
     },
     "apis": {

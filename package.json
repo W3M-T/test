@@ -1,8 +1,8 @@
 {
-  "name": "vox",
+  "name": "poddn",
   "private": true,
   "version": "0.1.0",
-  "description": "Vox — a social network for the spoken word. Voice-first, glasses-first.",
+  "description": "Poddn — a social network for the spoken word. Voice-first, glasses-first.",
   "workspaces": [
     "apps/*",
     "services/*",
@@ -12,11 +12,11 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:db": "bash supabase/tests/run.sh",
-    "build:web": "npm run build -w @vox/web",
-    "build:worker": "npm run build -w @vox/worker",
-    "dev:web": "npm run dev -w @vox/web",
-    "dev:worker": "npm run dev -w @vox/worker",
-    "dev:mobile": "npm run start -w @vox/mobile"
+    "build:web": "npm run build -w @poddn/web",
+    "build:worker": "npm run build -w @poddn/worker",
+    "dev:web": "npm run dev -w @poddn/web",
+    "dev:worker": "npm run dev -w @poddn/worker",
+    "dev:mobile": "npm run start -w @poddn/mobile"
   },
   "engines": {
     "node": ">=22"

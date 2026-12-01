@@ -10,3 +10,4 @@ export * from './captions';
 export * from './waveform';
 export * from './pairing';
 export * from './api';
+export * from './handles';

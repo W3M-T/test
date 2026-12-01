@@ -1,14 +1,14 @@
 # Devices: glasses, earbuds, Alexa, VR
 
-Vox treats the screen as optional. This doc explains how each surface works today and how
+Poddn treats the screen as optional. This doc explains how each surface works today and how
 to extend it.
 
 ## 1. Smart glasses & earbuds (Ray-Ban Meta, Android XR glasses, AirPods, Pixel Buds…)
 
-To the phone these are Bluetooth audio devices: speaker + mic + media buttons. Vox is built
+To the phone these are Bluetooth audio devices: speaker + mic + media buttons. Poddn is built
 around that:
 
-| Need | How Vox does it | Where |
+| Need | How Poddn does it | Where |
 | --- | --- | --- |
 | Hear the feed with the phone in a pocket | The feed **is** the system audio playlist (`expo-audio` `AudioPlaylist`), background audio enabled | `apps/mobile/src/providers/player.tsx` |
 | Next / previous from the glasses | Lock-screen controls with `showNextTrack/showPreviousTrack`; AVRCP next/prev → `trackChanged` → the visible feed scrolls to match | same |
@@ -26,7 +26,7 @@ opt-in, uses more battery).
 ### Voice grammar (shared by phone, web/VR and Alexa)
 
 `parseVoiceCommand()` in `packages/core/src/voice.ts` (unit-tested). Strips wake words and
-filler (“uh, hey Vox, next one please” → `next`).
+filler (“uh, hey Poddn, next one please” → `next`).
 
 | Say | Command |
 | --- | --- |
@@ -44,11 +44,11 @@ filler (“uh, hey Vox, next one please” → `next`).
 - **Meta Wearables Device Access Toolkit** — native module (Expo Modules API) for direct
   glasses integration beyond Bluetooth audio.
 - **Android XR glasses** — projected glance UI from the Android app.
-- **Siri App Intents / Android App Actions** — “Hey Siri, play Vox”, “Hey Google, reply on Vox”.
+- **Siri App Intents / Android App Actions** — “Hey Siri, play Poddn”, “Hey Google, reply on Poddn”.
 
 ## 2. Alexa
 
-Custom skill **“Vox Voices”** — see [`integrations/alexa/README.md`](../integrations/alexa/README.md).
+Custom skill **“Poddn”** — see [`integrations/alexa/README.md`](../integrations/alexa/README.md).
 Streams the feed with the AudioPlayer interface, supports next/previous/pause/resume,
 “who is this”, like/save/follow, topic & feed switching, text comments, and account linking
 by spoken 6-digit code. Endpoint: `apps/web/app/api/alexa/route.ts` (stateless; queue lives in
@@ -69,7 +69,7 @@ PWA. Controller mapping (Gamepad API, `standard` + `xr-standard`):
 ## 4. Device pairing (any device)
 
 ```
-device                         Vox web (Vercel)                     user's phone
+device                         Poddn web (Vercel)                     user's phone
   │ POST /api/v1/devices/pair/start ──► start_device_link() → code "482 915"
   │ ◄── { code, link_id, poll_secret }
   │ shows / speaks the code ───────────────────────────────────────► Settings → Devices (or /link)

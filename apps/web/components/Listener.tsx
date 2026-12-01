@@ -4,13 +4,13 @@
  * The web + VR listener. Vertical snap feed of glass pages; designed to work hands-free:
  *  - touch / wheel / ↑ ↓ / Space / L S F (keyboard)
  *  - Gamepad API (Meta Quest controllers, Xbox pads): stick up/down, A = play/pause, trigger = like
- *  - Push-to-talk voice commands (V or the mic button) through the shared @vox/core grammar
+ *  - Push-to-talk voice commands (V or the mic button) through the shared @poddn/core grammar
  *  - Optional narrator that announces each speaker, plus earcons for actions
  */
 import {
   confirmationFor, narratorIntro, parseVoiceCommand, TOPICS, whoIsThis,
   type BlurbCard, type FeedMode, type VoiceCommand,
-} from '@vox/core';
+} from '@poddn/core';
 import Link from 'next/link';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resolveAudioUrl } from '@/lib/audio';
@@ -265,12 +265,12 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
       case 'share': {
         const url = `${window.location.origin}/b/${b.id}`;
         void recordShare(b.id, 'web');
-        if (navigator.share) navigator.share({ title: b.title ?? `${b.author.display_name} on Vox`, url }).catch(() => {});
+        if (navigator.share) navigator.share({ title: b.title ?? `${b.author.display_name} on Poddn`, url }).catch(() => {});
         else void navigator.clipboard?.writeText(url).then(() => showToast('Link copied'));
         return;
       }
       case 'reply':
-        showToast(b.reply_count > 0 ? `${b.reply_count} voice replies — reply with your voice in the Vox app` : 'Reply with your voice in the Vox app');
+        showToast(b.reply_count > 0 ? `${b.reply_count} voice replies — reply with your voice in the Poddn app` : 'Reply with your voice in the Poddn app');
         return;
       case 'comments':
         window.open(`/b/${b.id}#replies`, '_blank', 'noopener');
@@ -423,7 +423,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
     <div className="listener">
       <header className="listener-top">
         <div className="listener-bar">
-          <Link href="/" className="brand" aria-label="Vox home"><Logo size={30} /><span className="brand-word">Vox</span></Link>
+          <Link href="/" className="brand" aria-label="Poddn home"><Logo size={30} /><span className="brand-word">Poddn</span></Link>
           <nav className="glass tabs" aria-label="Feeds">
             {TABS.map((t) => (
               <button key={t.mode} className={tabMode === t.mode ? 'active' : ''} onClick={() => void switchFeed(t.mode, null)} aria-pressed={tabMode === t.mode}>
@@ -472,7 +472,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
           <div className="glass panel">
             <Logo size={44} />
             <h2 style={{ margin: 0 }}>{emptyMessage}</h2>
-            <p className="muted" style={{ margin: 0 }}>Have something to say? Record a blurb in the Vox app — or say “record” on your glasses.</p>
+            <p className="muted" style={{ margin: 0 }}>Have something to say? Record a blurb in the Poddn app — or say “record” on your glasses.</p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
               <button className="btn btn-primary btn-sm" onClick={() => void switchFeed('for_you', null)}>Back to For You</button>
               <button className="btn btn-glass btn-sm" onClick={() => void switchFeed('trending', null)}>Trending</button>

@@ -1,4 +1,4 @@
--- Vox functions: triggers, counters, notifications, feed + ranking, devices, jobs.
+-- Poddn functions: triggers, counters, notifications, feed + ranking, devices, jobs.
 
 -- ---------------------------------------------------------------------------
 -- Helpers

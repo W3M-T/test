@@ -1,4 +1,4 @@
-import { resamplePeaks } from '@vox/core';
+import { resamplePeaks } from '@poddn/core';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';

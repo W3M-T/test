@@ -5,7 +5,7 @@
  */
 import { createBrowserClient } from '@supabase/ssr';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { BlurbCard, FeedRequest, ListenSource } from '@vox/core';
+import type { BlurbCard, FeedRequest, ListenSource } from '@poddn/core';
 import { demoFeed } from './demo-feed';
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
@@ -63,10 +63,10 @@ export const setFollow = (authorId: string, on: boolean, sourceBlurbId?: string)
 
 function listenerKey(): string {
   try {
-    let k = localStorage.getItem('vox.listener');
+    let k = localStorage.getItem('poddn.listener');
     if (!k) {
       k = `web:${crypto.randomUUID()}`;
-      localStorage.setItem('vox.listener', k);
+      localStorage.setItem('poddn.listener', k);
     }
     return k;
   } catch {

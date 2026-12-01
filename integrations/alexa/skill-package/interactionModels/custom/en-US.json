@@ -1,7 +1,7 @@
 {
   "interactionModel": {
     "languageModel": {
-      "invocationName": "vox voices",
+      "invocationName": "podden",
       "intents": [
         {
           "name": "AMAZON.CancelIntent",

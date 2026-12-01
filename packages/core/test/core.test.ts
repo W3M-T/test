@@ -77,7 +77,9 @@ describe('voice grammar', () => {
   it('parses navigation with filler and wake words', () => {
     expect(t('next')).toBe('next');
     expect(t('Uh, next one please')).toBe('next');
-    expect(t('Hey Vox, skip this')).toBe('next');
+    expect(t('Hey Poddn, skip this')).toBe('next');
+    expect(t('hey podden next')).toBe('next');
+    expect(t('Hey pod in, like that')).toBe('like');
     expect(t('go back')).toBe('previous');
     expect(t('Pause')).toBe('pause');
     expect(t('keep going')).toBe('play');
@@ -185,5 +187,19 @@ describe('demo data', () => {
       expect(b.waveform.length).toBeGreaterThan(10);
     }
     expect(new Set(DEMO_PROFILES.map((p) => p.handle)).size).toBe(DEMO_PROFILES.length);
+  });
+});
+
+describe('handles', async () => {
+  const { handleFormatProblem, normalizeHandle } = await import('../src/handles');
+  it('normalizes and validates like the database', () => {
+    expect(normalizeHandle('@Maya.Talks!')).toBe('maya.talks');
+    expect(handleFormatProblem('maya.talks')).toBeNull();
+    expect(handleFormatProblem('ab')).toMatch(/^Use 3–24/);
+    expect(handleFormatProblem('12345')).toBe('Include at least one letter.');
+    expect(handleFormatProblem('_maya')).toMatch(/^Can’t start/);
+    expect(handleFormatProblem('ma..ya')).toBe('No double periods.');
+    expect(handleFormatProblem('admin')).toBe('That username is reserved.');
+    expect(handleFormatProblem('poddn_fan')).toBe('That username is reserved.');
   });
 });

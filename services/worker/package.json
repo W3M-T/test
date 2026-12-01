@@ -1,5 +1,5 @@
 {
-  "name": "@vox/worker",
+  "name": "@poddn/worker",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
-    "@vox/core": "*",
+    "@poddn/core": "*",
     "tsup": "^9.0.0",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",

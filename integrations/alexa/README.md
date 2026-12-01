@@ -1,28 +1,28 @@
-# Vox Voices — Alexa skill
+# Poddn — Alexa skill
 
-Lean-back Vox on smart speakers. Invocation name: **“vox voices”**
-(“Alexa, open Vox Voices”, “Alexa, ask Vox Voices who is this”).
+Lean-back Poddn on smart speakers. Invocation name: **“podden”**
+(“Alexa, open Poddn”, “Alexa, ask Poddn who is this”).
 
 - **Endpoint:** `https://<your-domain>/api/alexa` (`apps/web/app/api/alexa/route.ts`)
 - **Interfaces:** `AUDIO_PLAYER` — the feed streams as AudioPlayer items; the queue state
   (mode, topic, current, history) is encoded in the AudioPlayer token, so the endpoint is stateless.
-- **Interaction model:** generated from `@vox/core` topics —
+- **Interaction model:** generated from `@poddn/core` topics —
   `npx tsx integrations/alexa/scripts/build-model.ts` (a test fails if it drifts).
 
 ## What it does
 
 | Say | Result |
 | --- | --- |
-| “Alexa, open Vox Voices” | Plays For You (announces each speaker) |
+| “Alexa, open Poddn” | Plays For You (announces each speaker) |
 | “Alexa, next / previous / pause / resume / start over” | Built-in AudioPlayer navigation |
-| “Alexa, ask Vox Voices to play tech” | Topic feed (20 topics + synonyms) |
-| “Alexa, ask Vox Voices to play trending / following” | Feed switch |
-| “Alexa, ask Vox Voices who is this” | Speaker + what they said (anonymous stays anonymous) |
-| “Alexa, tell Vox Voices I like this / save this / follow them” | Needs a linked account |
-| “Alexa, tell Vox Voices comment that was so true” | Posts a text comment (`source = alexa`) |
-| “Alexa, ask Vox Voices to link my account” | Speaks a 6-digit code to enter at `/link` or in the app |
+| “Alexa, ask Poddn to play tech” | Topic feed (20 topics + synonyms) |
+| “Alexa, ask Poddn to play trending / following” | Feed switch |
+| “Alexa, ask Poddn who is this” | Speaker + what they said (anonymous stays anonymous) |
+| “Alexa, tell Poddn I like this / save this / follow them” | Needs a linked account |
+| “Alexa, tell Poddn comment that was so true” | Posts a text comment (`source = alexa`) |
+| “Alexa, ask Poddn to link my account” | Speaks a 6-digit code to enter at `/link` or in the app |
 
-Account linking uses Vox’s **device-code pairing**, not Alexa OAuth account linking: the
+Account linking uses Poddn’s **device-code pairing**, not Alexa OAuth account linking: the
 code is bound to the Alexa `userId`, and once claimed the skill recognises that user
 (`resolve_device(null, 'alexa', userId)`). No login screen on a speaker.
 

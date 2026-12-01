@@ -3,7 +3,7 @@
  * detail, lists, voice commands, lock screen). Tiny external store so a like re-renders
  * only the components showing that blurb.
  */
-import type { BlurbCard } from '@vox/core';
+import type { BlurbCard } from '@poddn/core';
 import { useMemo, useSyncExternalStore } from 'react';
 
 export interface CardPatch {

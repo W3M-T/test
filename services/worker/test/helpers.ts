@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { run } from '../src/audio/ffmpeg';
 import type { Db } from '../src/supabase';
 
-export const tempDir = () => mkdtemp(join(tmpdir(), 'vox-test-'));
+export const tempDir = () => mkdtemp(join(tmpdir(), 'poddn-test-'));
 
 /**
  * A speech-like test signal: `lead` s of silence, `body` s of a tremolo tone at

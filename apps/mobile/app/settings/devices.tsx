@@ -1,4 +1,4 @@
-import { displayPairingCode, normalizePairingCode, PAIRING_CODE_LENGTH, timeAgo } from '@vox/core';
+import { displayPairingCode, normalizePairingCode, PAIRING_CODE_LENGTH, timeAgo } from '@poddn/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -17,9 +17,9 @@ import { colors, fonts } from '@/theme';
 const KIND_ICON: Record<string, IconName> = { alexa: 'speaker', glasses: 'glasses', vr: 'gamepad', web: 'phone', other: 'link' };
 
 const HOW_TO: { icon: IconName; title: string; body: string }[] = [
-  { icon: 'speaker', title: 'Alexa', body: 'Say “Alexa, ask Vox Voices to link my account.” Alexa reads you a code.' },
-  { icon: 'gamepad', title: 'Quest / VR', body: 'Open the Vox listener in your headset browser and choose “Link device”. The code appears on screen.' },
-  { icon: 'glasses', title: 'Glasses & companions', body: 'Any device using the Vox Device API shows a code the same way. Earbuds and Bluetooth glasses need no pairing — they just work.' },
+  { icon: 'speaker', title: 'Alexa', body: 'Say “Alexa, ask Poddn to link my account.” Alexa reads you a code.' },
+  { icon: 'gamepad', title: 'Quest / VR', body: 'Open the Poddn listener in your headset browser and choose “Link device”. The code appears on screen.' },
+  { icon: 'glasses', title: 'Glasses & companions', body: 'Any device using the Poddn Device API shows a code the same way. Earbuds and Bluetooth glasses need no pairing — they just work.' },
 ];
 
 export default function Devices() {

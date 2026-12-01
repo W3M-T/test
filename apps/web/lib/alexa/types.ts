@@ -1,4 +1,4 @@
-/** The slice of the Alexa Skills Kit request/response JSON that Vox uses. */
+/** The slice of the Alexa Skills Kit request/response JSON that Poddn uses. */
 export interface AlexaSlot {
   name: string;
   value?: string;

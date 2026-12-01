@@ -1,4 +1,4 @@
-import { timeAgo, type AppNotification } from '@vox/core';
+import { timeAgo, type AppNotification } from '@poddn/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';

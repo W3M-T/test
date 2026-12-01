@@ -1,4 +1,4 @@
-import { getTopic } from '@vox/core';
+import { getTopic } from '@poddn/core';
 import { memo, useEffect, useId } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';

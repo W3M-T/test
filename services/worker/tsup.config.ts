@@ -9,7 +9,7 @@ export default defineConfig({
   clean: true,
   sourcemap: true,
   splitting: false,
-  // @vox/core ships TypeScript source, so it is bundled in; runtime deps stay external.
-  noExternal: ['@vox/core'],
+  // @poddn/core ships TypeScript source, so it is bundled in; runtime deps stay external.
+  noExternal: ['@poddn/core'],
   external: ['@supabase/supabase-js', 'openai', '@anthropic-ai/sdk'],
 });

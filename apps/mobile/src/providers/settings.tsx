@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { DEFAULT_SETTINGS, type UserSettings } from '@vox/core';
+import { DEFAULT_SETTINGS, type UserSettings } from '@poddn/core';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { setEarconsEnabled } from '@/lib/feedback';
 
-const KEY = 'vox.settings.v1';
+const KEY = 'poddn.settings.v1';
 
 interface SettingsContextValue {
   settings: UserSettings;

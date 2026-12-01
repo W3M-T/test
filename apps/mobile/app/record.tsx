@@ -5,7 +5,7 @@
  */
 import {
   DEFAULT_RECORD_KIND, KINDS, MIN_BLURB_MS, TOPICS, formatDuration, formatRecordClock, meteringToLevel, type BlurbKind,
-} from '@vox/core';
+} from '@poddn/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus,

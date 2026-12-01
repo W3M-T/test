@@ -5,7 +5,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema';
-import { clip, isTopicSlug, TOPICS, type TopicSlug } from '@vox/core';
+import { clip, isTopicSlug, TOPICS, type TopicSlug } from '@poddn/core';
 import { errorMessage, type Logger, silentLogger } from '../log';
 import { heuristicTitle, heuristicTopic } from './heuristics';
 
@@ -26,7 +26,7 @@ export interface Enricher {
 
 export const TITLE_MAX = 90;
 
-const SYSTEM = `You write headlines for Vox, an app where people post short spoken thoughts ("blurbs").
+const SYSTEM = `You write headlines for Poddn, an app where people post short spoken thoughts ("blurbs").
 Given the transcript of one blurb, return:
 - title: one line in the speaker's own voice that captures their main point, like a pull quote. Plain text, no quotation marks, no hashtags, no emoji, at most ${TITLE_MAX} characters. Keep their meaning; don't exaggerate or add claims they didn't make.
 - topic: the single best-fitting topic slug from the allowed list.

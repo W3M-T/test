@@ -3,7 +3,7 @@
  * the speaker's voice orb in the middle, and a frosted glass card with who's talking,
  * the quote, live captions and a scrubbable waveform. Swipe for the next voice.
  */
-import { formatDuration, getTopic, KINDS, timeAgo, type BlurbCard } from '@vox/core';
+import { formatDuration, getTopic, KINDS, timeAgo, type BlurbCard } from '@poddn/core';
 import { memo, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn, ZoomOut } from 'react-native-reanimated';

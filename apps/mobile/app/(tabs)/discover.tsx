@@ -1,4 +1,4 @@
-import { TOPICS, formatCount, type BlurbCard } from '@vox/core';
+import { TOPICS, formatCount, type BlurbCard } from '@poddn/core';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useDeferredValue, useState } from 'react';

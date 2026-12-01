@@ -1,4 +1,4 @@
-import { timeAgo } from '@vox/core';
+import { timeAgo } from '@poddn/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';

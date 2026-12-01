@@ -1,12 +1,12 @@
 /**
- * The Vox audio pipeline. Every upload comes out the same way:
+ * The Poddn audio pipeline. Every upload comes out the same way:
  *   trimmed leading/trailing silence → −16 LUFS (true peak −1.5 dB) → mono 44.1 kHz AAC
  *   in an .m4a with the moov atom up front (instant streaming), plus 64 waveform bars.
  *
  * Consistent loudness matters more than usual here: open-ear glasses speakers make
  * volume jumps between speakers really unpleasant.
  */
-import { WAVEFORM_BARS } from '@vox/core';
+import { WAVEFORM_BARS } from '@poddn/core';
 import { probe, run } from './ffmpeg';
 import { computePeaks, f32leToSamples } from './peaks';
 

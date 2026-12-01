@@ -145,12 +145,12 @@ export function Logo({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
       <defs>
-        <linearGradient id="vox-logo-g" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id="poddn-logo-g" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#FF7A8F" />
           <stop offset="1" stopColor="#FF2D6F" />
         </linearGradient>
       </defs>
-      <circle cx="32" cy="32" r="30" fill="url(#vox-logo-g)" />
+      <circle cx="32" cy="32" r="30" fill="url(#poddn-logo-g)" />
       <g stroke="#fff" strokeWidth="4.6" strokeLinecap="round">
         <path d="M18 27v10M25 21v22M32 16v32M39 22v20M46 28v8" />
       </g>

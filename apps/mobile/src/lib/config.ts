@@ -1,4 +1,4 @@
-import { BRAND } from '@vox/core';
+import { BRAND } from '@poddn/core';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';

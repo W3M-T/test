@@ -1,13 +1,13 @@
 /**
  * Brand + design tokens shared by every surface (mobile, web, VR, Alexa cards).
- * "Vox" is a working codename — rename here and everything follows.
+ * The product name lives here; every surface reads it from BRAND.
  */
 export const BRAND = {
-  name: 'Vox',
+  name: 'Poddn',
   tagline: 'Everybody has a mic. Everybody has an audience.',
   shortPitch: 'A feed of people talking. Press record and say what you think.',
-  scheme: 'vox',
-  webHost: 'vox.app',
+  scheme: 'poddn',
+  webHost: 'poddn.app',
 } as const;
 
 export const colors = {

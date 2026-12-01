@@ -1,4 +1,4 @@
-import { BRAND, formatCount, formatDuration, getTopic, timeAgo } from '@vox/core';
+import { BRAND, formatCount, formatDuration, getTopic, timeAgo } from '@poddn/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       audio: audio ? [{ url: audio, type: 'audio/mp4' }] : undefined,
     },
     twitter: { card: 'summary_large_image', title, description },
-    other: { 'al:ios:url': `vox://blurb/${b.id}`, 'al:android:url': `vox://blurb/${b.id}` },
+    other: { 'al:ios:url': `poddn://blurb/${b.id}`, 'al:android:url': `poddn://blurb/${b.id}` },
   };
 }
 
@@ -78,7 +78,7 @@ export default async function BlurbPage({ params }: { params: Params }) {
               <h2>Join the conversation</h2>
               <p className="muted" style={{ marginTop: 0 }}>Reply with your own voice — on your phone, or just say “reply” on your glasses.</p>
               <div className="open-app">
-                <a className="btn btn-primary" href={`vox://blurb/${b.id}`}>Open in the app</a>
+                <a className="btn btn-primary" href={`poddn://blurb/${b.id}`}>Open in the app</a>
                 <Link className="btn btn-glass" href={`/listen?b=${b.id}`}>Keep listening</Link>
               </div>
             </div>

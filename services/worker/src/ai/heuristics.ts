@@ -1,4 +1,4 @@
-import { clip, firstSentence, TOPICS, type TopicSlug } from '@vox/core';
+import { clip, firstSentence, TOPICS, type TopicSlug } from '@poddn/core';
 
 /** Title fallback: the first sentence, clipped to a headline length. */
 export function heuristicTitle(transcript: string | null | undefined): string | null {

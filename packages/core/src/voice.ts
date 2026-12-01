@@ -40,7 +40,8 @@ export interface VoiceContext {
   reviewing?: boolean;
 }
 
-const WAKE = /^(?:hey |ok(?:ay)? |hi )?(?:vox|box|fox|vax)\b[,\s]*/;
+// Speech recognizers hear "Poddn" many ways: podden, pod in, pod and, pot in, padden…
+const WAKE = /^(?:hey |ok(?:ay)? |hi )?(?:poddn|podden|poden|podin|pod (?:in|and|den|n)|pot(?:ten| in)|padd?en)\b[,\s]*/;
 const FILLER = /\b(?:uh+|um+|er+|like,|please|can you|could you|would you|just|now|ok(?:ay)?|hey|go ahead and|i want to|i wanna|let'?s)\b/g;
 
 export function normalizeUtterance(text: string): string {

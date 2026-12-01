@@ -7,7 +7,7 @@
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import OpenAI, { toFile } from 'openai';
-import type { TranscriptSegment } from '@vox/core';
+import type { TranscriptSegment } from '@poddn/core';
 import { buildSegments, toLanguageCode, type TimedWord } from './segments';
 
 export interface Transcription {

@@ -1,4 +1,4 @@
-import type { FeedMode } from '@vox/core';
+import type { FeedMode } from '@poddn/core';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';

@@ -1,4 +1,4 @@
-import { BRAND } from '@vox/core';
+import { BRAND } from '@poddn/core';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -56,7 +56,7 @@ export default function Settings() {
         <Section title="Account">
           {profile ? (
             <>
-              <Link icon="user" title={`@${profile.handle}`} sub="Edit name, handle and interests" onPress={() => router.push('/onboarding')} />
+              <Link icon="user" title={`@${profile.handle}`} sub="Photo, name, username, bio and interests" onPress={() => router.push('/settings/profile')} />
               <Link icon="logout" title="Sign out" danger onPress={() => getApi().signOut().then(() => router.replace('/'))} />
             </>
           ) : (

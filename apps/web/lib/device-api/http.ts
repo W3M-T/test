@@ -1,4 +1,4 @@
-import type { ApiError } from '@vox/core';
+import type { ApiError } from '@poddn/core';
 import { StoreUnavailableError } from '../store';
 
 export const CORS_HEADERS: Record<string, string> = {

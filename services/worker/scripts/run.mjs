@@ -1,5 +1,5 @@
 // Runs a TypeScript script from this package by bundling it first with tsup.
-// (@vox/core ships TS source without "type": "module", so plain tsx can't import its
+// (@poddn/core ships TS source without "type": "module", so plain tsx can't import its
 // named ESM exports; bundling sidesteps that and matches how the worker itself ships.)
 import { mkdirSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
@@ -20,7 +20,7 @@ await build({
   target: 'node22',
   outDir,
   outExtension: () => ({ js: '.mjs' }),
-  noExternal: ['@vox/core'],
+  noExternal: ['@poddn/core'],
   external: ['@supabase/supabase-js', 'openai', '@anthropic-ai/sdk'],
   silent: true,
   config: false,

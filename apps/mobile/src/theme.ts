@@ -1,4 +1,4 @@
-import { accentGradient, colors, fontFamily, radii, spacing } from '@vox/core';
+import { accentGradient, colors, fontFamily, radii, spacing } from '@poddn/core';
 import { Platform, type TextStyle } from 'react-native';
 
 export { accentGradient, colors, radii, spacing };

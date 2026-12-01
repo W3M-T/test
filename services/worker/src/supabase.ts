@@ -5,7 +5,7 @@ export type Db = SupabaseClient;
 export function createServiceClient(url: string, serviceRoleKey: string): Db {
   return createClient(url, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: { headers: { 'x-client-info': 'vox-worker' } },
+    global: { headers: { 'x-client-info': 'poddn-worker' } },
   });
 }
 

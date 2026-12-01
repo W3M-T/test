@@ -19,7 +19,7 @@ describe('Device API (demo mode)', () => {
     expect(body.mode).toBe('for_you');
     expect(body.items).toHaveLength(5);
     const b = body.items[0];
-    expect(b.audio_url).toMatch(/^https:\/\/vox\.test\/demo\//);
+    expect(b.audio_url).toMatch(/^https:\/\/poddn\.test\/demo\//);
     expect(b.glance.line1.length).toBeLessThanOrEqual(32);
     expect(b.narrator_intro).toMatch(/seconds?\.$/);
     expect(b.share_url).toBe(`${SITE}/b/${b.id}`);

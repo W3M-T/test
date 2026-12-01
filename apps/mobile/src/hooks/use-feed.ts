@@ -1,4 +1,4 @@
-import type { BlurbCard, FeedMode } from '@vox/core';
+import type { BlurbCard, FeedMode } from '@poddn/core';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { getApi } from '@/lib/api';

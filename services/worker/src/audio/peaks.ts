@@ -1,4 +1,4 @@
-import { normalizePeaks, WAVEFORM_BARS } from '@vox/core';
+import { normalizePeaks, WAVEFORM_BARS } from '@poddn/core';
 
 /**
  * RMS per bucket over mono float PCM, normalized so the loudest bar is 1, rounded to

@@ -1,30 +1,30 @@
 import type { ExpoConfig } from 'expo/config';
 
 const projectId = process.env.EAS_PROJECT_ID;
-const webHost = process.env.EXPO_PUBLIC_WEB_HOST ?? 'vox.app';
+const webHost = process.env.EXPO_PUBLIC_WEB_HOST ?? 'poddn.app';
 
 const config: ExpoConfig = {
-  name: 'Vox',
-  slug: 'vox',
-  scheme: 'vox',
+  name: 'Poddn',
+  slug: 'poddn',
+  scheme: 'poddn',
   version: '0.1.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   userInterfaceStyle: 'dark',
   backgroundColor: '#0D0623',
   ios: {
-    bundleIdentifier: process.env.IOS_BUNDLE_ID ?? 'app.vox.mobile',
+    bundleIdentifier: process.env.IOS_BUNDLE_ID ?? 'app.poddn.mobile',
     supportsTablet: true,
     associatedDomains: [`applinks:${webHost}`],
     infoPlist: {
-      NSMicrophoneUsageDescription: 'Vox uses your microphone (or your glasses’ mic) to record blurbs and voice replies.',
-      NSSpeechRecognitionUsageDescription: 'Vox listens for hands-free commands like “next”, “like that” and “reply”.',
+      NSMicrophoneUsageDescription: 'Poddn uses your microphone (or your glasses’ mic) to record blurbs and voice replies.',
+      NSSpeechRecognitionUsageDescription: 'Poddn listens for hands-free commands like “next”, “like that” and “reply”.',
       UIBackgroundModes: ['audio'],
       ITSAppUsesNonExemptEncryption: false,
     },
   },
   android: {
-    package: process.env.ANDROID_PACKAGE ?? 'app.vox.mobile',
+    package: process.env.ANDROID_PACKAGE ?? 'app.poddn.mobile',
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon.png',
       backgroundColor: '#0D0623',
@@ -49,15 +49,15 @@ const config: ExpoConfig = {
     [
       'expo-audio',
       {
-        microphonePermission: 'Vox uses your microphone (or your glasses’ mic) to record blurbs and voice replies.',
+        microphonePermission: 'Poddn uses your microphone (or your glasses’ mic) to record blurbs and voice replies.',
         enableBackgroundPlayback: true,
       },
     ],
     [
       'expo-speech-recognition',
       {
-        microphonePermission: 'Vox uses your microphone (or your glasses’ mic) to record blurbs and voice replies.',
-        speechRecognitionPermission: 'Vox listens for hands-free commands like “next”, “like that” and “reply”.',
+        microphonePermission: 'Poddn uses your microphone (or your glasses’ mic) to record blurbs and voice replies.',
+        speechRecognitionPermission: 'Poddn listens for hands-free commands like “next”, “like that” and “reply”.',
       },
     ],
     [
@@ -72,6 +72,14 @@ const config: ExpoConfig = {
       'expo-notifications',
       {
         color: '#FF2D6F',
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Poddn uses your photo library so you can choose a profile picture.',
+        cameraPermission: false,
+        microphonePermission: false,
       },
     ],
     'expo-secure-store',

@@ -1,4 +1,4 @@
-import { formatCount } from '@vox/core';
+import { formatCount } from '@poddn/core';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';

@@ -4,7 +4,7 @@
  *   v1|<mode>|<topic or ->|<current id>|<recent ids, oldest first, comma separated>
  * Alexa caps tokens at 1024 characters; we drop the oldest history to fit.
  */
-import type { FeedMode } from '@vox/core';
+import type { FeedMode } from '@poddn/core';
 
 export interface QueueState {
   mode: FeedMode;

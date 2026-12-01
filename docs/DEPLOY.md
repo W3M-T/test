@@ -15,8 +15,8 @@ outputs of the previous ones.
 3. **Auth → Providers → Email**: enabled, “Confirm email” off is fine (the code *is* the confirmation).
    **Auth → Email templates → Magic Link**: include `{{ .Token }}` so users get a 6-digit code
    (the app signs in with `verifyOtp`, no links needed).
-4. **Auth → URL configuration**: site URL = your Vercel domain; add `vox://**`.
-5. Optional demo content: `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… npm run seed:demo -w @vox/worker`.
+4. **Auth → URL configuration**: site URL = your Vercel domain; add `poddn://**`.
+5. Optional demo content: `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… npm run seed:demo -w @poddn/worker`.
 
 ## 2. Railway (worker)
 
@@ -58,7 +58,7 @@ npx eas build --profile production --platform all
 npx eas submit --platform all
 ```
 
-Set `IOS_BUNDLE_ID` / `ANDROID_PACKAGE` (defaults `app.vox.mobile`) before the first build and
+Set `IOS_BUNDLE_ID` / `ANDROID_PACKAGE` (defaults `app.poddn.mobile`) before the first build and
 use the same values on Vercel. OTA updates: `npx eas update --channel production`.
 
 ## Security checklist before launch
@@ -68,4 +68,4 @@ use the same values on Vercel. OTA updates: `npx eas update --channel production
 - [ ] Vercel Firewall rate limits on `/api/v1/devices/pair/*`, `/api/v1/command` and `/api/alexa`.
 - [ ] Supabase Auth rate limits reviewed (email OTP sends).
 - [ ] Someone owns the `reports` queue (moderation review tooling is v2).
-- [ ] Final product name chosen and trademark-checked (`BRAND` in `packages/core/src/brand.ts`).
+- [ ] Trademark check for “Poddn”; register the domain and store names (`BRAND.webHost` is `poddn.app` as a placeholder).

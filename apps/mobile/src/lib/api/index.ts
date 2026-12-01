@@ -1,13 +1,13 @@
 import { getSupabase } from '../supabase';
 import { createDemoApi } from './demo-api';
 import { createSupabaseApi } from './supabase-api';
-import type { VoxApi } from './types';
+import type { PoddnApi } from './types';
 
 export * from './types';
 
-let instance: VoxApi | null = null;
+let instance: PoddnApi | null = null;
 
-export function getApi(): VoxApi {
+export function getApi(): PoddnApi {
   if (!instance) {
     const sb = getSupabase();
     instance = sb ? createSupabaseApi(sb) : createDemoApi();

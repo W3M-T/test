@@ -1,4 +1,4 @@
-import { narratorIntro, toGlanceCard, type BlurbCard, type DeviceBlurb } from '@vox/core';
+import { narratorIntro, toGlanceCard, type BlurbCard, type DeviceBlurb } from '@poddn/core';
 import { resolveAudioUrl } from '../audio';
 
 /** BlurbCard → DeviceBlurb: absolute audio URL + HUD glance card + narrator line + share URL. */

@@ -1,5 +1,5 @@
 /**
- * Generates skill-package/interactionModels/custom/en-US.json from @vox/core so the
+ * Generates skill-package/interactionModels/custom/en-US.json from @poddn/core so the
  * Alexa topic list and voice phrasing never drift from the app's voice grammar.
  * Run: npx tsx integrations/alexa/scripts/build-model.ts
  */
@@ -14,7 +14,7 @@ const out = path.join(here, '../skill-package/interactionModels/custom/en-US.jso
 const model = {
   interactionModel: {
     languageModel: {
-      invocationName: 'vox voices',
+      invocationName: 'podden',
       intents: [
         { name: 'AMAZON.CancelIntent', samples: [] },
         { name: 'AMAZON.HelpIntent', samples: ['what can I say', 'how does this work'] },

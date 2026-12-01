@@ -1,4 +1,4 @@
-import { isTopicSlug, type BlurbCard, type FeedMode } from '@vox/core';
+import { isTopicSlug, type BlurbCard, type FeedMode } from '@poddn/core';
 import type { Metadata } from 'next';
 import Listener from '@/components/Listener';
 import { getReadStore } from '@/lib/store';

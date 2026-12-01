@@ -1,4 +1,4 @@
-import { BRAND, KINDS, TIERS, formatDuration, type BlurbCard } from '@vox/core';
+import { BRAND, KINDS, TIERS, formatDuration, type BlurbCard } from '@poddn/core';
 import Link from 'next/link';
 import { BlurbStage } from '@/components/BlurbStage';
 import {
@@ -26,16 +26,16 @@ async function heroBlurb(): Promise<BlurbCard | null> {
 const DEVICES = [
   { icon: GlassesIcon, title: 'Smart glasses', body: 'Phone stays in your pocket. Temple tap to pause, swipe for the next voice, say “like that” or “reply”.' },
   { icon: EarbudsIcon, title: 'Earbuds', body: 'The feed is your system playlist, so next/previous on any Bluetooth device moves through voices.' },
-  { icon: SpeakerIcon, title: 'Alexa', body: '“Alexa, open Vox Voices.” Lean back, skip, like, follow and ask “who is this?” — all by voice.' },
-  { icon: HeadsetIcon, title: 'VR headsets', body: 'Open Vox in the Quest browser. Thumbstick to browse, trigger to like, A to pause.' },
+  { icon: SpeakerIcon, title: 'Alexa', body: '“Alexa, open Poddn.” Lean back, skip, like, follow and ask “who is this?” — all by voice.' },
+  { icon: HeadsetIcon, title: 'VR headsets', body: 'Open Poddn in the Quest browser. Thumbstick to browse, trigger to like, A to pause.' },
 ];
 
 const CONTROLS = [
   ['Next blurb', 'Swipe up', 'Next-track gesture', '“Alexa, next”', 'Thumbstick down / ↓'],
   ['Previous', 'Swipe down', 'Previous-track gesture', '“Alexa, previous”', 'Thumbstick up / ↑'],
   ['Play / pause', 'Tap', 'Tap', '“Alexa, pause / resume”', 'A button / Space'],
-  ['Like', 'Double-tap / ♥', '“like that”', '“…tell Vox Voices I like this”', 'Trigger / L'],
-  ['Who’s talking', 'On screen', '“who is this”', '“…ask Vox Voices who this is”', 'On screen'],
+  ['Like', 'Double-tap / ♥', '“like that”', '“…tell Poddn I like this”', 'Trigger / L'],
+  ['Who’s talking', 'On screen', '“who is this”', '“…ask Poddn who this is”', 'On screen'],
   ['Reply', 'Hold the mic', '“reply”', '“…leave a comment”', '—'],
 ];
 

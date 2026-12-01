@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
-# Vox worker image. Build context is the REPO ROOT (the worker bundles packages/core):
-#   docker build -f services/worker/Dockerfile -t vox-worker .
+# Poddn worker image. Build context is the REPO ROOT (the worker bundles packages/core):
+#   docker build -f services/worker/Dockerfile -t poddn-worker .
 FROM node:22-slim AS base
 WORKDIR /app
 ENV npm_config_update_notifier=false npm_config_fund=false npm_config_audit=false
@@ -15,15 +15,15 @@ COPY apps/web/package.json apps/web/
 COPY apps/mobile/package.json apps/mobile/
 
 FROM manifests AS build
-RUN npm ci --workspace @vox/worker --include-workspace-root=false
+RUN npm ci --workspace @poddn/worker --include-workspace-root=false
 COPY tsconfig.base.json ./
 COPY packages/core packages/core
 COPY services/worker services/worker
-RUN npm run build --workspace @vox/worker
+RUN npm run build --workspace @poddn/worker
 
 FROM manifests AS prod-deps
-RUN npm ci --workspace @vox/worker --include-workspace-root=false --omit=dev \
-  && rm -rf node_modules/@vox   # workspace symlinks; @vox/core is bundled into dist
+RUN npm ci --workspace @poddn/worker --include-workspace-root=false --omit=dev \
+  && rm -rf node_modules/@poddn   # workspace symlinks; @poddn/core is bundled into dist
 
 FROM node:22-slim AS runtime
 RUN apt-get update \

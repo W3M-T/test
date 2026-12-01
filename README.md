@@ -1,10 +1,9 @@
-# Vox
+# Poddn
 
 **A social network for the spoken word.** A feed of people talking — short spoken thoughts
 you swipe through. No camera, no script, no editing. Built for your ears first: smart
 glasses, earbuds, Alexa and VR headsets, with the phone app as home base.
 
-> Vox is a working codename. Rename it in `packages/core/src/brand.ts`.
 
 | | |
 | --- | --- |
@@ -22,7 +21,7 @@ glasses, earbuds, Alexa and VR headsets, with the phone app as home base.
 | [`services/worker`](services/worker) | Audio pipeline (−16 LUFS, captions, titles, moderation) + ranking cron | Railway |
 | [`supabase`](supabase) | Postgres schema, RLS, feed/ranking RPCs, job queue, storage | Supabase |
 | [`packages/core`](packages/core) | Shared types, ranking model, voice grammar, glance cards, demo data | everywhere |
-| [`integrations/alexa`](integrations/alexa) | Alexa skill manifest + interaction model (“Alexa, open Vox Voices”) | Alexa console |
+| [`integrations/alexa`](integrations/alexa) | Alexa skill manifest + interaction model (“Alexa, open Poddn”) | Alexa console |
 
 ## Run it in 2 minutes (demo mode)
 

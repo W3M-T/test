@@ -1,7 +1,7 @@
-import { BRAND, formatCount, formatDuration, getTopic } from '@vox/core';
+import { BRAND, formatCount, formatDuration, getTopic } from '@poddn/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { FollowButton } from '@/components/FollowButton';
 import { VerifiedIcon } from '@/components/Icons';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
@@ -33,8 +33,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function ProfilePage({ params, searchParams }: { params: Params; searchParams: Search }) {
-  const p = await loadProfile((await params).handle);
+  const requested = decodeURIComponent((await params).handle).replace(/^@/, '');
+  const p = await loadProfile(requested);
   if (!p) notFound();
+  // Old usernames keep working: send them to the current one.
+  if (p.handle.toLowerCase() !== requested.toLowerCase()) permanentRedirect(`/@${p.handle}`);
   const tab = (await searchParams).tab === 'replies' ? 'replies' : 'blurbs';
   const blurbs = await getReadStore().profileBlurbs(p.id, tab).catch(() => []);
   const hue = getTopic(p.topics[0])?.hue ?? 300;

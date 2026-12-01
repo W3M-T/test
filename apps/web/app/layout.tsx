@@ -1,4 +1,4 @@
-import { accentGradient, BRAND, colors } from '@vox/core';
+import { accentGradient, BRAND, colors } from '@poddn/core';
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import type { CSSProperties, ReactNode } from 'react';
@@ -25,7 +25,7 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-// Design tokens from @vox/core → CSS variables, so web and mobile share one palette.
+// Design tokens from @poddn/core → CSS variables, so web and mobile share one palette.
 const tokens = {
   '--bg': colors.bg,
   '--bg-raised': colors.bgRaised,

@@ -1,4 +1,4 @@
-import { synthesizeSegments, type TranscriptSegment } from '@vox/core';
+import { synthesizeSegments, type TranscriptSegment } from '@poddn/core';
 
 export interface TimedWord {
   word: string;

@@ -4,7 +4,7 @@
  * commands drive everything. If they do glance down, it's huge targets and a HUD-style
  * glance card (exactly what a heads-up display on glasses would show).
  */
-import { VOICE_HELP, getTopic, toGlanceCard } from '@vox/core';
+import { VOICE_HELP, getTopic, toGlanceCard } from '@poddn/core';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';

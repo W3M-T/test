@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
-import { MIN_BLURB_MS, MAX_BLURB_MS } from '@vox/core';
+import { MIN_BLURB_MS, MAX_BLURB_MS } from '@poddn/core';
 import type { Enricher } from '../ai/enrich';
 import type { Moderator, ModerationResult } from '../ai/moderate';
 import type { Transcriber, Transcription } from '../ai/transcribe';
@@ -36,7 +36,7 @@ export async function processAudioJob(job: JobRow, deps: ProcessAudioDeps): Prom
     return 'skipped';
   }
 
-  const dir = await mkdtemp(join(tmpdir(), 'vox-'));
+  const dir = await mkdtemp(join(tmpdir(), 'poddn-'));
   try {
     if (!blurb.raw_path) throw new PermanentError('Upload is missing');
     const raw = await deps.store.download(RAW_BUCKET, blurb.raw_path);

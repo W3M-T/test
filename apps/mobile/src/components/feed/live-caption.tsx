@@ -1,4 +1,4 @@
-import { activeSegmentIndex, type TranscriptSegment } from '@vox/core';
+import { activeSegmentIndex, type TranscriptSegment } from '@poddn/core';
 import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/ui/icon';

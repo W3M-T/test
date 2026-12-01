@@ -2,7 +2,7 @@
  * Every social action in one place, used by touch UI, voice commands and the hands-free
  * screen alike. Optimistic, with earcon + haptic confirmation and rollback on failure.
  */
-import { type BlurbCard, BRAND, toGlanceCard } from '@vox/core';
+import { type BlurbCard, BRAND, toGlanceCard } from '@poddn/core';
 import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { Share } from 'react-native';

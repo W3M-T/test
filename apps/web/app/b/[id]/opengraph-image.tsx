@@ -1,4 +1,4 @@
-import { BRAND, formatDuration, getTopic } from '@vox/core';
+import { BRAND, formatDuration, getTopic } from '@poddn/core';
 import { ImageResponse } from 'next/og';
 import { getReadStore } from '@/lib/store';
 
