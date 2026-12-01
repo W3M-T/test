@@ -1,0 +1,28 @@
+{
+  "name": "vox",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Vox — a social network for the spoken word. Voice-first, glasses-first.",
+  "workspaces": [
+    "apps/*",
+    "services/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:db": "bash supabase/tests/run.sh",
+    "build:web": "npm run build -w @vox/web",
+    "build:worker": "npm run build -w @vox/worker",
+    "dev:web": "npm run dev -w @vox/web",
+    "dev:worker": "npm run dev -w @vox/worker",
+    "dev:mobile": "npm run start -w @vox/mobile"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
+}

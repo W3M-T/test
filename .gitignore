@@ -1,0 +1,32 @@
+node_modules/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+coverage/
+dist/
+.turbo/
+# Next.js
+apps/web/.next/
+apps/web/out/
+apps/web/next-env.d.ts
+.vercel
+# Expo
+apps/mobile/.expo/
+apps/mobile/dist/
+apps/mobile/web-build/
+apps/mobile/ios/
+apps/mobile/android/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+# Supabase
+supabase/.branches
+supabase/.temp
+supabase/tests/.pgdata/
+# Worker scratch
+services/worker/tmp/
+*.tsbuildinfo

@@ -1,0 +1,70 @@
+export const BLURB_KINDS = ['thought', 'blurb', 'extended', 'deep_dive'] as const;
+export type BlurbKind = (typeof BLURB_KINDS)[number];
+
+export interface KindInfo {
+  kind: BlurbKind;
+  label: string;
+  /** Inclusive upper bound in ms for automatic classification. */
+  maxMs: number;
+  /** Recorder cap when the user explicitly picks this format. */
+  recordCapMs: number;
+  /** Ranking freshness half-life. */
+  halfLifeHours: number;
+}
+
+export const KINDS: Record<BlurbKind, KindInfo> = {
+  thought: { kind: 'thought', label: 'Quick thought', maxMs: 30_000, recordCapMs: 30_000, halfLifeHours: 18 },
+  blurb: { kind: 'blurb', label: 'Blurb', maxMs: 90_000, recordCapMs: 90_000, halfLifeHours: 18 },
+  extended: { kind: 'extended', label: 'Extended thought', maxMs: 300_000, recordCapMs: 300_000, halfLifeHours: 48 },
+  deep_dive: { kind: 'deep_dive', label: 'Deep dive', maxMs: 900_000, recordCapMs: 900_000, halfLifeHours: 96 },
+};
+
+/** Minimum length for a post — anything shorter is almost always an accidental tap. */
+export const MIN_BLURB_MS = 3_000;
+export const MAX_BLURB_MS = KINDS.deep_dive.maxMs;
+/** Long-form "hook" window: past this point a listen counts as qualified. */
+export const HOOK_MS = 90_000;
+/** Default recorder mode. */
+export const DEFAULT_RECORD_KIND: BlurbKind = 'blurb';
+
+export function kindForDuration(ms: number): BlurbKind {
+  if (ms <= KINDS.thought.maxMs) return 'thought';
+  if (ms <= KINDS.blurb.maxMs) return 'blurb';
+  if (ms <= KINDS.extended.maxMs) return 'extended';
+  return 'deep_dive';
+}
+
+/** 48_200 → "0:48", 754_000 → "12:34", 3_725_000 → "1:02:05" */
+export function formatDuration(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const ss = String(s).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
+/** Recorder clock with centiseconds, like the reference design: "00:16,23" */
+export function formatRecordClock(ms: number): string {
+  const clamped = Math.max(0, ms);
+  const m = Math.floor(clamped / 60_000);
+  const s = Math.floor((clamped % 60_000) / 1000);
+  const cs = Math.floor((clamped % 1000) / 10);
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(cs).padStart(2, '0')}`;
+}
+
+/** Spoken duration for narrators/Alexa: "48 seconds", "2 minutes", "12 minutes". */
+export function spokenDuration(ms: number): string {
+  const s = Math.round(ms / 1000);
+  if (s < 60) return `${s} second${s === 1 ? '' : 's'}`;
+  const m = Math.round(s / 60);
+  return `${m} minute${m === 1 ? '' : 's'}`;
+}
+
+/** Compact counts: 2400 → "2.4K", 1_250_000 → "1.3M" */
+export function formatCount(n: number): string {
+  if (n < 1000) return String(n);
+  if (n < 10_000) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+  if (n < 1_000_000) return `${Math.round(n / 1000)}K`;
+  return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+}
