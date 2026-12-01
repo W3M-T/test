@@ -11,3 +11,4 @@ export * from './waveform';
 export * from './pairing';
 export * from './api';
 export * from './handles';
+export * from './safety';

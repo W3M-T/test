@@ -8,12 +8,13 @@ import type { BlurbKind } from './formats';
 export type UUID = string;
 export type ISODate = string;
 
-export type BlurbStatus = 'processing' | 'ready' | 'failed' | 'removed';
+/** 'held' = awaiting human review (moderation unsure or unavailable); never shown publicly. */
+export type BlurbStatus = 'processing' | 'held' | 'ready' | 'failed' | 'removed';
 export type Visibility = 'public' | 'followers';
 export type FeedMode = 'for_you' | 'following' | 'trending' | 'topic';
 export type ListenSource = 'feed' | 'profile' | 'thread' | 'search' | 'share' | 'alexa' | 'glasses' | 'web' | 'vr';
 export type DeviceKind = 'alexa' | 'glasses' | 'vr' | 'web' | 'other';
-export type NotificationType = 'follow' | 'like' | 'reply' | 'duet' | 'comment' | 'mention';
+export type NotificationType = 'follow' | 'like' | 'reply' | 'duet' | 'comment' | 'mention' | 'moderation';
 
 export interface TranscriptSegment {
   /** ms from start of the processed audio */
@@ -39,8 +40,10 @@ export interface ViewerState {
 
 export interface ParentSummary {
   id: UUID;
+  /** null (with unavailable: true) when the parent was removed or isn't visible to the viewer */
   title: string | null;
-  author_handle: string;
+  author_handle: string | null;
+  unavailable?: boolean;
 }
 
 /** A blurb as rendered in any feed / list. Returned by get_feed, get_blurb, etc. */
@@ -111,6 +114,8 @@ export interface Comment {
   id: UUID;
   blurb_id: UUID;
   body: string;
+  /** Only ever true for your own comments (others' hidden comments aren't returned). */
+  hidden?: boolean;
   source: 'app' | 'alexa' | 'web';
   created_at: ISODate;
   author: AuthorSummary;
@@ -119,6 +124,8 @@ export interface Comment {
 export interface AppNotification {
   id: UUID;
   type: NotificationType;
+  /** For 'moderation': what happened, e.g. "Your blurb was removed for harassment." */
+  message?: string | null;
   created_at: ISODate;
   read_at: ISODate | null;
   actor: AuthorSummary | null;
