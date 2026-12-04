@@ -105,6 +105,29 @@ describe('GET /auth/callback', () => {
     expect(location(res).searchParams.get('done')).toBe('1');
   });
 
+  it('confirms a sign-up link, then finishes profile setup on /login', async () => {
+    const { auth, factory } = fake();
+    const res = await handleAuthCallback(req('token_hash=th&type=signup&next=%2Fb%2F1'), factory);
+    expect(auth.verifyOtp).toHaveBeenCalledWith({ token_hash: 'th', type: 'signup' });
+    expect(location(res).pathname).toBe('/login');
+    expect(location(res).searchParams.get('next')).toBe('/b/1');
+    expect(res.headers.get('set-cookie')).toContain('sb-test-auth-token=session');
+  });
+
+  it('sends a password-reset link to /reset-password, and a dead one back to /forgot-password', async () => {
+    const ok = fake();
+    const res = await handleAuthCallback(req('token_hash=th&type=recovery&next=%2Flisten'), ok.factory);
+    expect(ok.auth.verifyOtp).toHaveBeenCalledWith({ token_hash: 'th', type: 'recovery' });
+    expect(location(res).pathname).toBe('/reset-password');
+    expect(location(res).searchParams.get('next')).toBe('/listen');
+    expect(res.headers.get('set-cookie')).toContain('sb-test-auth-token=session');
+
+    const dead = fake({ message: 'Email link is invalid or has expired' });
+    const bad = await handleAuthCallback(req('token_hash=th&type=recovery'), dead.factory);
+    expect(location(bad).pathname).toBe('/forgot-password');
+    expect(location(bad).searchParams.get('error')).toMatch(/expired/);
+  });
+
   it('refuses to redirect off-site', async () => {
     const { factory } = fake();
     const res = await handleAuthCallback(req('code=abc&next=https%3A%2F%2Fevil.com'), factory);

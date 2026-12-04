@@ -21,21 +21,40 @@ export function safeNext(raw: string | null | undefined, fallback: string = DEFA
   if (/[\u0000-\u001f\u007f]/.test(v)) return fallback;
   if (!v.startsWith('/') || v.startsWith('//') || v.startsWith('/\\')) return fallback;
   // Never loop back into the auth flow itself.
-  if (v === '/login' || v.startsWith('/login?') || v.startsWith('/auth/')) return fallback;
+  const path = v.split(/[?#]/)[0] ?? v;
+  if (AUTH_PAGES.includes(path) || v.startsWith('/auth/')) return fallback;
   return v;
 }
 
-export function loginHref(next?: string | null): string {
+/** Pages that are part of signing in; never a destination after it. */
+export const AUTH_PAGES = ['/login', '/signup', '/forgot-password', '/reset-password'];
+
+function withNext(page: string, next?: string | null): string {
   const n = safeNext(next ?? null, '');
-  return n ? `/login?next=${encodeURIComponent(n)}` : '/login';
+  return n ? `${page}?next=${encodeURIComponent(n)}` : page;
 }
 
-/** Magic-link fallback: Supabase's default email template sends a link, not a code. */
+export const loginHref = (next?: string | null) => withNext('/login', next);
+export const signupHref = (next?: string | null) => withNext('/signup', next);
+export const forgotHref = (next?: string | null) => withNext('/forgot-password', next);
+
+/** Where an emailed link lands: /auth/callback verifies it, then continues to `next`. */
 export function callbackUrl(origin: string, next: string): string {
   return `${origin.replace(/\/+$/, '')}/auth/callback?next=${encodeURIComponent(safeNext(next))}`;
 }
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export const PASSWORD_MIN = 8;
+/** bcrypt (Supabase Auth) only reads the first 72 bytes. */
+export const PASSWORD_MAX_BYTES = 72;
+
+export function passwordProblem(password: string): string | null {
+  if (password.length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters.`;
+  if (new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES) return 'That password is too long (72 bytes max).';
+  if (!/\S/.test(password)) return 'A password can’t be only spaces.';
+  return null;
+}
 
 /** Whole years between a YYYY-MM-DD birthdate and today, or null if it isn't a real past date. */
 export function ageFrom(birthdate: string, today: Date = new Date()): number | null {
@@ -66,6 +85,10 @@ export function birthdateProblem(birthdate: string, today: Date = new Date()): s
 export function friendlyAuthError(message: string | null | undefined): string {
   const m = (message ?? '').toLowerCase();
   if (!m) return 'Something went wrong. Try again.';
+  if (m.includes('invalid login credentials')) return 'Wrong email, username or password.';
+  if (m.includes('email not confirmed')) return 'Confirm your email first. Sign up again with the same email to get a new code.';
+  if (m.includes('should be different from the old password')) return 'Choose a password you haven’t used here before.';
+  if (m.includes('password should be') || m.includes('weak password')) return 'Choose a stronger password: at least 8 characters, mixing letters and numbers.';
   if (m.includes('expired') || m.includes('invalid') && m.includes('token')) return 'That code is wrong or has expired. Request a new one.';
   if (m.includes('only request this after') || m.includes('rate limit') || m.includes('too many')) {
     return 'Too many attempts. Wait a minute, then request a new code.';

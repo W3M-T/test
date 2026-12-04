@@ -1,9 +1,9 @@
 /**
- * GET /auth/callback — finishes a sign-in started from an email *link* (Supabase's default
- * email templates send a link; /login also accepts the 6-digit code). Handles both shapes:
- *   ?code=…                      PKCE (the browser client stored the verifier in a cookie)
- *   ?token_hash=…&type=magiclink  templates that link straight here with {{ .TokenHash }}
- * The session cookies are written onto the redirect, then /login finishes profile setup.
+ * GET /auth/callback — the one-tap link in our emails (the pages also take the 6-digit code):
+ *   ?token_hash=…&type=signup     confirm a new account → /login finishes profile setup
+ *   ?token_hash=…&type=recovery   password reset        → /reset-password picks a new one
+ *   ?code=…                       PKCE (OAuth-style flows), kept for completeness
+ * The session cookies are written onto the redirect.
  */
 import { createServerClient } from '@supabase/ssr';
 import type { EmailOtpType } from '@supabase/supabase-js';
@@ -36,8 +36,11 @@ export const supabaseCallbackClient: CallbackClientFactory = (req, res) => {
 export async function handleAuthCallback(req: NextRequest, makeClient: CallbackClientFactory = supabaseCallbackClient): Promise<NextResponse> {
   const url = req.nextUrl;
   const next = safeNext(url.searchParams.get('next'));
-  const toLogin = (params: Record<string, string>) => {
-    const dest = new URL('/login', url.origin);
+  const type = url.searchParams.get('type') as EmailOtpType | null;
+  // A failed reset link goes back to "Forgot password" so a new code is one tap away.
+  const failPage = type === 'recovery' ? '/forgot-password' : '/login';
+  const toLogin = (params: Record<string, string>, page = params.error ? failPage : '/login') => {
+    const dest = new URL(page, url.origin);
     dest.searchParams.set('next', next);
     for (const [k, v] of Object.entries(params)) dest.searchParams.set(k, v);
     return dest;
@@ -49,13 +52,12 @@ export async function handleAuthCallback(req: NextRequest, makeClient: CallbackC
 
   const code = url.searchParams.get('code');
   const tokenHash = url.searchParams.get('token_hash');
-  const type = url.searchParams.get('type') as EmailOtpType | null;
   if (!code && !(tokenHash && type && OTP_TYPES.has(type))) {
-    return NextResponse.redirect(toLogin({ error: 'That sign-in link is incomplete. Request a new code.' }));
+    return NextResponse.redirect(toLogin({ error: 'That link is incomplete. Request a new code.' }));
   }
 
   // Cookies are written onto this response, so build it first and only swap the location on failure.
-  const res = NextResponse.redirect(toLogin({ done: '1' }));
+  const res = NextResponse.redirect(type === 'recovery' && !code ? toLogin({}, '/reset-password') : toLogin({ done: '1' }));
   const client = makeClient(req, res);
   if (!client) return NextResponse.redirect(toLogin({ error: 'Sign-in isn’t configured on this deployment.' }));
 
@@ -64,7 +66,7 @@ export async function handleAuthCallback(req: NextRequest, makeClient: CallbackC
     : await client.auth.verifyOtp({ token_hash: tokenHash!, type: type! });
   if (error) {
     const msg = /code verifier|both auth code and code verifier/i.test(error.message)
-      ? 'Open the sign-in link in the same browser you requested it from, or type the 6-digit code instead.'
+      ? 'Open the link in the same browser you requested it from, or type the 6-digit code instead.'
       : error.message;
     return NextResponse.redirect(toLogin({ error: msg.slice(0, 200) }));
   }
