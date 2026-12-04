@@ -1,14 +1,28 @@
 import { BRAND, brandHue, type BlurbCard } from '@poddn/core';
+import type { Metadata } from 'next';
 import Image, { type StaticImageData } from 'next/image';
 import Link from 'next/link';
 import { BlurbStage } from '@/components/BlurbStage';
 import { ArrowRightIcon, EarbudsIcon, GlassesIcon, HeadsetIcon, SpeakerIcon } from '@/components/Icons';
+import { JsonLd } from '@/components/JsonLd';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 import { Aurora } from '@/components/Visuals';
 import { demoBlurb } from '@/lib/demo-feed';
+import { HUB_PATH, pagesIn } from '@/lib/marketing';
+import { homeJsonLd, SITE_DESCRIPTION } from '@/lib/seo';
 import heardPhoto from '@/public/landing/heard.jpg';
 import takePhoto from '@/public/landing/take.jpg';
 import thoughtsPhoto from '@/public/landing/thoughts.jpg';
+
+const HOME_TITLE = `${BRAND.name}: Micro-Podcasting for Everyone. Say What You Think.`;
+
+export const metadata: Metadata = {
+  title: { absolute: HOME_TITLE },
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: '/' },
+  openGraph: { url: '/', title: HOME_TITLE, description: SITE_DESCRIPTION },
+  twitter: { title: HOME_TITLE, description: SITE_DESCRIPTION },
+};
 
 /** The landing card always plays the Poddn team's own recording (@poddn, demo blurb #13). */
 const HERO_BLURB_ID = '00000000-0000-4000-9000-000000000013';
@@ -44,6 +58,7 @@ export default function Home() {
     <>
       <SiteHeader />
       <main>
+        <JsonLd data={homeJsonLd()} />
         <section className="hero">
           <Aurora hue={brandHue} />
           <div className="container hero-grid">
@@ -125,6 +140,11 @@ export default function Home() {
                 </div>
               ))}
             </div>
+            <nav className="l-compare" aria-label="Compare Poddn">
+              <span>How {BRAND.name} stacks up:</span>
+              {pagesIn('vs').map((p) => <Link key={p.path} href={p.path} className="pill">{p.nav}</Link>)}
+              <Link href={HUB_PATH} className="l-link">All the reasons <ArrowRightIcon size={16} /></Link>
+            </nav>
           </div>
         </section>
 

@@ -176,6 +176,7 @@ button { font: inherit; color: inherit; }
 }
 .site-footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
 .site-footer a:hover { color: #fff; }
+.site-footer .footer-explore { flex-basis: 100%; order: -1; gap: 10px 18px; padding-bottom: 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); color: var(--text-2); }
 
 /* ------------------------------------------------------------------ landing */
 .container { width: min(1180px, 100% - 32px); margin: 0 auto; }
@@ -255,6 +256,63 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 .l-cta .ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
 .l-cta .l-photo { aspect-ratio: auto; min-height: 440px; border-radius: 0; border: 0; box-shadow: none; }
 @media (max-width: 860px) { .l-cta { grid-template-columns: 1fr; } .l-cta .l-photo { min-height: 0; aspect-ratio: 4 / 3; order: -1; } }
+
+/* landing → comparison pages */
+.l-compare { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 32px; color: var(--text-3); font-size: 15px; font-weight: 600; }
+.l-compare .pill:hover { color: #fff; border-color: rgba(255, 255, 255, 0.3); }
+.l-compare .l-link { margin: 0 0 0 6px; font-size: 15px; }
+
+/* ------------------------------------------------------------------ marketing pages */
+.m-hero { position: relative; overflow: hidden; }
+.m-hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: clamp(32px, 6vw, 80px); align-items: center; padding: clamp(28px, 5vw, 64px) 0 clamp(40px, 6vw, 80px); }
+.m-hero-grid.solo { grid-template-columns: minmax(0, 860px); }
+.m-hero h1 { font-size: clamp(38px, 5.4vw, 70px); line-height: 1.02; letter-spacing: -0.045em; margin: 14px 0 18px; font-weight: 800; }
+.m-hero h1 em, .m-line em { font-style: normal; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.m-hero .lead { font-size: clamp(17px, 1.6vw, 20px); color: var(--text-2); max-width: 34em; margin: 0 0 26px; }
+.m-hero .ctas, .m-cta .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.m-hero .l-photo { max-height: 620px; }
+@media (max-width: 960px) { .m-hero-grid { grid-template-columns: 1fr; } .m-hero .l-photo { aspect-ratio: 4 / 3; } }
+.crumbs { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--text-3); margin-bottom: 18px; }
+.crumbs a:hover { color: #fff; }
+.m-body { padding-bottom: 24px; }
+.m-answer { padding: clamp(22px, 3vw, 32px); border-radius: 28px; background: linear-gradient(135deg, rgba(17, 232, 249, 0.12), rgba(255, 255, 255, 0.03)); border: 1px solid rgba(17, 232, 249, 0.25); }
+.m-answer p { margin: 10px 0 0; font-size: clamp(17px, 1.7vw, 21px); line-height: 1.5; color: #fff; }
+.m-block { margin-top: clamp(56px, 8vw, 96px); }
+.m-block > h2 { font-size: clamp(30px, 4vw, 48px); line-height: 1.05; letter-spacing: -0.04em; margin: 10px 0 0; font-weight: 800; max-width: 22ch; }
+.m-compare { margin-top: 28px; overflow-x: auto; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03); }
+.m-compare table { width: 100%; border-collapse: collapse; min-width: 560px; font-size: 16px; }
+.m-compare th, .m-compare td { text-align: left; padding: 16px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); vertical-align: top; }
+.m-compare tr:last-child th, .m-compare tr:last-child td { border-bottom: 0; }
+.m-compare thead th { font-size: 13px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-3); }
+.m-compare thead th.us { color: var(--accent-a); }
+.m-compare tbody th { font-weight: 700; color: var(--text-2); width: 26%; }
+.m-compare td.us { color: #fff; font-weight: 700; background: rgba(17, 232, 249, 0.06); }
+.m-compare td { color: var(--text-3); }
+.m-points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+.m-points.n4 { grid-template-columns: repeat(2, 1fr); }
+.m-point { padding: 26px; border-radius: 24px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)); border: 1px solid rgba(255, 255, 255, 0.08); }
+.m-point h3 { margin: 0 0 8px; font-size: clamp(20px, 2vw, 24px); letter-spacing: -0.02em; font-weight: 800; }
+.m-point p, .m-faq p, .m-ranked p { margin: 0; color: var(--text-2); font-size: 16px; }
+@media (max-width: 860px) { .m-points, .m-points.n4 { grid-template-columns: 1fr; } }
+.m-ranked { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.m-ranked li { display: flex; gap: 18px; padding: 22px 24px; border-radius: 22px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); }
+.m-ranked .n { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; min-width: 1.6em; }
+.m-ranked h3 { margin: 2px 0 6px; font-size: 20px; letter-spacing: -0.02em; font-weight: 800; }
+@media (max-width: 860px) { .m-ranked { grid-template-columns: 1fr; } }
+.m-story p { font-size: clamp(18px, 1.8vw, 22px); line-height: 1.55; color: var(--text-2); max-width: 36em; margin: 18px 0 0; }
+.m-line { margin: clamp(56px, 8vw, 96px) 0 0; font-size: clamp(34px, 5vw, 64px); line-height: 1.04; letter-spacing: -0.045em; font-weight: 800; max-width: 18ch; }
+.m-faq { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px 40px; margin-top: 28px; }
+.m-faq h3 { margin: 0 0 8px; font-size: 19px; letter-spacing: -0.01em; font-weight: 800; }
+@media (max-width: 760px) { .m-faq { grid-template-columns: 1fr; } }
+.m-related { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+.m-card { display: flex; flex-direction: column; gap: 10px; padding: 24px; border-radius: 24px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); transition: border-color 0.15s, background 0.15s; }
+.m-card:hover { border-color: rgba(17, 232, 249, 0.4); background: rgba(255, 255, 255, 0.06); }
+.m-card b { font-size: 20px; line-height: 1.2; letter-spacing: -0.02em; }
+.m-card .desc { color: var(--text-3); font-size: 14.5px; }
+.m-card .go { margin-top: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--accent-a); font-weight: 700; font-size: 14.5px; }
+@media (max-width: 860px) { .m-related { grid-template-columns: 1fr; } }
+.m-cta { grid-template-columns: 1fr; margin: clamp(56px, 8vw, 96px) 0 0; }
+.m-meta { margin: 28px 0 48px; font-size: 12.5px; color: var(--text-3); max-width: 60em; }
 
 /* ------------------------------------------------------------------ listener */
 .listener { position: fixed; inset: 0; background: var(--bg); }

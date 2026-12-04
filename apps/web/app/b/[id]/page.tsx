@@ -5,9 +5,11 @@ import { notFound } from 'next/navigation';
 import { BlurbStage } from '@/components/BlurbStage';
 import { VerifiedIcon } from '@/components/Icons';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
+import { JsonLd } from '@/components/JsonLd';
 import { Aurora, Avatar, topicHue } from '@/components/Visuals';
 import { resolveAudioUrl } from '@/lib/audio';
 import { publicEnv } from '@/lib/env';
+import { podJsonLd } from '@/lib/seo';
 import { getReadStore } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
@@ -30,11 +32,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!b) return { title: 'Pod not found' };
   const who = b.author.display_name;
   const title = b.title ? `${who}: “${b.title}”` : `${who} on ${BRAND.name}`;
-  const description = (b.transcript ?? b.caption ?? BRAND.shortPitch).slice(0, 200);
+  const text = (b.transcript ?? b.caption ?? BRAND.shortPitch).trim();
+  const description = text.length > 158 ? `${text.slice(0, 155).replace(/\s+\S*$/, '')}…` : text;
   const site = publicEnv().siteUrl;
   const audio = resolveAudioUrl(b.audio_url, site);
   return {
-    title,
+    title: title.length > 58 ? { absolute: title } : title,
     description,
     alternates: { canonical: `/b/${b.id}` },
     openGraph: {
@@ -63,6 +66,8 @@ export default async function BlurbPage({ params }: { params: Params }) {
     <>
       <SiteHeader />
       <main className="share-wrap">
+        <JsonLd data={podJsonLd(b, resolveAudioUrl(b.audio_url, publicEnv().siteUrl))} />
+        <h1 className="sr-only">{b.title ? `${b.author.display_name}: ${b.title}` : `A pod by ${b.author.display_name}`}</h1>
         <Aurora hue={topicHue(b.topic)} />
         <div className="container share-grid">
           <BlurbStage blurb={b} orbSize={200} />

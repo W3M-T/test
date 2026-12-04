@@ -6,7 +6,8 @@ import { getReadStore } from '@/lib/store';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Listen',
-  description: 'A feed of people talking. Swipe, use your keyboard, a Quest controller, or your voice.',
+  description: 'A feed of people talking. Hear pods from real people, hands-free on any device: swipe, use your keyboard, a Quest controller, or your voice.',
+  alternates: { canonical: '/listen' },
 };
 
 type Search = Promise<{ b?: string; mode?: string; topic?: string }>;
@@ -26,5 +27,10 @@ export default async function ListenPage({ searchParams }: { searchParams: Searc
   } catch (e) {
     console.error('[listen] feed failed', e);
   }
-  return <Listener initial={items} initialMode={mode} initialTopic={topic} />;
+  return (
+    <>
+      <h1 className="sr-only">Listen to Poddn: a feed of people talking</h1>
+      <Listener initial={items} initialMode={mode} initialTopic={topic} />
+    </>
+  );
 }

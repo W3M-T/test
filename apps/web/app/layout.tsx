@@ -2,7 +2,9 @@ import { accentGradient, BRAND, colors } from '@poddn/core';
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import type { CSSProperties, ReactNode } from 'react';
+import { JsonLd } from '@/components/JsonLd';
 import { publicEnv } from '@/lib/env';
+import { organizationJsonLd, SITE_DESCRIPTION } from '@/lib/seo';
 import './globals.css';
 
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
@@ -10,10 +12,10 @@ const sans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans', di
 export const metadata: Metadata = {
   metadataBase: new URL(publicEnv().siteUrl),
   title: { default: `${BRAND.name} — ${BRAND.tagline}`, template: `%s · ${BRAND.name}` },
-  description: `${BRAND.shortPitch} Built for smart glasses, earbuds, speakers and VR first.`,
+  description: SITE_DESCRIPTION,
   applicationName: BRAND.name,
   appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: 'black-translucent' },
-  openGraph: { siteName: BRAND.name, type: 'website' },
+  openGraph: { siteName: BRAND.name, type: 'website', locale: 'en_US' },
   twitter: { card: 'summary_large_image' },
 };
 
@@ -45,7 +47,10 @@ const tokens = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={sans.variable} style={tokens}>
-      <body>{children}</body>
+      <body>
+        <JsonLd data={organizationJsonLd()} />
+        {children}
+      </body>
     </html>
   );
 }

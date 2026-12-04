@@ -1,5 +1,6 @@
 import { BRAND } from '@poddn/core';
 import Link from 'next/link';
+import { HUB_PATH, MARKETING_PAGES } from '@/lib/marketing';
 import { AuthNav } from './auth/AuthNav';
 import { Logo } from './Icons';
 
@@ -11,7 +12,7 @@ export function SiteHeader({ hideAuth = false }: { hideAuth?: boolean }) {
         {BRAND.name}
       </Link>
       <nav className="nav" aria-label="Main">
-        <Link href="/#why" className="hide-sm">Why speak</Link>
+        <Link href="/why-poddn" className="hide-sm">Why Poddn</Link>
         <Link href="/#how" className="hide-sm">How it works</Link>
         {!hideAuth && <AuthNav />}
         <Link href="/listen" className="btn btn-primary btn-sm">Start listening</Link>
@@ -24,6 +25,10 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <span>© {new Date().getFullYear()} {BRAND.name}. {BRAND.tagline}</span>
+      <nav aria-label="Why Poddn" className="footer-explore">
+        <Link href={HUB_PATH}>Why {BRAND.name}</Link>
+        {MARKETING_PAGES.map((p) => <Link key={p.path} href={p.path}>{p.nav}</Link>)}
+      </nav>
       <nav aria-label="Footer">
         <Link href="/listen">Listen</Link>
         <Link href="/login">Sign in</Link>
