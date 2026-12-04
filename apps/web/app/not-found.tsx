@@ -1,3 +1,4 @@
+import { brandHue } from '@poddn/core';
 import Link from 'next/link';
 import { Logo } from '@/components/Icons';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
@@ -8,7 +9,7 @@ export default function NotFound() {
     <>
       <SiteHeader />
       <main className="center-wrap">
-        <Aurora hue={340} />
+        <Aurora hue={brandHue} />
         <div className="glass form-card" style={{ textAlign: 'center', alignItems: 'center' }}>
           <Logo size={52} />
           <h1>This voice went quiet.</h1>

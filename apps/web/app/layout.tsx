@@ -38,6 +38,7 @@ const tokens = {
   '--accent': colors.accent,
   '--accent-a': accentGradient[0],
   '--accent-b': accentGradient[1],
+  '--on-accent': colors.onAccent,
   '--verified': colors.verified,
 } as CSSProperties;
 

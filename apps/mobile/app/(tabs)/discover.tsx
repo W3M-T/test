@@ -1,4 +1,4 @@
-import { TOPICS, formatCount, type BlurbCard } from '@poddn/core';
+import { TOPICS, brandHue, formatCount, type BlurbCard } from '@poddn/core';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useDeferredValue, useState } from 'react';
@@ -129,7 +129,7 @@ export default function Discover() {
 }
 
 function TopicChip({ slug, name, onPress }: { slug: string; name: string; onPress: () => void }) {
-  const hue = TOPICS.find((t) => t.slug === slug)?.hue ?? 330;
+  const hue = TOPICS.find((t) => t.slug === slug)?.hue ?? brandHue;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${name} topic`}>
       <View style={[styles.topic, { backgroundColor: `hsla(${hue}, 80%, 55%, 0.16)`, borderColor: `hsla(${hue}, 90%, 66%, 0.4)` }]}>

@@ -1,3 +1,4 @@
+import { brandHue } from '@poddn/core';
 import type { Metadata } from 'next';
 import { LinkForm } from '@/components/LinkForm';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
@@ -14,7 +15,7 @@ export default async function LinkPage({ searchParams }: { searchParams: Promise
     <>
       <SiteHeader />
       <main className="center-wrap">
-        <Aurora hue={340} />
+        <Aurora hue={brandHue} />
         <LinkForm initialCode={(code ?? '').replace(/\D/g, '').slice(0, 6)} />
       </main>
       <SiteFooter />

@@ -284,7 +284,7 @@ export default function Record() {
                   style={styles.reviewPlay}
                   accessibilityLabel={previewStatus.playing ? 'Pause preview' : 'Play preview'}
                 >
-                  <Icon name={previewStatus.playing ? 'pause' : 'play'} size={22} color="#fff" filled />
+                  <Icon name={previewStatus.playing ? 'pause' : 'play'} size={22} color={colors.onAccent} filled />
                 </Pressable>
                 <View style={{ flex: 1 }}>
                   <Waveform
@@ -316,12 +316,12 @@ export default function Record() {
           <Text style={styles.label}>Topic</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             <Pressable onPress={() => setTopic(null)} style={[styles.topicChip, topic === null && styles.topicChipActive]}>
-              <Icon name="sparkles" size={14} color={topic === null ? '#fff' : colors.textSecondary} />
-              <Text style={[styles.topicText, topic === null && { color: '#fff' }]}>Auto</Text>
+              <Icon name="sparkles" size={14} color={topic === null ? colors.onAccent : colors.textSecondary} />
+              <Text style={[styles.topicText, topic === null && { color: colors.onAccent }]}>Auto</Text>
             </Pressable>
             {TOPICS.map((t) => (
               <Pressable key={t.slug} onPress={() => setTopic(t.slug)} style={[styles.topicChip, topic === t.slug && styles.topicChipActive]}>
-                <Text style={[styles.topicText, topic === t.slug && { color: '#fff' }]}>{t.name}</Text>
+                <Text style={[styles.topicText, topic === t.slug && { color: colors.onAccent }]}>{t.name}</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -393,7 +393,7 @@ function RecordButton({ recording, progress, onPress }: { recording: boolean; pr
             </Animated.View>
           ) : (
             <LinearGradient colors={accentGradient} style={styles.recDot}>
-              <Icon name="mic" size={34} color="#fff" strokeWidth={2.4} />
+              <Icon name="mic" size={34} color={colors.onAccent} strokeWidth={2.4} />
             </LinearGradient>
           )}
         </View>
@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
   inputText: { color: colors.success, fontFamily: fonts.semibold, fontSize: 12 },
   kinds: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginBottom: 18 },
   kind: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: colors.border, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.04)' },
-  kindActive: { borderColor: colors.accent, backgroundColor: 'rgba(255,45,111,0.14)' },
+  kindActive: { borderColor: colors.accent, backgroundColor: 'rgba(8,190,245,0.14)' },
   kindText: { color: colors.textSecondary, fontFamily: fonts.bold, fontSize: 12 },
   kindTextActive: { color: colors.text },
   kindCap: { color: colors.textTertiary, fontFamily: fonts.semibold, fontSize: 11, marginTop: 1 },

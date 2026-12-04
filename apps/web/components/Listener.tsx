@@ -8,7 +8,7 @@
  *  - Optional narrator that announces each speaker, plus earcons for actions
  */
 import {
-  confirmationFor, narratorIntro, parseVoiceCommand, TOPICS, whoIsThis,
+  brandHue, confirmationFor, narratorIntro, parseVoiceCommand, TOPICS, whoIsThis,
   type BlurbCard, type FeedMode, type VoiceCommand,
 } from '@poddn/core';
 import Link from 'next/link';
@@ -470,7 +470,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
           />
         ))}
         <section className="page end-page" ref={(el) => register(items.length, el)} data-index={items.length}>
-          <Aurora hue={340} />
+          <Aurora hue={brandHue} />
           <div className="glass panel">
             <Logo size={44} />
             <h2 style={{ margin: 0 }}>{emptyMessage}</h2>

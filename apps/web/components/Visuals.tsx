@@ -1,10 +1,10 @@
-import { getTopic } from '@poddn/core';
+import { accentGradient, brandHue, getTopic } from '@poddn/core';
 import type { CSSProperties } from 'react';
 import { initials } from '@/lib/audio';
 import { Logo } from './Icons';
 
 export function topicHue(topic: string | null | undefined): number {
-  return getTopic(topic)?.hue ?? 330;
+  return getTopic(topic)?.hue ?? brandHue;
 }
 
 /** Topic-tinted aurora: three slow, heavily blurred colour fields behind the glass. */
@@ -55,7 +55,7 @@ export function VoiceOrb({ amp, hue, label, size = 240, anonymous }: { amp: numb
           background: anonymous
             ? 'linear-gradient(135deg, #3a3a40, #1a1a1e)'
             : label
-              ? `linear-gradient(135deg, hsl(${hue} 88% 64%), #ff2d6f)`
+              ? `linear-gradient(135deg, hsl(${hue} 88% 64%), ${accentGradient[1]})`
               : 'radial-gradient(circle at 30% 25%, #1b1b1f, #050505)',
         }}
       >

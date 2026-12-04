@@ -1,3 +1,4 @@
+import { brandHue } from '@poddn/core';
 import type { Metadata } from 'next';
 import { ExportData } from '@/components/account/ExportData';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
@@ -10,7 +11,7 @@ export default function Page() {
     <>
       <SiteHeader />
       <main className="center-wrap">
-        <Aurora hue={340} />
+        <Aurora hue={brandHue} />
         <ExportData />
       </main>
       <SiteFooter />

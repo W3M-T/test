@@ -37,7 +37,7 @@ export default function Settings() {
                   onPress={() => { update({ playback_rate: r }); controls.setRate(r); }}
                   style={[styles.rate, settings.playback_rate === r && styles.rateActive]}
                 >
-                  <Text style={[styles.rateText, settings.playback_rate === r && { color: '#fff' }]}>{r}×</Text>
+                  <Text style={[styles.rateText, settings.playback_rate === r && { color: colors.onAccent }]}>{r}×</Text>
                 </Pressable>
               ))}
             </View>

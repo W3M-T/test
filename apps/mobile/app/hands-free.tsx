@@ -80,8 +80,8 @@ export default function HandsFree() {
           accessibilityRole="button"
           accessibilityLabel={voice.listening ? 'Listening' : 'Tap to give a voice command'}
         >
-          <Icon name={voice.listening ? 'ear' : 'mic'} size={26} color="#fff" />
-          <Text style={styles.talkText}>{voice.listening ? (voice.partial ? `“${voice.partial}”` : 'Listening…') : 'Tap and say a command'}</Text>
+          <Icon name={voice.listening ? 'ear' : 'mic'} size={26} color={voice.listening ? colors.onAccent : colors.text} />
+          <Text style={[styles.talkText, voice.listening && { color: colors.onAccent }]}>{voice.listening ? (voice.partial ? `“${voice.partial}”` : 'Listening…') : 'Tap and say a command'}</Text>
         </Pressable>
         {!!voice.lastHeard && !voice.listening && <Text style={styles.heard}>Heard: “{voice.lastHeard}”</Text>}
 
@@ -146,8 +146,8 @@ function NowPlaying() {
 function BigButton({ icon, label, onPress, primary }: { icon: IconName; label: string; onPress: () => void; primary?: boolean }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.94 : 1 }] })}>
-      <Glass style={[styles.big, primary && styles.bigPrimary]} intensity={40} tint={primary ? 'rgba(255,45,111,0.85)' : undefined}>
-        <Icon name={icon} size={primary ? 40 : 30} color="#fff" filled={icon === 'play' || icon === 'pause'} />
+      <Glass style={[styles.big, primary && styles.bigPrimary]} intensity={40} tint={primary ? 'rgba(8,190,245,0.9)' : undefined}>
+        <Icon name={icon} size={primary ? 40 : 30} color={primary ? colors.onAccent : colors.text} filled={icon === 'play' || icon === 'pause'} />
       </Glass>
     </Pressable>
   );
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   quickLabel: { color: colors.textSecondary, fontFamily: fonts.semibold, fontSize: 12 },
   talk: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, height: 64, borderRadius: 32,
-    backgroundColor: 'rgba(255,45,111,0.22)', borderWidth: 1, borderColor: 'rgba(255,45,111,0.55)', paddingHorizontal: 20,
+    backgroundColor: 'rgba(8,190,245,0.22)', borderWidth: 1, borderColor: 'rgba(8,190,245,0.55)', paddingHorizontal: 20,
   },
   talkActive: { backgroundColor: colors.accent },
   talkText: { color: '#fff', fontFamily: fonts.bold, fontSize: 16, flexShrink: 1 },

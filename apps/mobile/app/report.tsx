@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   lede: { color: colors.textSecondary, fontFamily: fonts.medium, fontSize: 15, lineHeight: 21 },
   list: { borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  rowOn: { backgroundColor: 'rgba(255,45,111,0.12)' },
+  rowOn: { backgroundColor: 'rgba(8,190,245,0.12)' },
   rowText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 15 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.textTertiary, alignItems: 'center', justifyContent: 'center' },
   radioOn: { backgroundColor: colors.accent, borderColor: colors.accent },

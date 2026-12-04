@@ -1,4 +1,4 @@
-import { BRAND, formatCount, formatDuration, getTopic } from '@poddn/core';
+import { BRAND, brandHue, formatCount, formatDuration, getTopic } from '@poddn/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
@@ -40,7 +40,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
   if (p.handle.toLowerCase() !== requested.toLowerCase()) permanentRedirect(`/@${p.handle}`);
   const tab = (await searchParams).tab === 'replies' ? 'replies' : 'blurbs';
   const blurbs = await getReadStore().profileBlurbs(p.id, tab).catch(() => []);
-  const hue = getTopic(p.topics[0])?.hue ?? 300;
+  const hue = getTopic(p.topics[0])?.hue ?? brandHue;
   return (
     <>
       <SiteHeader />
@@ -72,7 +72,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
           ) : (
             <div className="tiles">
               {blurbs.map((b) => {
-                const h = getTopic(b.topic)?.hue ?? 330;
+                const h = getTopic(b.topic)?.hue ?? brandHue;
                 return (
                   <Link key={b.id} href={`/b/${b.id}`} className="tile" style={{ ['--tile-bg' as string]: `radial-gradient(circle at 50% 30%, hsl(${h} 70% 35% / 0.22), #0C0C0E 75%)` }}>
                     <span className="rings" aria-hidden />

@@ -1,4 +1,4 @@
-import { getTopic } from '@poddn/core';
+import { brandHue, getTopic } from '@poddn/core';
 import { memo, useEffect, useId } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
@@ -23,7 +23,7 @@ function Glow({ id, color, opacity, size }: { id: string; color: string; opacity
 /** Slowly drifting, topic-tinted light behind each blurb — the "page" under the glass. */
 export const Aurora = memo(function Aurora({ topic, active = true }: { topic: string | null; active?: boolean }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const hue = getTopic(topic)?.hue ?? 330;
+  const hue = getTopic(topic)?.hue ?? brandHue;
   const t = useSharedValue(0);
   useEffect(() => {
     if (active) t.value = withRepeat(withTiming(1, { duration: 9000, easing: Easing.inOut(Easing.sin) }), -1, true);

@@ -20,7 +20,7 @@ const styles = StyleSheet.create({
   wrap: { alignItems: 'center', justifyContent: 'center', padding: 32, gap: 10 },
   iconRing: {
     width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(255,45,111,0.12)', borderWidth: 1, borderColor: 'rgba(255,45,111,0.3)', marginBottom: 6,
+    backgroundColor: 'rgba(8,190,245,0.12)', borderWidth: 1, borderColor: 'rgba(8,190,245,0.3)', marginBottom: 6,
   },
   title: { color: colors.text, fontFamily: fonts.bold, fontSize: 18, textAlign: 'center' },
   body: { color: colors.textSecondary, fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, textAlign: 'center', maxWidth: 320, marginBottom: 8 },

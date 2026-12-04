@@ -1,4 +1,4 @@
-import { formatDuration, getTopic, type BlurbCard } from '@poddn/core';
+import { brandHue, formatDuration, getTopic, type BlurbCard } from '@poddn/core';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/ui/icon';
@@ -7,7 +7,7 @@ import { colors, fonts } from '@/theme';
 
 /** Square "voice tile" for profile grids — concentric rings like the reference design. */
 export const BlurbTile = memo(function BlurbTile({ card, size, onPress }: { card: BlurbCard; size: number; onPress: () => void }) {
-  const hue = getTopic(card.topic)?.hue ?? 330;
+  const hue = getTopic(card.topic)?.hue ?? brandHue;
   const player = usePlayer();
   const isCurrent = player.current?.id === card.id && player.playing;
   return (

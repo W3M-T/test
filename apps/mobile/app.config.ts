@@ -80,7 +80,7 @@ const config: ExpoConfig = {
     [
       'expo-notifications',
       {
-        color: '#FF2D6F',
+        color: '#08BEF5',
       },
     ],
     [

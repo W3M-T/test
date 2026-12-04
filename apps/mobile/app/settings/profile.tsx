@@ -93,7 +93,7 @@ export default function EditProfile() {
         <Pressable onPress={pickPhoto} style={styles.avatarWrap} accessibilityRole="button" accessibilityLabel="Change profile photo">
           <Avatar author={{ handle, display_name: name || handle, avatar_url: avatar }} size={104} ring />
           <View style={styles.cameraBadge}>
-            {uploading ? <ActivityIndicator color="#fff" size="small" /> : <Icon name="plus" size={16} color="#fff" />}
+            {uploading ? <ActivityIndicator color={colors.onAccent} size="small" /> : <Icon name="plus" size={16} color={colors.onAccent} />}
           </View>
         </Pressable>
         <Pressable onPress={pickPhoto}><Text style={styles.changePhoto}>{avatar ? 'Change photo' : 'Add a photo'}</Text></Pressable>

@@ -1,4 +1,4 @@
-import { BRAND, KINDS, TIERS, formatDuration, type BlurbCard } from '@poddn/core';
+import { BRAND, KINDS, TIERS, brandHue, formatDuration, type BlurbCard } from '@poddn/core';
 import Link from 'next/link';
 import { BlurbStage } from '@/components/BlurbStage';
 import {
@@ -46,7 +46,7 @@ export default async function Home() {
       <SiteHeader />
       <main>
         <section className="hero">
-          <Aurora hue={340} />
+          <Aurora hue={brandHue} />
           <div className="container hero-grid">
             <div>
               <span className="eyebrow">A social network for the spoken word</span>

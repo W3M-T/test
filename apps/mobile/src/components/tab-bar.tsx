@@ -63,7 +63,7 @@ export function GlassTabBar({ state, navigateToTab, unread = 0 }: BottomTabBarPr
         style={({ pressed }) => [styles.micWrap, { bottom: insets.bottom + 6 + (TAB_BAR_HEIGHT - 64) / 2 + 4, transform: [{ scale: pressed ? 0.94 : 1 }] }]}
       >
         <LinearGradient colors={accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mic}>
-          <Icon name="mic" size={28} color="#fff" strokeWidth={2.4} />
+          <Icon name="mic" size={28} color={colors.onAccent} strokeWidth={2.4} />
         </LinearGradient>
       </Pressable>
     </View>

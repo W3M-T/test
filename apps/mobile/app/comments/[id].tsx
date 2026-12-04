@@ -89,7 +89,7 @@ export default function Comments() {
           returnKeyType="send"
         />
         <Pressable onPress={send} disabled={!body.trim() || sending} style={[styles.send, (!body.trim() || sending) && { opacity: 0.4 }]} accessibilityLabel="Send comment">
-          <Icon name="send" size={18} color="#fff" />
+          <Icon name="send" size={18} color={colors.onAccent} />
         </Pressable>
       </View>
     </KeyboardAvoidingView>

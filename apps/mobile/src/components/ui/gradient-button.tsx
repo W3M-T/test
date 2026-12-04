@@ -19,8 +19,8 @@ export function GradientButton({
   const h = size === 'sm' ? 34 : size === 'lg' ? 56 : 46;
   const content = (
     <View style={[styles.inner, { height: h, paddingHorizontal: size === 'sm' ? 14 : 22 }]}>
-      {loading ? <ActivityIndicator color="#fff" /> : icon}
-      <Text style={[styles.label, size === 'sm' && { fontSize: 13 }, size === 'lg' && { fontSize: 17 }]}>{title}</Text>
+      {loading ? <ActivityIndicator color={variant === 'primary' ? colors.onAccent : colors.text} /> : icon}
+      <Text style={[styles.label, variant === 'primary' && { color: colors.onAccent }, size === 'sm' && { fontSize: 13 }, size === 'lg' && { fontSize: 17 }]}>{title}</Text>
     </View>
   );
   return (

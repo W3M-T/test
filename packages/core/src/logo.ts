@@ -1,3 +1,5 @@
+import { accentGradient } from './brand';
+
 /**
  * The Poddn mark: a white "P" whose bowl holds a seven-bar voice waveform in the brand
  * gradient. Vector rebuild of the supplied logo (docs/brand/poddn-logo-source.png); every
@@ -20,7 +22,7 @@ export const LOGO = {
     { x: 388, y: 212, w: 34, h: 68 },
   ],
   /** Vertical gradient shared by all bars (userSpaceOnUse, viewBox units). */
-  gradient: { y1: 105, y2: 377, from: '#11E8F9', to: '#0094F2' },
+  gradient: { y1: 105, y2: 377, from: accentGradient[0], to: accentGradient[1] },
 } as const;
 
 export type LogoSvgOptions = {

@@ -66,7 +66,7 @@ export const BlurbRow = memo(function BlurbRow({
         {!!card.title && <Text style={styles.title} numberOfLines={2}>{card.title}</Text>}
         <View style={styles.playerRow}>
           <Pressable onPress={onPlay} style={styles.play} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'} hitSlop={6}>
-            <Icon name={playing ? 'pause' : 'play'} size={18} color="#fff" filled />
+            <Icon name={playing ? 'pause' : 'play'} size={18} color={colors.onAccent} filled />
           </Pressable>
           <View style={{ flex: 1 }}>
             <Waveform peaks={card.waveform} progress={progress} height={26} bars={40} gap={2} />
@@ -98,7 +98,7 @@ export const BlurbRow = memo(function BlurbRow({
 
 const styles = StyleSheet.create({
   row: { borderRadius: 22, padding: 14, gap: 10 },
-  current: { borderColor: 'rgba(255,45,111,0.55)' },
+  current: { borderColor: 'rgba(8,190,245,0.55)' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   name: { color: colors.text, fontFamily: fonts.bold, fontSize: 14 },
   meta: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 13 },

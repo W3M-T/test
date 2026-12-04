@@ -1,4 +1,4 @@
-import { getTopic } from '@poddn/core';
+import { brandHue, getTopic } from '@poddn/core';
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { FeedPager } from '@/components/feed/feed-pager';
@@ -35,7 +35,7 @@ export default function TopicFeed() {
         overlay
         right={
           <Glass style={styles.pill} intensity={35}>
-            <View style={[styles.dot, { backgroundColor: `hsl(${topic?.hue ?? 330}, 90%, 66%)` }]} />
+            <View style={[styles.dot, { backgroundColor: `hsl(${topic?.hue ?? brandHue}, 90%, 66%)` }]} />
             <Text style={styles.pillText}>{topic?.name ?? slug}</Text>
           </Glass>
         }

@@ -1,3 +1,4 @@
+import { brandHue } from '@poddn/core';
 import type { Metadata } from 'next';
 import { LoginFlow } from '@/components/auth/LoginFlow';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
@@ -17,7 +18,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <>
       <SiteHeader hideAuth />
       <main className="center-wrap">
-        <Aurora hue={330} />
+        <Aurora hue={brandHue} />
         <LoginFlow next={safeNext(next)} initialError={error ?? null} fromLink={done === '1'} />
       </main>
       <SiteFooter />

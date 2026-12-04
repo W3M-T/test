@@ -1,4 +1,4 @@
-import { BRAND, LOGO, formatDuration, getTopic } from '@poddn/core';
+import { BRAND, LOGO, accentGradient, brandHue, formatDuration, getTopic } from '@poddn/core';
 import { ImageResponse } from 'next/og';
 import { logoDataUri } from '@/lib/og/app-icon';
 import { getReadStore } from '@/lib/store';
@@ -10,7 +10,7 @@ export const alt = `A blurb on ${BRAND.name}`;
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const b = await getReadStore().blurb(id).catch(() => null);
-  const hue = getTopic(b?.topic)?.hue ?? 330;
+  const hue = getTopic(b?.topic)?.hue ?? brandHue;
   const title = b?.title ?? BRAND.tagline;
   const who = b?.author.display_name ?? BRAND.name;
   const meta = [who, b?.topic ? getTopic(b.topic)?.name : null, b ? formatDuration(b.duration_ms) : null].filter(Boolean).join(' · ');
@@ -29,7 +29,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           <div style={{ display: 'flex', fontSize: 56, fontWeight: 800, lineHeight: 1.1, letterSpacing: -1.5 }}>{`“${title}”`}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, height: 60 }}>
             {bars.map((p, i) => (
-              <div key={i} style={{ width: 12, height: Math.max(8, p * 60), borderRadius: 6, background: i < 18 ? '#FF4F86' : 'rgba(255,255,255,0.35)' }} />
+              <div key={i} style={{ width: 12, height: Math.max(8, p * 60), borderRadius: 6, background: i < 18 ? accentGradient[0] : 'rgba(255,255,255,0.35)' }} />
             ))}
           </div>
         </div>
