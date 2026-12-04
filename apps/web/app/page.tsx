@@ -51,11 +51,10 @@ export default async function Home() {
             <div>
               <span className="eyebrow">A social network for the spoken word</span>
               <h1>
-                Everybody has a mic. <em>Everybody has an audience.</em>
+                <em>Everybody has an audience.</em>
               </h1>
               <p className="lead">
-                {BRAND.name} is a feed of people talking. Short spoken thoughts you swipe through — no camera, no script,
-                no editing. Built for smart glasses, earbuds, speakers and VR first.
+                {BRAND.name} is a feed of people talking. Short spoken thoughts you swipe through.
               </p>
               <div className="ctas">
                 <Link href="/listen" className="btn btn-primary">Start listening <ArrowRightIcon size={18} /></Link>
