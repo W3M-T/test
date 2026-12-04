@@ -3,15 +3,14 @@
 import { displayPairingCode, isValidPairingCode, normalizePairingCode } from '@poddn/core';
 import { useEffect, useState } from 'react';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
+import { PasswordSignIn } from './auth/PasswordSignIn';
 import { GlassesIcon, HeadsetIcon, SpeakerIcon } from './Icons';
 
-type Step = 'loading' | 'email' | 'otp' | 'code' | 'done';
+type Step = 'loading' | 'signin' | 'code' | 'done';
 type Note = { kind: 'ok' | 'err' | 'info'; text: string } | null;
 
 export function LinkForm({ initialCode = '' }: { initialCode?: string }) {
   const [step, setStep] = useState<Step>(clientIsDemo ? 'code' : 'loading');
-  const [email, setEmail] = useState('');
-  const [otp, setOtp] = useState('');
   const [code, setCode] = useState(initialCode);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note>(null);
@@ -20,29 +19,8 @@ export function LinkForm({ initialCode = '' }: { initialCode?: string }) {
   useEffect(() => {
     const sb = browserSupabase();
     if (!sb) return;
-    void sb.auth.getUser().then(({ data }) => setStep(data.user ? 'code' : 'email'));
+    void sb.auth.getUser().then(({ data }) => setStep(data.user ? 'code' : 'signin'));
   }, []);
-
-  const sendOtp = async () => {
-    const sb = browserSupabase();
-    if (!sb) return;
-    setBusy(true);
-    setNote(null);
-    const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
-    setBusy(false);
-    if (error) setNote({ kind: 'err', text: error.message });
-    else { setStep('otp'); setNote({ kind: 'info', text: `We sent a 6-digit code to ${email.trim()}.` }); }
-  };
-
-  const verifyOtp = async () => {
-    const sb = browserSupabase();
-    if (!sb) return;
-    setBusy(true);
-    const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: otp.trim(), type: 'email' });
-    setBusy(false);
-    if (error) setNote({ kind: 'err', text: error.message });
-    else { setStep('code'); setNote({ kind: 'ok', text: 'Signed in. Now enter the code from your device.' }); }
-  };
 
   const claim = async () => {
     const c = normalizePairingCode(code);
@@ -70,25 +48,13 @@ export function LinkForm({ initialCode = '' }: { initialCode?: string }) {
 
       {step === 'loading' && <p className="muted">Checking your session…</p>}
 
-      {step === 'email' && (
-        <>
-          <p className="muted" style={{ margin: 0 }}>First, sign in with your email. We’ll send you a 6-digit code — no password needed.</p>
-          <div className="field">
-            <label htmlFor="email">Email</label>
-            <input id="email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
-          </div>
-          <button className="btn btn-primary" disabled={busy || !email.includes('@')} onClick={sendOtp}>{busy ? 'Sending…' : 'Send sign-in code'}</button>
-        </>
-      )}
-
-      {step === 'otp' && (
-        <>
-          <div className="field">
-            <label htmlFor="otp">Code from your email</label>
-            <input id="otp" className="input code-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} />
-          </div>
-          <button className="btn btn-primary" disabled={busy || otp.length !== 6} onClick={verifyOtp}>{busy ? 'Checking…' : 'Sign in'}</button>
-        </>
+      {step === 'signin' && (
+        <PasswordSignIn
+          sb={browserSupabase()!}
+          next={`/link${code ? `?code=${code}` : ''}`}
+          intro="First, log in to the account you want this device on."
+          onSignedIn={() => { setStep('code'); setNote({ kind: 'ok', text: 'Logged in. Now enter the code from your device.' }); }}
+        />
       )}
 
       {step === 'code' && (

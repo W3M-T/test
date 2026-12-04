@@ -31,7 +31,7 @@ export function FollowButton({ profileId, initial, name }: { profileId: string; 
       {note && <span className="faint" style={{ fontSize: 13, textAlign: 'center' }}>{note}</span>}
       {needsSignIn && (
         <span className="faint" style={{ fontSize: 13, textAlign: 'center' }}>
-          <Link href={loginHref(typeof window === 'undefined' ? null : window.location.pathname)}>Sign in</Link> to follow people.
+          <Link href={loginHref(typeof window === 'undefined' ? null : window.location.pathname)}>Log in</Link> to follow people.
         </span>
       )}
     </div>

@@ -10,7 +10,7 @@ import {
 } from '@poddn/core';
 import type { User } from '@supabase/supabase-js';
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { EmailSignIn } from '@/components/EmailSignIn';
+import { SignInPanel } from '@/components/SignInPanel';
 import { browserSupabase } from '@/lib/client-data';
 import { ACTION_LABELS, ACTIONS_FOR, HELD_ACTIONS, PUNITIVE, slaLabel, SUSPEND_DAYS, USER_ACTIONS, validateModAction } from '@/lib/mod/actions';
 import { createModApi, demoModApi, type ModApi } from '@/lib/mod/client';
@@ -50,7 +50,7 @@ export function ModConsole({ demo }: { demo: boolean }) {
       <div className="glass form-card">
         <span className="eyebrow">Moderation</span>
         <h1>Poddn moderator console</h1>
-        {phase === 'auth' && sb && <EmailSignIn sb={sb} onSignedIn={onSignedIn} intro="Sign in with your staff email. Only accounts with the moderator role can use this console." />}
+        {phase === 'auth' && sb && <SignInPanel sb={sb} onSignedIn={onSignedIn} intro="Log in with your staff account. Only accounts with the moderator role can use this console." />}
         {phase === 'auth' && !sb && <div className="notice err">Supabase isn’t configured for this deployment.</div>}
         {phase === 'checking' && <p className="muted">Checking your role…</p>}
         {phase === 'denied' && (

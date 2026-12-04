@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { absoluteUrl } from '@/lib/seo';
 
 /** Private surfaces stay out of every index; everything public is open to search and AI crawlers. */
-const PRIVATE = ['/api/', '/mod', '/account/', '/auth/', '/login', '/link'];
+const PRIVATE = ['/api/', '/mod', '/account/', '/auth/', '/login', '/signup', '/forgot-password', '/reset-password', '/link'];
 
 /** Named so the intent is explicit: search, answer engines and AI assistants are welcome. */
 const AI_CRAWLERS = [

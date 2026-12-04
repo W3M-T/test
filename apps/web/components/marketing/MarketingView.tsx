@@ -25,7 +25,7 @@ export const HUB_NAME = `Why ${BRAND.name}`;
 export function MarketingCtas({ primary = 'Claim your @name' }: { primary?: string }) {
   return (
     <div className="ctas">
-      <Link href="/login" className="btn btn-primary">{primary} <ArrowRightIcon size={18} /></Link>
+      <Link href="/signup" className="btn btn-primary">{primary} <ArrowRightIcon size={18} /></Link>
       <Link href="/listen" className="btn btn-glass">Hear it first</Link>
     </div>
   );

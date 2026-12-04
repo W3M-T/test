@@ -1,7 +1,7 @@
 'use client';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { useCallback, useState, type ReactNode } from 'react';
-import { EmailSignIn } from '@/components/EmailSignIn';
+import { SignInPanel } from '@/components/SignInPanel';
 import { fetchOwnHandle } from '@/lib/account';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
 
@@ -30,7 +30,7 @@ export function AccountFrame({ eyebrow, title, danger, demoNote, info, children 
       {!sb ? (
         <div className="notice">{demoNote}</div>
       ) : !ctx ? (
-        <EmailSignIn sb={sb} onSignedIn={onSignedIn} intro="Sign in with the email on your Poddn account. We’ll send a 6-digit code." />
+        <SignInPanel sb={sb} onSignedIn={onSignedIn} intro="Log in to your Poddn account to continue." />
       ) : (
         <>
           <p className="faint" style={{ margin: 0, fontSize: 13.5 }}>

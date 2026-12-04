@@ -68,7 +68,7 @@ export default function Home() {
               <p className="lead">Say what you think. Real people hear it.</p>
               <div className="ctas">
                 <Link href="/listen" className="btn btn-primary">Start listening <ArrowRightIcon size={18} /></Link>
-                <Link href="/login" className="btn btn-glass">Claim your @name</Link>
+                <Link href="/signup" className="btn btn-glass">Claim your @name</Link>
               </div>
             </div>
             {hero && <BlurbStage blurb={hero} badge="Tap play — this is a real pod" orbSize={190} />}
@@ -100,7 +100,7 @@ export default function Home() {
               <p className="sub">
                 Scripts, edits, thumbnails — all free now. What’s scarce is someone who actually thought about it. That’s you.
               </p>
-              <Link href="/login" className="l-link">Say yours <ArrowRightIcon size={18} /></Link>
+              <Link href="/signup" className="l-link">Say yours <ArrowRightIcon size={18} /></Link>
             </div>
           </div>
         </section>
@@ -155,7 +155,7 @@ export default function Home() {
               <h2><em>{BRAND.tagline}</em></h2>
               <p className="sub">Claim your @name before someone else does.</p>
               <div className="ctas">
-                <Link href="/login" className="btn btn-primary">Claim your @name <ArrowRightIcon size={18} /></Link>
+                <Link href="/signup" className="btn btn-primary">Claim your @name <ArrowRightIcon size={18} /></Link>
                 <Link href="/listen" className="btn btn-glass">Start listening</Link>
               </div>
             </div>

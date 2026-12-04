@@ -29,7 +29,7 @@ export function PrivacyContent() {
     >
       <H2 id="collect">What we collect</H2>
       <ul>
-        <li><b>Account:</b> your email address (for sign-in codes), username, display name, optional photo, bio and the topics you pick, and your date of birth (used only to check you meet our minimum age; it is never shown to anyone).</li>
+        <li><b>Account:</b> your email address (for confirming your account and password resets), a securely hashed password, username, display name, optional photo, bio and the topics you pick, and your date of birth (used only to check you meet our minimum age; it is never shown to anyone).</li>
         <li><b>What you post:</b> recordings (pods, voice replies, duets), the automatic transcript and captions, titles, captions and topics, and text comments.</li>
         <li><b>How you use {N}:</b> what you listen to and for how long, skips, likes, saves, shares, follows, searches, reports and blocks. These signals power your feed.</li>
         <li><b>Devices:</b> when you pair glasses, a speaker or a headset we store a hashed device token and, for Alexa, the Alexa account identifier Amazon gives us. We store push-notification tokens for your phone.</li>
@@ -115,7 +115,7 @@ export function TermsContent() {
 
       <H2 id="account">Your account</H2>
       <ul>
-        <li>Sign in uses one-time codes sent to your email. Keep your email account secure — anyone with access to it can sign in.</li>
+        <li>You log in with your email or username and a password. Keep your password private and your email account secure: anyone with access to your email can reset your password.</li>
         <li>Usernames follow our rules (3–24 characters; reserved and brand names aren’t available) and can be changed once every {HANDLE_CHANGE_COOLDOWN_DAYS} days. We may reclaim usernames that impersonate, infringe a trademark or sit unused.</li>
         <li>You’re responsible for what happens through your account, including from devices you’ve paired.</li>
       </ul>
@@ -266,8 +266,9 @@ export function SupportContent() {
     >
       <H2 id="signin">Signing in</H2>
       <ul>
-        <li>{N} has no passwords. Enter your email and we send a 6-digit code. It can take a minute; check spam and promotions folders.</li>
-        <li>Codes expire after a few minutes. Request a new one if it’s been a while.</li>
+        <li>Log in with your email or username and your password.</li>
+        <li>Forgot it? Choose “Forgot password?” and we email a 6-digit code to set a new one. It can take a minute; check spam and promotions folders.</li>
+        <li>Codes expire after an hour. Request a new one if it’s been a while.</li>
       </ul>
       <H2 id="posting">Posting</H2>
       <ul>

@@ -1,10 +1,10 @@
 'use client';
-/** Header sign-in state: "Sign in" when signed out, an @handle menu when signed in. */
+/** Header account state: "Log in" / "Sign up" when signed out, an @handle menu when signed in. */
 import type { Session } from '@supabase/supabase-js';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { fetchOwnHandle } from '@/lib/account';
-import { loginHref } from '@/lib/auth';
+import { loginHref, signupHref } from '@/lib/auth';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
 
 type State = { status: 'loading' } | { status: 'out' } | { status: 'in'; email: string | null; handle: string | null };
@@ -48,10 +48,12 @@ export function AuthNav({ variant = 'site' }: { variant?: 'site' | 'listener' })
   if (!sb) return variant === 'site' ? <Link href="/link">Pair a device</Link> : null;
   if (state.status === 'loading') return <span className="auth-placeholder" aria-hidden />;
   if (state.status === 'out') {
+    if (variant === 'listener') return <Link href={loginHref(here)} className="btn btn-glass btn-sm auth-signin">Log in</Link>;
     return (
-      <Link href={loginHref(here)} className={variant === 'listener' ? 'btn btn-glass btn-sm auth-signin' : 'auth-signin'}>
-        Sign in
-      </Link>
+      <>
+        <Link href={loginHref(here)} className="auth-signin">Log in</Link>
+        <Link href={signupHref(here)} className="auth-signin hide-sm">Sign up</Link>
+      </>
     );
   }
 
@@ -69,12 +71,13 @@ export function AuthNav({ variant = 'site' }: { variant?: 'site' | 'listener' })
         <Link role="menuitem" href="/link">Pair a device</Link>
         <Link role="menuitem" href="/account/export">Download your data</Link>
         <Link role="menuitem" href="/account/delete">Delete account</Link>
+        <Link role="menuitem" href="/reset-password">Change password</Link>
         <button
           role="menuitem"
           type="button"
           onClick={() => void sb.auth.signOut().then(() => window.location.reload())}
         >
-          Sign out
+          Log out
         </button>
       </div>
     </details>

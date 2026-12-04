@@ -31,7 +31,8 @@ export function SiteFooter() {
       </nav>
       <nav aria-label="Footer">
         <Link href="/listen">Listen</Link>
-        <Link href="/login">Sign in</Link>
+        <Link href="/signup">Sign up</Link>
+        <Link href="/login">Log in</Link>
         <Link href="/link">Pair a device</Link>
         <Link href="/guidelines">Guidelines</Link>
         <Link href="/safety">Safety</Link>

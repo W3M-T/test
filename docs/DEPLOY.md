@@ -12,19 +12,17 @@ outputs of the previous ones.
    npx supabase link --project-ref <ref>
    npx supabase db push            # runs supabase/migrations/* (schema, RPCs, RLS, buckets, realtime)
    ```
-3. **Email (Resend).** Supabase's built-in sender only delivers to members of your Supabase org and is
-   rate-limited, so open sign-up needs custom SMTP. We use **Resend**:
+3. **Email (Resend).** The web app sends its own auth email (sign-up codes, password resets) through
+   Resend's API (`RESEND_API_KEY` in Vercel); Supabase never emails web users.
    1. Resend → **Domains** → add `poddn.com` → add the DKIM (`resend._domainkey`), SPF/MX (`send`) and
       DMARC (`_dmarc`) records it shows at the DNS host (GoDaddy) → wait for **Verified**.
-   2. Resend → **Integrations → Supabase** → pick the Poddn project (fills in SMTP for you), or set
-      **Auth → SMTP settings** by hand: host `smtp.resend.com`, port `465`, user `resend`, password = a
-      Resend API key with *sending* access, sender `login@poddn.com`, name `Poddn`.
-   3. **Auth → Rate limits**: raise *emails sent per hour* (the default is tiny; ~100/h for launch).
-   4. **Auth → Providers → Email**: enabled, “Confirm email” off (the code *is* the confirmation),
-      **Email OTP expiration `600`** seconds and OTP length `6`.
-   5. **Auth → Email templates → Magic Link** and **Confirm signup**: subject `Your Poddn code: {{ .Token }}`,
-      body = [`supabase/templates/sign_in_code.html`](../supabase/templates/sign_in_code.html) (6-digit code
-      for `/login` plus the `{{ .ConfirmationURL }}` one-tap link, handled by `/auth/callback`).
+   2. Resend → **API keys** → create one with *sending* access → Vercel env `RESEND_API_KEY`.
+   3. **Auth → Providers → Email**: enabled, **Confirm email on** (the emailed code confirms the account).
+   4. Optional (mobile app, which still uses Supabase's email code): Resend → **Integrations → Supabase**,
+      or **Auth → SMTP** by hand: `smtp.resend.com`, port `465`, user `resend`, password = the API key,
+      sender `login@poddn.com`, name `Poddn`; and paste
+      [`supabase/templates/sign_in_code.html`](../supabase/templates/sign_in_code.html) into **Auth → Email
+      templates → Magic Link** and **Confirm signup**.
 4. **Auth → URL configuration**: site URL `https://poddn.com`; redirect URLs `https://poddn.com/**`,
    `https://www.poddn.com/**`, `poddn://**`.
 5. Optional demo content: `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… npm run seed:demo -w @poddn/worker`.
@@ -44,7 +42,8 @@ See [`apps/web/README.md`](../apps/web/README.md). Import the repo, **Root Direc
 | Variable | Value |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | from step 1 |
-| `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | from step 1 (server only) |
+| `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | from step 1 (server only; required for sign-up, reset and username login) |
+| `RESEND_API_KEY` | from step 3 (server only) |
 | `NEXT_PUBLIC_SITE_URL` | `https://poddn.com` (must be https for Alexa audio) |
 | `ALEXA_SKILL_ID` | from step 4 |
 | `APPLE_TEAM_ID`, `ANDROID_CERT_SHA256` | for universal links (step 5) |

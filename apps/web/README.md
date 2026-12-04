@@ -8,9 +8,12 @@ Next.js 16 (App Router, Turbopack) deployed on **Vercel**.
 | `/listen` | Web + Meta Quest listener: vertical snap feed, keyboard, Gamepad API, voice commands, narrator. `?mode=trending`, `?topic=science`, `?b=<blurb id>` |
 | `/b/[id]` | Share page: player, transcript, voice replies, comments, OG image (`/b/[id]/opengraph-image`) and `og:audio` |
 | `/u/[handle]` (`/@handle`) | Profile |
-| `/login` | Branded sign-in / sign-up: email → 6-digit code → profile setup (username, date of birth, topics). `?next=` returns you to a same-site path |
-| `/auth/callback` | Finishes sign-in when someone taps the email link instead of typing the code (PKCE `code` or `token_hash`) |
-| `/link` | Enter a device pairing code (email one-time-code sign-in) |
+| `/signup` | Create an account: email + username (live availability) + password → 6-digit code from **our** email (Resend) → profile setup (display name, date of birth, topics) |
+| `/login` | Log in with email **or** username + password. `?next=` returns you to a same-site path |
+| `/forgot-password` → `/reset-password` | Email → 6-digit code (or the one-tap link) → new password |
+| `/api/auth/signup`, `/forgot`, `/login`, `/handle` | Server side of the above (service role, throttled): mints codes with Supabase's admin API and emails them through Resend, so Supabase itself never sends auth email. Username login resolves the email server-side |
+| `/auth/callback` | The one-tap link in our emails (`token_hash` + `type=signup` → profile setup, `type=recovery` → `/reset-password`) |
+| `/link` | Enter a device pairing code (logs in first if needed) |
 | `/mod` | **Moderator console** (noindex): reports queue with SLA timers, held-for-review blurbs, audit log, user drawer, keyboard shortcuts. Requires `profiles.role` = `moderator`/`admin`; demo mode shows labelled fixtures |
 | `/api/mod/audio?blurb_id=` | Short-lived signed URL for held/removed audio in the private `quarantine` bucket (moderators only; Bearer = Supabase access token) |
 | `/privacy`, `/terms`, `/guidelines`, `/safety`, `/support` | Legal + trust pages (drafts pending legal review — facts come from `@poddn/core` + `lib/legal.ts`) |
@@ -48,18 +51,19 @@ npm run build -w @poddn/web
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon / publishable key |
    | `NEXT_PUBLIC_SITE_URL` | `https://<your-domain>`: the primary domain, the one that does **not** redirect (canonical URLs, sitemap, share links and Alexa audio use it; https, Alexa only streams https) |
    | `SUPABASE_URL` | same as above (server) |
-   | `SUPABASE_SERVICE_ROLE_KEY` | service role key — server only, never `NEXT_PUBLIC_` |
+   | `SUPABASE_SERVICE_ROLE_KEY` | service role key — server only, never `NEXT_PUBLIC_`. **Required for sign-up, password reset and username login** |
+   | `RESEND_API_KEY` | Resend API key with sending access — **required** to send sign-up and reset emails |
+   | `EMAIL_FROM` | optional, default `Poddn <login@poddn.com>` (the domain must be verified in Resend) |
    | `ALEXA_SKILL_ID` | `amzn1.ask.skill.…` |
    | `ALEXA_VERIFY_SIGNATURE` | `true` (default in production) |
    | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | optional — forward server/browser errors to Sentry |
 
 3. In Supabase **Auth → URL configuration**: Site URL = `https://<your-domain>`; redirect URLs
    `https://<your-domain>/auth/callback`, `https://<your-domain>/link`, `poddn://**`.
-   **Auth → Email templates** (*Magic Link* and *Confirm signup*): paste
-   `supabase/templates/sign_in_code.html` (carries `{{ .Token }}`, the 6-digit code, and the
-   `{{ .ConfirmationURL }}` link that `/auth/callback` handles).
-   **Auth → SMTP**: Resend (`smtp.resend.com`, see `docs/DEPLOY.md`) — the built-in sender only delivers
-   to Supabase team members and is heavily rate-limited.
+   Auth email is ours: `/api/auth/*` mints codes with the admin API and sends them through Resend,
+   so Supabase's email templates and SMTP aren't used by the web app. Keep **Auth → Providers → Email →
+   Confirm email** on (the 6-digit code is the confirmation). Setting Resend as Supabase's SMTP is still
+   worth doing for the mobile app, which uses Supabase's own email code sign-in.
 4. Point the Alexa skill endpoint at `https://<your-domain>/api/alexa`.
 
 **Error reporting.** `instrumentation.ts` (`onRequestError`) logs every server error as one JSON line

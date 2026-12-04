@@ -549,6 +549,16 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 .login-form { display: flex; flex-direction: column; gap: 16px; margin: 0; }
 .login-row { display: flex; justify-content: space-between; gap: 12px; }
 .login-form .mod-link:disabled { opacity: 0.5; cursor: default; }
+.auth-switch { margin: 0; font-size: 14px; text-align: center; }
+.pw-input { position: relative; }
+.pw-input .input { width: 100%; padding-right: 68px; }
+.pw-toggle {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  border: 0; background: transparent; color: var(--text-2); font: inherit; font-size: 13px; font-weight: 600;
+  padding: 6px 10px; border-radius: 8px; cursor: pointer;
+}
+.pw-toggle:hover, .pw-toggle:focus-visible { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+.handle-note .bad { color: #ffb3b3; }
 .handle-input { display: flex; align-items: center; gap: 8px; }
 .handle-input > span { font-weight: 800; color: var(--text-3); font-size: 18px; }
 .handle-input .input { flex: 1; }

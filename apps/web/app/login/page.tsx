@@ -1,27 +1,13 @@
-import { brandHue } from '@poddn/core';
 import type { Metadata } from 'next';
-import { LoginFlow } from '@/components/auth/LoginFlow';
-import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
-import { Aurora } from '@/components/Visuals';
-import { safeNext } from '@/lib/auth';
+import { AUTH_ROBOTS, AuthPage, type AuthSearchParams } from '@/components/auth/AuthPage';
 
 export const metadata: Metadata = {
-  title: 'Sign in',
-  description: 'Sign in to Poddn or create an account with a 6-digit email code. No passwords.',
+  title: 'Log in',
+  description: 'Log in to Poddn with your email or username.',
   alternates: { canonical: '/login' },
-  robots: { index: false, follow: false },
+  robots: AUTH_ROBOTS,
 };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string; done?: string }> }) {
-  const { next, error, done } = await searchParams;
-  return (
-    <>
-      <SiteHeader hideAuth />
-      <main className="center-wrap">
-        <Aurora hue={brandHue} />
-        <LoginFlow next={safeNext(next)} initialError={error ?? null} fromLink={done === '1'} />
-      </main>
-      <SiteFooter />
-    </>
-  );
+export default function LoginPage({ searchParams }: { searchParams: AuthSearchParams }) {
+  return <AuthPage mode="login" searchParams={searchParams} />;
 }

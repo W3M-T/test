@@ -1,6 +1,6 @@
-<!-- Poddn sign-in email. Paste into Supabase → Auth → Email Templates → "Magic Link" AND "Confirm signup".
-     Subject for both: Your Poddn code: {{ .Token }}
-     {{ .Token }} is the 6-digit code /login asks for; {{ .ConfirmationURL }} signs in via /auth/callback. -->
+<!-- Poddn sign-in email for the MOBILE app (it still uses Supabase's email code). The web app sends its own
+     emails through Resend (apps/web/lib/email). Paste into Supabase → Auth → Email Templates → "Magic Link"
+     AND "Confirm signup". Subject for both: Your Poddn code: {{ .Token }} -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
