@@ -494,7 +494,7 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 .auth-menu > summary:hover { color: #fff; }
 .auth-avatar { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--grad); color: #fff; font-size: 13px; font-weight: 800; }
 .auth-label { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.auth-dropdown { position: absolute; right: 0; top: calc(100% + 10px); z-index: 50; min-width: 210px; padding: 8px; display: flex; flex-direction: column; background: rgba(18, 12, 40, 0.97); backdrop-filter: blur(18px); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55); }
+.auth-dropdown { position: absolute; right: 0; top: calc(100% + 10px); z-index: 50; min-width: 210px; padding: 8px; display: flex; flex-direction: column; background: var(--bg-raised); border: 1px solid var(--glass-border); border-radius: 18px; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6); }
 .auth-dropdown a, .auth-dropdown button { text-align: left; padding: 10px 12px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-2); background: none; border: 0; cursor: pointer; }
 .auth-dropdown a:hover, .auth-dropdown button:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
 .auth-menu-listener .auth-label { display: none; }

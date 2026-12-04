@@ -63,7 +63,7 @@ export function AuthNav({ variant = 'site' }: { variant?: 'site' | 'listener' })
         <span className="auth-avatar" aria-hidden>{initial}</span>
         <span className="auth-label">{label}</span>
       </summary>
-      <div className="glass auth-dropdown" role="menu">
+      <div className="auth-dropdown" role="menu">
         {state.handle && <Link role="menuitem" href={`/u/${state.handle}`}>Your profile</Link>}
         <Link role="menuitem" href="/listen">Listen</Link>
         <Link role="menuitem" href="/link">Pair a device</Link>
