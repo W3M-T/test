@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { FollowButton } from '@/components/FollowButton';
 import { VerifiedIcon } from '@/components/Icons';
+import { AppNav } from '@/components/AppNav';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 import { Aurora, Avatar } from '@/components/Visuals';
 import { getReadStore } from '@/lib/store';
@@ -87,6 +88,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
         </div>
       </main>
       <SiteFooter />
+      <AppNav />
     </>
   );
 }

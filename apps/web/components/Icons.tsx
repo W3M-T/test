@@ -31,6 +31,18 @@ export const MicIcon = (p: P) => (
   </svg>
 );
 
+export const HomeIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M3.5 10.5 12 3.5l8.5 7" />
+    <path d="M5.5 9v11h13V9" />
+  </svg>
+);
+export const UserIcon = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 20.5c1.4-4 4.4-6 8-6s6.6 2 8 6" />
+  </svg>
+);
 export const ReplyIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M4.5 18.5V7.8A3.3 3.3 0 0 1 7.8 4.5h8.4a3.3 3.3 0 0 1 3.3 3.3v5.4a3.3 3.3 0 0 1-3.3 3.3H8.4l-3.9 2Z" />

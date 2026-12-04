@@ -19,6 +19,7 @@ import { useHandsFreeDevice } from '@/lib/device';
 import { earcon, say, stopSpeaking } from '@/lib/sound';
 import { usePlayback } from '@/lib/use-playback';
 import { useSpeechCommands } from '@/lib/use-speech';
+import { AppNav } from './AppNav';
 import { AuthNav } from './auth/AuthNav';
 import { ActionRail, GlassCard } from './BlurbCardView';
 import { Logo, MicIcon, NarratorIcon, PlayIcon } from './Icons';
@@ -446,6 +447,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
                 </button>
               </>
             )}
+            <Link href="/record" className="btn btn-primary btn-sm rec-cta"><MicIcon size={18} /> Record</Link>
             <AuthNav variant="listener" />
           </div>
         </div>
@@ -481,9 +483,10 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
           <div className="glass panel">
             <Logo size={44} />
             <h2 style={{ margin: 0 }}>{emptyMessage}</h2>
-            <p className="muted" style={{ margin: 0 }}>Have something to say? Record a pod in the Poddn app — or say “record” on your glasses.</p>
+            <p className="muted" style={{ margin: 0 }}>Have something to say? Record a pod right here, in the Poddn app, or say “record” on your glasses.</p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
-              <button className="btn btn-primary btn-sm" onClick={() => void switchFeed('for_you', null)}>Back to For You</button>
+              <Link href="/record" className="btn btn-primary btn-sm"><MicIcon size={16} /> Record a pod</Link>
+              <button className="btn btn-glass btn-sm" onClick={() => void switchFeed('for_you', null)}>Back to For You</button>
               <button className="btn btn-glass btn-sm" onClick={() => void switchFeed('trending', null)}>Trending</button>
             </div>
           </div>
@@ -512,6 +515,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
       </div>
 
       {toast && <div className="glass toast" role="status">{toast}</div>}
+      <AppNav />
     </div>
   );
 }

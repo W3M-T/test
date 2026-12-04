@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BlurbStage } from '@/components/BlurbStage';
 import { VerifiedIcon } from '@/components/Icons';
+import { AppNav } from '@/components/AppNav';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 import { JsonLd } from '@/components/JsonLd';
 import { Aurora, Avatar, topicHue } from '@/components/Visuals';
@@ -118,6 +119,7 @@ export default async function BlurbPage({ params }: { params: Params }) {
         </div>
       </main>
       <SiteFooter />
+      <AppNav />
     </>
   );
 }
