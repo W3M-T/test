@@ -45,7 +45,7 @@ const P = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}
 const B = (n: number) => `00000000-0000-4000-9000-${String(n).padStart(12, '0')}`;
 
 export const DEMO_PROFILE_SEEDS: DemoProfileSeed[] = [
-  { id: P(1), handle: 'poddn', display_name: 'Poddn', bio: 'Everybody has a mic. Everybody has an audience.', is_verified: true, tts_voice: 'sage', tts_style: 'Warm, welcoming, unhurried. Like a friendly host opening a room.', follower_count: 48200, following_count: 12, topics: ['technology', 'culture'] },
+  { id: P(1), handle: 'poddn', display_name: 'Poddn', bio: 'Now you’re Poddn.', is_verified: true, tts_voice: 'sage', tts_style: 'Warm, welcoming, unhurried. Like a friendly host opening a room.', follower_count: 48200, following_count: 12, topics: ['technology', 'culture'] },
   { id: P(2), handle: 'maya.talks', display_name: 'Maya Okafor', bio: 'Product person. Thinks out loud about tech and the internet.', tts_voice: 'coral', tts_style: 'Thoughtful and conversational, like talking to a friend over coffee. Natural pauses.', follower_count: 3120, following_count: 210, topics: ['technology', 'culture'] },
   { id: P(3), handle: 'dre_builds', display_name: 'Dre Lewis', bio: 'Boring businesses, real money.', tts_voice: 'ash', tts_style: 'Confident, energetic, a little playful. Spontaneous, like a voice memo.', follower_count: 12, following_count: 88, topics: ['business', 'money'] },
   { id: P(4), handle: 'sofi.r', display_name: 'Sofía Ramos', bio: 'Notes on love, friendship and being a person.', tts_voice: 'nova', tts_style: 'Gentle, sincere, intimate. Speaking softly to one person.', follower_count: 9870, following_count: 301, topics: ['relationships', 'health'] },

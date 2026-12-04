@@ -18,7 +18,7 @@ export default function Me() {
     return (
       <View style={[styles.root, styles.center]}>
         <Aurora topic={null} active={false} />
-        <EmptyState icon="mic" title="Everybody has a mic" body="Sign in to post blurbs, reply with your voice, and pair your glasses or speaker." action={<GradientButton title="Sign in" onPress={() => router.push('/sign-in')} />} />
+        <EmptyState icon="mic" title="Everybody has an audience" body="Sign in to post blurbs, reply with your voice, and pair your glasses or speaker." action={<GradientButton title="Sign in" onPress={() => router.push('/sign-in')} />} />
       </View>
     );
   }

@@ -4,7 +4,7 @@
  */
 export const BRAND = {
   name: 'Poddn',
-  tagline: 'Everybody has a mic. Everybody has an audience.',
+  tagline: 'Now you’re Poddn.',
   shortPitch: 'A feed of people talking. Press record and say what you think.',
   scheme: 'poddn',
   webHost: 'poddn.app',
