@@ -1,0 +1,46 @@
+<!-- Poddn sign-in email. Paste into Supabase → Auth → Email Templates → "Magic Link" AND "Confirm signup".
+     Subject for both: Your Poddn code: {{ .Token }}
+     {{ .Token }} is the 6-digit code /login asks for; {{ .ConfirmationURL }} signs in via /auth/callback. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Your Poddn code</title>
+</head>
+<body style="margin:0;padding:0;background:#050505;">
+  <div style="display:none;max-height:0;overflow:hidden;">Your code is {{ .Token }}. It expires in 10 minutes.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#050505;">
+    <tr>
+      <td align="center" style="padding:40px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#0e0f12;border:1px solid #1d2026;border-radius:20px;">
+          <tr>
+            <td style="padding:36px 32px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+              <img src="https://poddn.com/icon-192.png" width="44" height="44" alt="Poddn" style="display:block;border-radius:12px;">
+              <h1 style="margin:24px 0 8px;font-size:22px;line-height:1.3;font-weight:700;color:#ffffff;">Your sign-in code</h1>
+              <p style="margin:0;font-size:15px;line-height:1.5;color:#a6adbb;">Enter this code on Poddn to sign in. It expires in 10 minutes.</p>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:24px 32px;">
+              <div style="font-family:'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:34px;letter-spacing:10px;font-weight:700;color:#11e8f9;background:#00131f;border:1px solid #0b3a52;border-radius:14px;padding:16px 8px 16px 18px;">{{ .Token }}</div>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:0 32px 28px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+              <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#08bef5;color:#00131f;font-size:15px;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:999px;">Or sign in with one tap</a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0 32px 32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:#6b7280;">
+              Didn’t ask for this? You can ignore this email; nobody can sign in without the code.<br>
+              Now you’re Poddn. · <a href="https://poddn.com" style="color:#6b7280;">poddn.com</a> · <a href="mailto:support@poddn.com" style="color:#6b7280;">support@poddn.com</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

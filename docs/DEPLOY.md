@@ -12,13 +12,21 @@ outputs of the previous ones.
    npx supabase link --project-ref <ref>
    npx supabase db push            # runs supabase/migrations/* (schema, RPCs, RLS, buckets, realtime)
    ```
-3. **Auth → Providers → Email**: enabled, “Confirm email” off is fine (the code *is* the confirmation).
-   **Auth → Email templates → Magic Link** and **Confirm signup**: include `{{ .Token }}` so users get a
-   6-digit code for `/login` (the link in `{{ .ConfirmationURL }}` also works via `/auth/callback`).
-   **Auth → SMTP settings**: add a custom SMTP sender (e.g. Resend, Postmark, SES). The built-in sender
-   only delivers to members of your Supabase org and is rate-limited — open sign-up needs custom SMTP.
-4. **Auth → URL configuration**: site URL = your Vercel domain; redirect URLs
-   `https://<domain>/auth/callback`, `https://<domain>/link`, `poddn://**`.
+3. **Email (Resend).** Supabase's built-in sender only delivers to members of your Supabase org and is
+   rate-limited, so open sign-up needs custom SMTP. We use **Resend**:
+   1. Resend → **Domains** → add `poddn.com` → add the DKIM (`resend._domainkey`), SPF/MX (`send`) and
+      DMARC (`_dmarc`) records it shows at the DNS host (GoDaddy) → wait for **Verified**.
+   2. Resend → **Integrations → Supabase** → pick the Poddn project (fills in SMTP for you), or set
+      **Auth → SMTP settings** by hand: host `smtp.resend.com`, port `465`, user `resend`, password = a
+      Resend API key with *sending* access, sender `login@poddn.com`, name `Poddn`.
+   3. **Auth → Rate limits**: raise *emails sent per hour* (the default is tiny; ~100/h for launch).
+   4. **Auth → Providers → Email**: enabled, “Confirm email” off (the code *is* the confirmation),
+      **Email OTP expiration `600`** seconds and OTP length `6`.
+   5. **Auth → Email templates → Magic Link** and **Confirm signup**: subject `Your Poddn code: {{ .Token }}`,
+      body = [`supabase/templates/sign_in_code.html`](../supabase/templates/sign_in_code.html) (6-digit code
+      for `/login` plus the `{{ .ConfirmationURL }}` one-tap link, handled by `/auth/callback`).
+4. **Auth → URL configuration**: site URL `https://poddn.com`; redirect URLs `https://poddn.com/**`,
+   `https://www.poddn.com/**`, `poddn://**`.
 5. Optional demo content: `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… npm run seed:demo -w @poddn/worker`.
 
 ## 2. Railway (worker)

@@ -53,10 +53,11 @@ npm run build -w @poddn/web
 
 3. In Supabase **Auth → URL configuration**: Site URL = `https://<your-domain>`; redirect URLs
    `https://<your-domain>/auth/callback`, `https://<your-domain>/link`, `poddn://**`.
-   **Auth → Email templates** (*Magic Link* and *Confirm signup*): include `{{ .Token }}` so the email
-   carries the 6-digit code; keep `{{ .ConfirmationURL }}` too — `/auth/callback` handles the link.
-   **Auth → SMTP**: set a custom SMTP sender before inviting anyone outside your Supabase team — the
-   built-in sender only delivers to team members and is heavily rate-limited.
+   **Auth → Email templates** (*Magic Link* and *Confirm signup*): paste
+   `supabase/templates/sign_in_code.html` (carries `{{ .Token }}`, the 6-digit code, and the
+   `{{ .ConfirmationURL }}` link that `/auth/callback` handles).
+   **Auth → SMTP**: Resend (`smtp.resend.com`, see `docs/DEPLOY.md`) — the built-in sender only delivers
+   to Supabase team members and is heavily rate-limited.
 4. Point the Alexa skill endpoint at `https://<your-domain>/api/alexa`.
 
 **Error reporting.** `instrumentation.ts` (`onRequestError`) logs every server error as one JSON line
