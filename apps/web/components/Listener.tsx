@@ -18,6 +18,7 @@ import { clientIsDemo, fetchFeed, recordListen, recordShare, setFollow, setLike,
 import { earcon, say, stopSpeaking } from '@/lib/sound';
 import { usePlayback } from '@/lib/use-playback';
 import { useSpeechCommands } from '@/lib/use-speech';
+import { AuthNav } from './auth/AuthNav';
 import { ActionRail, GlassCard } from './BlurbCardView';
 import { Logo, MicIcon, NarratorIcon, PlayIcon } from './Icons';
 import { ampAt, Aurora, topicHue, VoiceOrb } from './Visuals';
@@ -221,7 +222,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
 
   // ---------------------------------------------------------------- actions
   const handleWrite = useCallback((res: WriteResult, revert: () => void) => {
-    if (res === 'signin') { revert(); showToast('Sign in at /link to like, save and follow.'); earcon('error'); }
+    if (res === 'signin') { revert(); showToast('Sign in (top right) to like, save and follow.'); earcon('error'); }
     if (res === 'error') { revert(); showToast('That didn’t save. Try again.'); earcon('error'); }
   }, [showToast]);
 
@@ -438,6 +439,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
             <button className={`icon-btn${speech.listening ? ' listening' : ''}`} onClick={startVoice} aria-label="Voice command" title="Voice command (V)">
               <MicIcon size={20} />
             </button>
+            <AuthNav variant="listener" />
           </div>
         </div>
         <div className="topics" role="toolbar" aria-label="Topics">

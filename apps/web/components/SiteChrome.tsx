@@ -1,8 +1,9 @@
 import { BRAND } from '@poddn/core';
 import Link from 'next/link';
+import { AuthNav } from './auth/AuthNav';
 import { Logo } from './Icons';
 
-export function SiteHeader() {
+export function SiteHeader({ hideAuth = false }: { hideAuth?: boolean }) {
   return (
     <header className="site-header">
       <Link href="/" className="brand" aria-label={`${BRAND.name} home`}>
@@ -12,7 +13,7 @@ export function SiteHeader() {
       <nav className="nav" aria-label="Main">
         <Link href="/#devices" className="hide-sm">Devices</Link>
         <Link href="/#how" className="hide-sm">How it works</Link>
-        <Link href="/link">Pair a device</Link>
+        {!hideAuth && <AuthNav />}
         <Link href="/listen" className="btn btn-primary btn-sm">Start listening</Link>
       </nav>
     </header>
@@ -25,6 +26,7 @@ export function SiteFooter() {
       <span>© {new Date().getFullYear()} {BRAND.name}. {BRAND.tagline}</span>
       <nav aria-label="Footer">
         <Link href="/listen">Listen</Link>
+        <Link href="/login">Sign in</Link>
         <Link href="/link">Pair a device</Link>
         <Link href="/guidelines">Guidelines</Link>
         <Link href="/safety">Safety</Link>
