@@ -12,19 +12,19 @@
             "Alexa, ask podden to play tech"
           ],
           "keywords": ["podcast", "voices", "social", "audio", "stories", "opinions"],
-          "smallIconUri": "https://REPLACE_WITH_YOUR_DOMAIN/icon-108.png",
-          "largeIconUri": "https://REPLACE_WITH_YOUR_DOMAIN/icon-512.png"
+          "smallIconUri": "https://poddn.com/icon-108.png",
+          "largeIconUri": "https://poddn.com/icon-512.png"
         }
       },
       "isAvailableWorldwide": false,
       "distributionCountries": ["US"],
-      "testingInstructions": "Say 'Alexa, open podden' to start playback. Linking is optional: say 'link my account' to hear a 6-digit code, then enter it at https://REPLACE_WITH_YOUR_DOMAIN/link after signing in with an email code.",
+      "testingInstructions": "Say 'Alexa, open podden' to start playback. Linking is optional: say 'link my account' to hear a 6-digit code, then enter it at https://poddn.com/link after signing in with an email code.",
       "category": "SOCIAL_NETWORKING"
     },
     "apis": {
       "custom": {
         "endpoint": {
-          "uri": "https://REPLACE_WITH_YOUR_DOMAIN/api/alexa",
+          "uri": "https://poddn.com/api/alexa",
           "sslCertificateType": "Trusted"
         },
         "interfaces": [{ "type": "AUDIO_PLAYER" }]
@@ -39,8 +39,8 @@
       "containsAds": false,
       "locales": {
         "en-US": {
-          "privacyPolicyUrl": "https://REPLACE_WITH_YOUR_DOMAIN/privacy",
-          "termsOfUseUrl": "https://REPLACE_WITH_YOUR_DOMAIN/terms"
+          "privacyPolicyUrl": "https://poddn.com/privacy",
+          "termsOfUseUrl": "https://poddn.com/terms"
         }
       }
     }

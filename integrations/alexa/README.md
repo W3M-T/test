@@ -33,7 +33,8 @@ Listening is reported from `PlaybackFinished` (completed) and `PlaybackStopped`
 
 ```bash
 npm i -g ask-cli && ask configure
-# Replace REPLACE_WITH_YOUR_DOMAIN in skill-package/skill.json with your Vercel domain.
+# skill-package/skill.json points at https://poddn.com. Alexa does not follow redirects to the
+# endpoint, so poddn.com must serve directly (www → apex in Vercel, not apex → www).
 cd integrations/alexa
 ask deploy              # creates/updates the skill + interaction model
 ask smapi get-skill-status -s <skill-id>
@@ -50,8 +51,8 @@ Then set `ALEXA_SKILL_ID=<skill-id>` and `ALEXA_VERIFY_SIGNATURE=true` on Vercel
 - [x] AudioPlayer built-ins: Pause, Resume, Next, Previous, StartOver; Loop/Shuffle/Repeat answer “not supported”
 - [x] AudioPlayer + PlaybackController requests answer with directives only (no speech)
 - [x] HTTPS audio URLs with a trusted certificate (Supabase Storage / Vercel)
-- [ ] Icons are served at `/icon-108.png` and `/icon-512.png`; privacy policy (`/privacy`) and terms
-      (`/terms`) live on the web app — replace `REPLACE_WITH_YOUR_DOMAIN` in `skill.json` with the production domain
+- [x] Icons are served at `/icon-108.png` and `/icon-512.png`; privacy policy (`/privacy`) and terms
+      (`/terms`) live on the web app; `skill.json` points at `https://poddn.com`
       (the pages carry a “Draft — pending legal review” banner until counsel signs off)
 - [x] `usesPersonalInfo: true` — the skill links an Alexa account to a Poddn account (pairing code bound to the
       Alexa `userId`) and records likes, saves, follows, comments and listens for linked users

@@ -37,11 +37,16 @@ See [`apps/web/README.md`](../apps/web/README.md). Import the repo, **Root Direc
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | from step 1 |
 | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | from step 1 (server only) |
-| `NEXT_PUBLIC_SITE_URL` | `https://<your-domain>` (must be https for Alexa audio) |
+| `NEXT_PUBLIC_SITE_URL` | `https://poddn.com` (must be https for Alexa audio) |
 | `ALEXA_SKILL_ID` | from step 4 |
 | `APPLE_TEAM_ID`, `ANDROID_CERT_SHA256` | for universal links (step 5) |
 
 `ALEXA_VERIFY_SIGNATURE` defaults to on in production; only set it to `false` for local testing.
+
+**Domain.** Production is `poddn.com` (registered at GoDaddy; apex A record and `www` CNAME point at
+Vercel). Serve the apex directly and redirect `www.poddn.com` → `poddn.com`: Apple fetches
+`/.well-known/apple-app-site-association` without following redirects (universal links), and Alexa
+does not follow redirects to the skill endpoint.
 
 ## 4. Alexa skill
 
