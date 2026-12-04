@@ -7,7 +7,8 @@
  *   OPENAI_API_KEY=... npm run demo:audio -w @poddn/worker [-- --only 01,02] [-- --force]
  *
  * TTS output is cached in services/worker/tmp/demo-cache, so re-runs only re-process.
- * Every voice is synthetic; none are real people.
+ * Every TTS voice is synthetic; none are real people. Seeds marked `recorded` are real
+ * recordings and are skipped.
  */
 import { copyFile, mkdir, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -39,7 +40,7 @@ async function main() {
     ? JSON.parse(await import('node:fs/promises').then((fs) => fs.readFile(MEDIA_JSON, 'utf8')))
     : {};
   const media: Record<string, DemoMediaEntry> = { ...existing };
-  const seeds = DEMO_BLURB_SEEDS.filter((s) => !only || only.has(demoAudioKey(s.id).slice(5, 7)));
+  const seeds = DEMO_BLURB_SEEDS.filter((s) => !s.recorded && (!only || only.has(demoAudioKey(s.id).slice(5, 7))));
 
   const queue = [...seeds];
   const report: { key: string; ms: number; kb: number; lufs: number | null; segments: number }[] = [];

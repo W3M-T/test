@@ -4,7 +4,8 @@
  * (TTS → the real Poddn audio pipeline), which also writes demo-media.json with the
  * measured durations, waveforms and timestamped transcripts.
  *
- * Every voice here is a synthetic demo voice. None are real people.
+ * Every voice here is a synthetic demo voice, none of them real people, except seeds marked
+ * `recorded`: those are real recordings by the Poddn team (the landing page plays #13).
  */
 import { synthesizeSegments } from './captions';
 import { kindForDuration } from './formats';
@@ -38,6 +39,8 @@ export interface DemoBlurbSeed {
   is_anonymous?: boolean;
   parent?: string; // blurb id
   is_duet?: boolean;
+  /** Real recording (not TTS): build-demo-audio leaves its audio and timings alone. */
+  recorded?: boolean;
   stats: { listens: number; likes: number; replies: number; comments: number; shares: number; saves: number };
 }
 
@@ -128,6 +131,12 @@ export const DEMO_BLURB_SEEDS: DemoBlurbSeed[] = [
     title: 'Just tell me the chicken.',
     script: "Why does every recipe online start with a life story? I don't need to know about your grandmother's summer in Tuscany. I need to know how long the chicken goes in. Just tell me the chicken.",
     stats: { listens: 40100, likes: 7700, replies: 450, comments: 300, shares: 2200, saves: 900 },
+  },
+  {
+    id: B(13), author: 'poddn', topic: 'technology', minutes_ago: 2, recorded: true,
+    title: 'Having an opinion is more valuable than having an audience.',
+    script: "So I think we're entering an era where having an opinion is actually more valuable than having an audience. Think about it. We get all these tools to make content. AI can write the script, edit the video, make the thumbnail. Hell, some people are actually having AI to make the video itself. But the one thing it cannot do is have the real-life experience, take, or something that matters. So the scarce thing isn't just how many people you can reach. It's somebody who has thought about something long enough to say something real about it.",
+    stats: { listens: 0, likes: 0, replies: 0, comments: 0, shares: 0, saves: 0 },
   },
 ];
 

@@ -7,20 +7,12 @@ import {
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 import { Aurora } from '@/components/Visuals';
 import { demoBlurb } from '@/lib/demo-feed';
-import { getReadStore } from '@/lib/store';
 
-export const revalidate = 300;
+/** The landing card always plays the Poddn team's own recording (@poddn, demo blurb #13). */
+const HERO_BLURB_ID = '00000000-0000-4000-9000-000000000013';
 
-async function heroBlurb(): Promise<BlurbCard | null> {
-  const fallback = demoBlurb('00000000-0000-4000-9000-000000000002');
-  try {
-    const store = getReadStore();
-    if (store.mode === 'demo') return fallback;
-    const [top] = await store.feed({ mode: 'trending', limit: 1 });
-    return top ?? fallback;
-  } catch {
-    return fallback;
-  }
+function heroBlurb(): BlurbCard | null {
+  return demoBlurb(HERO_BLURB_ID);
 }
 
 const DEVICES = [
@@ -39,8 +31,8 @@ const CONTROLS = [
   ['Reply', 'Hold the mic', '“reply”', '“…leave a comment”', '—'],
 ];
 
-export default async function Home() {
-  const hero = await heroBlurb();
+export default function Home() {
+  const hero = heroBlurb();
   return (
     <>
       <SiteHeader />

@@ -1365,5 +1365,156 @@
     "text": "I need to know how long the chicken goes in."
    }
   ]
+ },
+ "00000000-0000-4000-9000-000000000013": {
+  "duration_ms": 42000,
+  "waveform": [
+   0.93,
+   0.86,
+   0.54,
+   0.75,
+   0.34,
+   0.75,
+   0.61,
+   0.55,
+   0.43,
+   0.06,
+   0.06,
+   0.81,
+   0.67,
+   0.78,
+   0.3,
+   0.53,
+   0.48,
+   0.06,
+   0.25,
+   0.64,
+   0.38,
+   0.06,
+   0.65,
+   0.56,
+   0.06,
+   0.64,
+   0.38,
+   0.06,
+   0.68,
+   0.86,
+   0.61,
+   0.61,
+   0.44,
+   0.26,
+   0.06,
+   0.72,
+   0.87,
+   0.61,
+   0.06,
+   0.61,
+   0.81,
+   0.53,
+   0.36,
+   0.33,
+   0.06,
+   0.06,
+   0.86,
+   0.98,
+   0.34,
+   0.06,
+   0.65,
+   0.77,
+   0.41,
+   0.06,
+   0.06,
+   1,
+   0.98,
+   0.98,
+   0.33,
+   0.65,
+   0.41,
+   0.06,
+   0.06,
+   0.06
+  ],
+  "transcript_segments": [
+   {
+    "start": 0,
+    "end": 1580,
+    "text": "So I think we're entering an era"
+   },
+   {
+    "start": 1580,
+    "end": 4350,
+    "text": "where having an opinion is actually more valuable"
+   },
+   {
+    "start": 4970,
+    "end": 6030,
+    "text": "than having an audience."
+   },
+   {
+    "start": 7110,
+    "end": 8150,
+    "text": "Think about it."
+   },
+   {
+    "start": 8220,
+    "end": 11270,
+    "text": "We get all these tools to make content."
+   },
+   {
+    "start": 12280,
+    "end": 13590,
+    "text": "AI can write the script,"
+   },
+   {
+    "start": 14650,
+    "end": 17470,
+    "text": "edit the video, make the thumbnail."
+   },
+   {
+    "start": 18300,
+    "end": 19850,
+    "text": "Hell, some people are actually"
+   },
+   {
+    "start": 19910,
+    "end": 21920,
+    "text": "having AI to make the video itself."
+   },
+   {
+    "start": 23290,
+    "end": 24800,
+    "text": "But the one thing it cannot do"
+   },
+   {
+    "start": 25750,
+    "end": 27600,
+    "text": "is have the real-life experience,"
+   },
+   {
+    "start": 27660,
+    "end": 29110,
+    "text": "take, or something that matters."
+   },
+   {
+    "start": 30360,
+    "end": 31720,
+    "text": "So the scarce thing isn't"
+   },
+   {
+    "start": 32780,
+    "end": 34760,
+    "text": "just how many people you can reach."
+   },
+   {
+    "start": 36060,
+    "end": 38340,
+    "text": "It's somebody who has thought about something long enough"
+   },
+   {
+    "start": 38630,
+    "end": 40300,
+    "text": "to say something real about it."
+   }
+  ]
  }
 }

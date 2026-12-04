@@ -36,8 +36,10 @@ send the new text with the recording so the captions match.
   (`.m4a`, `.wav` or `.mp3`), not a WhatsApp/iMessage-compressed copy.
 - Leave a second of silence at the start and end; it gets trimmed.
 
-## What happens with the file
+## Where it lives
 
-It goes through the same pipeline as every Poddn blurb: trim silence, loudness to −16 LUFS,
-mono AAC, waveform, and word-timed captions. Then it replaces `02.m4a` and its entry in
-`packages/core/src/demo-media.json`, and the landing page pins it as the hero.
+Recorded by the Poddn team and published as demo blurb **#13** (@poddn): `apps/web/public/demo/13.m4a`
+(also bundled in the app). It went through the standard blurb pipeline: silence trimmed, loudness
+normalised, mono AAC at 48 kbps (7.7 MB WAV → 256 KB). The caption timings live in
+`packages/core/src/demo-media.json`, and the seed is marked `recorded` so `npm run demo:audio` never overwrites it.
+The landing page pins this clip (`apps/web/app/page.tsx`).
