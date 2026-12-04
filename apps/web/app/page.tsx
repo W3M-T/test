@@ -1,12 +1,14 @@
-import { BRAND, KINDS, TIERS, brandHue, formatDuration, type BlurbCard } from '@poddn/core';
+import { BRAND, brandHue, type BlurbCard } from '@poddn/core';
+import Image, { type StaticImageData } from 'next/image';
 import Link from 'next/link';
 import { BlurbStage } from '@/components/BlurbStage';
-import {
-  ArrowRightIcon, EarbudsIcon, GlassesIcon, HeadsetIcon, MicIcon, ReplyIcon, SparkIcon, SpeakerIcon,
-} from '@/components/Icons';
+import { ArrowRightIcon, EarbudsIcon, GlassesIcon, HeadsetIcon, SpeakerIcon } from '@/components/Icons';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 import { Aurora } from '@/components/Visuals';
 import { demoBlurb } from '@/lib/demo-feed';
+import heardPhoto from '@/public/landing/heard.jpg';
+import takePhoto from '@/public/landing/take.jpg';
+import thoughtsPhoto from '@/public/landing/thoughts.jpg';
 
 /** The landing card always plays the Poddn team's own recording (@poddn, demo blurb #13). */
 const HERO_BLURB_ID = '00000000-0000-4000-9000-000000000013';
@@ -15,21 +17,26 @@ function heroBlurb(): BlurbCard | null {
   return demoBlurb(HERO_BLURB_ID);
 }
 
-const DEVICES = [
-  { icon: GlassesIcon, title: 'Smart glasses', body: 'Phone stays in your pocket. Temple tap to pause, swipe for the next voice, say “like that” or “reply”.' },
-  { icon: EarbudsIcon, title: 'Earbuds', body: 'The feed is your system playlist, so next/previous on any Bluetooth device moves through voices.' },
-  { icon: SpeakerIcon, title: 'Alexa', body: '“Alexa, open Poddn.” Lean back, skip, like, follow and ask “who is this?” — all by voice.' },
-  { icon: HeadsetIcon, title: 'VR headsets', body: 'Open Poddn in the Quest browser. Thumbstick to browse, trigger to like, A to pause.' },
-];
+const BEATS = [
+  ['Hit record.', 'No camera. No script. No edit.'],
+  ['Say it.', 'A quick thought or a full take. Your voice does the work.'],
+  ['Get heard.', 'People answer with their own voice. A conversation, not a comment section.'],
+] as const;
 
-const CONTROLS = [
-  ['Next blurb', 'Swipe up', 'Next-track gesture', '“Alexa, next”', 'Thumbstick down / ↓'],
-  ['Previous', 'Swipe down', 'Previous-track gesture', '“Alexa, previous”', 'Thumbstick up / ↑'],
-  ['Play / pause', 'Tap', 'Tap', '“Alexa, pause / resume”', 'A button / Space'],
-  ['Like', 'Double-tap / ♥', '“like that”', '“…tell Poddn I like this”', 'Trigger / L'],
-  ['Who’s talking', 'On screen', '“who is this”', '“…ask Poddn who this is”', 'On screen'],
-  ['Reply', 'Hold the mic', '“reply”', '“…leave a comment”', '—'],
-];
+const BUTS = [
+  ['I’ve got nothing to say.', 'You’ve had three opinions since breakfast.'],
+  ['I hate my voice.', 'Everyone does. Everyone else likes it fine.'],
+  ['Nobody will listen.', 'New voices get real listeners. Followers don’t decide who’s heard.'],
+  ['I’ll sound dumb.', 'Raw beats polished. Nobody here wants a press release.'],
+] as const;
+
+function Photo({ src, alt, sizes, position }: { src: StaticImageData; alt: string; sizes: string; position?: string }) {
+  return (
+    <div className="l-photo">
+      <Image src={src} alt={alt} fill sizes={sizes} placeholder="blur" style={{ objectFit: 'cover', objectPosition: position }} />
+    </div>
+  );
+}
 
 export default function Home() {
   const hero = heroBlurb();
@@ -42,131 +49,97 @@ export default function Home() {
           <div className="container hero-grid">
             <div>
               <span className="eyebrow">{BRAND.descriptor}</span>
-              <h1>
-                <em>Everybody has an audience.</em>
-              </h1>
-              <p className="lead">
-                {BRAND.name} is a feed of people talking. Short spoken thoughts you swipe through.
-              </p>
+              <h1><em>Everybody has an audience.</em></h1>
+              <p className="lead">Say what you think. Real people hear it.</p>
               <div className="ctas">
                 <Link href="/listen" className="btn btn-primary">Start listening <ArrowRightIcon size={18} /></Link>
-                <Link href="/link" className="btn btn-glass">Pair your glasses or Alexa</Link>
-              </div>
-              <div className="devices-row">
-                <span><GlassesIcon size={18} /> Glasses</span>
-                <span><EarbudsIcon size={18} /> Earbuds</span>
-                <span><SpeakerIcon size={18} /> Alexa</span>
-                <span><HeadsetIcon size={18} /> Quest</span>
+                <Link href="/login" className="btn btn-glass">Claim your @name</Link>
               </div>
             </div>
-            {hero && <BlurbStage blurb={hero} badge="Tap play — this is a real blurb" orbSize={210} />}
+            {hero && <BlurbStage blurb={hero} badge="Tap play — this is a real blurb" orbSize={190} />}
           </div>
         </section>
 
-        <section className="section" id="devices">
+        <section className="l-sec" id="why">
+          <div className="container l-split">
+            <Photo src={thoughtsPhoto} alt="A woman on a night bus, lost in thought" sizes="(max-width: 960px) 100vw, 560px" />
+            <div>
+              <span className="eyebrow">Why speak your mind</span>
+              <h2>Your best thoughts <em>die in your head.</em></h2>
+              <p className="sub">In the car. In the shower. On the walk home. Then they’re gone.</p>
+              <ul className="contrast">
+                <li>Text gets skimmed.</li>
+                <li>Video gets staged.</li>
+                <li>Voice gets <b>felt.</b></li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section className="l-sec">
+          <div className="container l-split flip">
+            <Photo src={takePhoto} alt="A man recording a voice note on a rooftop, mid-sentence" sizes="(max-width: 960px) 100vw, 560px" position="center 30%" />
+            <div>
+              <span className="eyebrow">Why it matters</span>
+              <h2>AI can make content. <em>It can’t have a take.</em></h2>
+              <p className="sub">
+                Scripts, edits, thumbnails — all free now. What’s scarce is someone who actually thought about it. That’s you.
+              </p>
+              <Link href="/login" className="l-link">Say yours <ArrowRightIcon size={18} /></Link>
+            </div>
+          </div>
+        </section>
+
+        <section className="l-sec" id="how">
           <div className="container">
-            <span className="eyebrow">Built for your ears first</span>
-            <h2>The screen is optional.</h2>
-            <p className="sub">
-              Every core action — listen, skip, like, save, follow, reply, record — works without looking at anything.
-              Hardware buttons first, then voice, then touch.
-            </p>
-            <div className="grid-4">
-              {DEVICES.map(({ icon: Icon, title, body }) => (
-                <div className="feature" key={title}>
-                  <div className="icon"><Icon size={24} /></div>
+            <span className="eyebrow">How {BRAND.name} works</span>
+            <h2>Hit record. Say it. <em>Get heard.</em></h2>
+            <div className="beats">
+              {BEATS.map(([title, body], i) => (
+                <div className="beat" key={title}>
+                  <span className="n">0{i + 1}</span>
                   <h3>{title}</h3>
                   <p>{body}</p>
                 </div>
               ))}
             </div>
-            <div className="table-wrap">
-              <table className="controls">
-                <thead>
-                  <tr><th>Action</th><th>Phone</th><th>Glasses / earbuds</th><th>Alexa</th><th>Quest (web)</th></tr>
-                </thead>
-                <tbody>
-                  {CONTROLS.map((row) => (
-                    <tr key={row[0]}>{row.map((c, i) => <td key={i}>{c}</td>)}</tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <p className="anywhere">
+              Listen anywhere:
+              <span><EarbudsIcon size={18} /> Earbuds</span>
+              <span><GlassesIcon size={18} /> Glasses</span>
+              <span><SpeakerIcon size={18} /> Alexa</span>
+              <span><HeadsetIcon size={18} /> Quest</span>
+            </p>
           </div>
         </section>
 
-        <section className="section" id="how">
+        <section className="l-sec">
           <div className="container">
-            <span className="eyebrow">How it works</span>
-            <h2>Hear something. Have a thought. Say it.</h2>
-            <div className="grid-3">
-              <div className="feature">
-                <span className="step">01</span>
-                <div className="icon"><SparkIcon size={24} /></div>
-                <h3>Hear something interesting</h3>
-                <p>For You mixes proven voices with brand-new ones. Live captions and transcripts let you read along or browse silently.</p>
-              </div>
-              <div className="feature">
-                <span className="step">02</span>
-                <div className="icon"><MicIcon size={24} /></div>
-                <h3>Press record — or just say “reply”</h3>
-                <p>Ninety seconds by default. Extended thoughts and deep dives are one tap away. Post anonymously if you need to.</p>
-              </div>
-              <div className="feature">
-                <span className="step">03</span>
-                <div className="icon"><ReplyIcon size={24} /></div>
-                <h3>Conversations branch</h3>
-                <p>Replies are voices too. One thought can grow into a conversation with hundreds of people — duets go straight to the feed.</p>
-              </div>
-            </div>
-            <div className="formats">
-              {Object.values(KINDS).map((k) => (
-                <div key={k.kind} className={`format${k.kind === 'blurb' ? ' default' : ''}`}>
-                  <b>{k.label}</b>
-                  <span>{k.kind === 'thought' ? '15–30 s' : `up to ${formatDuration(k.maxMs)}`}{k.kind === 'blurb' ? ' · default' : ''}</span>
+            <span className="eyebrow">Still thinking “but…”</span>
+            <h2>Every excuse, <em>answered.</em></h2>
+            <div className="buts">
+              {BUTS.map(([q, a]) => (
+                <div className="but" key={q}>
+                  <q>{q}</q>
+                  <p>{a}</p>
                 </div>
               ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="section">
-          <div className="container promise">
-            <div>
-              <span className="eyebrow">The algorithm promise</span>
-              <div className="big-stat" style={{ marginTop: 16 }}>12 followers<br /><em>→ 100,000</em></div>
-              <p className="sub" style={{ marginTop: 20 }}>
-                Follower count is not a ranking input. Every new blurb gets a real test audience, and earns the next one by
-                how people actually respond: listening through, replaying, replying with their own voice.
-              </p>
-            </div>
-            <div className="tiers">
-              {TIERS.map((t, i) => (
-                <div className="tier" key={t.name}>
-                  <b style={{ textTransform: 'capitalize' }}>{t.name}</b>
-                  <div className="bar"><span style={{ width: `${25 + i * 25}%` }} /></div>
-                  <small>{Number.isFinite(t.promoteAt) ? `${t.minListens.toLocaleString()}–${t.promoteAt.toLocaleString()} listens` : `${t.minListens.toLocaleString()}+ listens`}</small>
-                </div>
-              ))}
-              <p className="faint" style={{ margin: '6px 4px 0', fontSize: 13.5 }}>
-                Each tier is a bigger audience test. Voice replies and follows count most — they mean someone heard you and had something to say.
-              </p>
             </div>
           </div>
         </section>
 
         <div className="container">
-          <div className="cta-band">
-            <span className="eyebrow">Your turn</span>
-            <h2>What would you say if everyone could hear it?</h2>
-            <p className="sub" style={{ margin: '0 auto' }}>Start with listening. When you have a thought, you’ll know what to do.</p>
-            <div className="ctas">
-              <Link href="/listen" className="btn btn-primary">Open the feed <ArrowRightIcon size={18} /></Link>
-              <Link href="/link" className="btn btn-glass">Pair a device</Link>
+          <div className="l-cta">
+            <div className="copy">
+              <span className="eyebrow">Your turn</span>
+              <h2><em>{BRAND.tagline}</em></h2>
+              <p className="sub">Claim your @name before someone else does.</p>
+              <div className="ctas">
+                <Link href="/login" className="btn btn-primary">Claim your @name <ArrowRightIcon size={18} /></Link>
+                <Link href="/listen" className="btn btn-glass">Start listening</Link>
+              </div>
             </div>
-            <p className="faint" style={{ margin: '18px auto 0', fontSize: 13.5 }}>
-              Real voices, real rules: read our <Link href="/guidelines" style={{ textDecoration: 'underline' }}>Community Guidelines</Link>, how we keep people <Link href="/safety" style={{ textDecoration: 'underline' }}>safe</Link>, and our <Link href="/privacy" style={{ textDecoration: 'underline' }}>Privacy Policy</Link>.
-            </p>
+            <Photo src={heardPhoto} alt="A woman walking at dusk with earbuds in, smiling at what she hears" sizes="(max-width: 860px) 100vw, 520px" position="center 25%" />
           </div>
         </div>
       </main>

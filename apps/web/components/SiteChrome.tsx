@@ -11,7 +11,7 @@ export function SiteHeader({ hideAuth = false }: { hideAuth?: boolean }) {
         {BRAND.name}
       </Link>
       <nav className="nav" aria-label="Main">
-        <Link href="/#devices" className="hide-sm">Devices</Link>
+        <Link href="/#why" className="hide-sm">Why speak</Link>
         <Link href="/#how" className="hide-sm">How it works</Link>
         {!hideAuth && <AuthNav />}
         <Link href="/listen" className="btn btn-primary btn-sm">Start listening</Link>
