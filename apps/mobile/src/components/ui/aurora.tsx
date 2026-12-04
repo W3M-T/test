@@ -38,13 +38,13 @@ export const Aurora = memo(function Aurora({ topic, active = true }: { topic: st
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]} />
       <Animated.View style={[styles.blob, { top: -260, left: -240 }, blobA]}>
-        <Glow id={`a${uid}`} color={`hsl(${hue}, 90%, 60%)`} opacity={0.75} size={680} />
+        <Glow id={`a${uid}`} color={`hsl(${hue}, 90%, 60%)`} opacity={0.28} size={680} />
       </Animated.View>
       <Animated.View style={[styles.blob, { top: 120, right: -300 }, blobB]}>
-        <Glow id={`b${uid}`} color={`hsl(${(hue + 50) % 360}, 85%, 58%)`} opacity={0.55} size={620} />
+        <Glow id={`b${uid}`} color={`hsl(${(hue + 50) % 360}, 85%, 58%)`} opacity={0.2} size={620} />
       </Animated.View>
       <View style={[styles.blob, { bottom: -260, left: -200 }]}>
-        <Glow id={`c${uid}`} color="hsl(335, 100%, 60%)" opacity={0.4} size={560} />
+        <Glow id={`c${uid}`} color="hsl(335, 100%, 60%)" opacity={0.14} size={560} />
       </View>
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
         <Defs>

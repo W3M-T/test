@@ -32,7 +32,7 @@ export function Glass({
       {Platform.OS !== 'android' && <BlurView intensity={intensity} tint="dark" style={[StyleSheet.absoluteFill, styles.under]} />}
       <View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, styles.under, { backgroundColor: tint ?? (strong || Platform.OS === 'android' ? 'rgba(30,18,66,0.72)' : colors.glass) }]}
+        style={[StyleSheet.absoluteFill, styles.under, { backgroundColor: tint ?? (strong || Platform.OS === 'android' ? 'rgba(20,20,23,0.78)' : colors.glass) }]}
       />
       {children}
     </View>

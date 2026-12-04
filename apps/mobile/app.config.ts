@@ -15,7 +15,7 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   userInterfaceStyle: 'dark',
-  backgroundColor: '#0D0623',
+  backgroundColor: '#050505',
   ios: {
     bundleIdentifier: process.env.IOS_BUNDLE_ID ?? 'app.poddn.mobile',
     // v1 ships iPhone-only (no iPad layouts/screenshots yet).
@@ -32,7 +32,7 @@ const config: ExpoConfig = {
     package: process.env.ANDROID_PACKAGE ?? 'app.poddn.mobile',
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon.png',
-      backgroundColor: '#0D0623',
+      backgroundColor: '#050505',
     },
     permissions: ['RECORD_AUDIO', 'BLUETOOTH_CONNECT'],
     intentFilters: [
@@ -74,7 +74,7 @@ const config: ExpoConfig = {
       {
         image: './assets/images/splash-icon.png',
         imageWidth: 160,
-        backgroundColor: '#0D0623',
+        backgroundColor: '#050505',
       },
     ],
     [

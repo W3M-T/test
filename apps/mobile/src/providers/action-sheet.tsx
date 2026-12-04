@@ -90,7 +90,7 @@ export function useActionSheet() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
-  scrim: { backgroundColor: 'rgba(5,2,15,0.55)' },
+  scrim: { backgroundColor: 'rgba(0,0,0,0.6)' },
   sheetWrap: { paddingHorizontal: 10, gap: 8 },
   sheet: { borderRadius: 22 },
   header: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },

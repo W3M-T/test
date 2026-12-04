@@ -30,7 +30,7 @@ export function Avatar({
     <Image source={{ uri: author.avatar_url }} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" />
   ) : (
     <LinearGradient
-      colors={anonymous ? ['#3B2D6B', '#1E1544'] : [`hsl(${hue}, 80%, 64%)`, `hsl(${(hue + 50) % 360}, 75%, 42%)`]}
+      colors={anonymous ? ['#3A3A40', '#1A1A1E'] : [`hsl(${hue}, 80%, 64%)`, `hsl(${(hue + 50) % 360}, 75%, 42%)`]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}
