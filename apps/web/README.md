@@ -8,6 +8,8 @@ Next.js 16 (App Router, Turbopack) deployed on **Vercel**.
 | `/listen` | Web + Meta Quest listener: vertical snap feed, keyboard, Gamepad API, voice commands, narrator. `?mode=trending`, `?topic=science`, `?b=<blurb id>` |
 | `/b/[id]` | Share page: player, transcript, voice replies, comments, OG image (`/b/[id]/opengraph-image`) and `og:audio` |
 | `/u/[handle]` (`/@handle`) | Profile |
+| `/login` | Branded sign-in / sign-up: email → 6-digit code → profile setup (username, date of birth, topics). `?next=` returns you to a same-site path |
+| `/auth/callback` | Finishes sign-in when someone taps the email link instead of typing the code (PKCE `code` or `token_hash`) |
 | `/link` | Enter a device pairing code (email one-time-code sign-in) |
 | `/mod` | **Moderator console** (noindex): reports queue with SLA timers, held-for-review blurbs, audit log, user drawer, keyboard shortcuts. Requires `profiles.role` = `moderator`/`admin`; demo mode shows labelled fixtures |
 | `/api/mod/audio?blurb_id=` | Short-lived signed URL for held/removed audio in the private `quarantine` bucket (moderators only; Bearer = Supabase access token) |
@@ -49,7 +51,12 @@ npm run build -w @poddn/web
    | `ALEXA_VERIFY_SIGNATURE` | `true` (default in production) |
    | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | optional — forward server/browser errors to Sentry |
 
-3. In Supabase **Auth → URL configuration**, add `https://<your-domain>/link` to redirect URLs.
+3. In Supabase **Auth → URL configuration**: Site URL = `https://<your-domain>`; redirect URLs
+   `https://<your-domain>/auth/callback`, `https://<your-domain>/link`, `poddn://**`.
+   **Auth → Email templates** (*Magic Link* and *Confirm signup*): include `{{ .Token }}` so the email
+   carries the 6-digit code; keep `{{ .ConfirmationURL }}` too — `/auth/callback` handles the link.
+   **Auth → SMTP**: set a custom SMTP sender before inviting anyone outside your Supabase team — the
+   built-in sender only delivers to team members and is heavily rate-limited.
 4. Point the Alexa skill endpoint at `https://<your-domain>/api/alexa`.
 
 **Error reporting.** `instrumentation.ts` (`onRequestError`) logs every server error as one JSON line

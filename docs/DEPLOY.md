@@ -13,9 +13,12 @@ outputs of the previous ones.
    npx supabase db push            # runs supabase/migrations/* (schema, RPCs, RLS, buckets, realtime)
    ```
 3. **Auth → Providers → Email**: enabled, “Confirm email” off is fine (the code *is* the confirmation).
-   **Auth → Email templates → Magic Link**: include `{{ .Token }}` so users get a 6-digit code
-   (the app signs in with `verifyOtp`, no links needed).
-4. **Auth → URL configuration**: site URL = your Vercel domain; add `poddn://**`.
+   **Auth → Email templates → Magic Link** and **Confirm signup**: include `{{ .Token }}` so users get a
+   6-digit code for `/login` (the link in `{{ .ConfirmationURL }}` also works via `/auth/callback`).
+   **Auth → SMTP settings**: add a custom SMTP sender (e.g. Resend, Postmark, SES). The built-in sender
+   only delivers to members of your Supabase org and is rate-limited — open sign-up needs custom SMTP.
+4. **Auth → URL configuration**: site URL = your Vercel domain; redirect URLs
+   `https://<domain>/auth/callback`, `https://<domain>/link`, `poddn://**`.
 5. Optional demo content: `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… npm run seed:demo -w @poddn/worker`.
 
 ## 2. Railway (worker)
