@@ -418,17 +418,18 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 .tile .tm { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); font-weight: 600; }
 
 /* ------------------------------------------------------------------ link page + misc */
-.center-wrap { position: relative; min-height: calc(100dvh - 70px); display: grid; place-items: center; padding: 40px 16px; overflow: hidden; isolation: isolate; }
-.form-card { position: relative; z-index: 1; width: min(440px, 100%); padding: 32px 28px; display: flex; flex-direction: column; gap: 16px; }
+.center-wrap { position: relative; min-height: calc(100dvh - 70px); display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 40px 16px; overflow: hidden; isolation: isolate; }
+.form-card { position: relative; z-index: 1; width: min(440px, 100%); padding: clamp(22px, 6vw, 32px) clamp(18px, 5vw, 28px); display: flex; flex-direction: column; gap: 16px; }
 .form-card h1 { margin: 0; font-size: 28px; letter-spacing: -0.03em; }
 .field { display: flex; flex-direction: column; gap: 8px; }
 .field label { font-size: 13px; font-weight: 700; color: var(--text-2); }
 .input {
   height: 52px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06);
   color: #fff; padding: 0 16px; font: inherit; font-size: 16px; outline: none;
+  width: 100%; min-width: 0;
 }
 .input:focus { border-color: var(--accent-a); box-shadow: 0 0 0 4px rgba(17, 232, 249, 0.15); }
-.code-input { text-align: center; font-size: 30px; letter-spacing: 0.4em; font-weight: 800; height: 68px; font-variant-numeric: tabular-nums; }
+.code-input { text-align: center; font-size: clamp(24px, 8vw, 30px); letter-spacing: 0.3em; text-indent: 0.3em; font-weight: 800; height: 68px; font-variant-numeric: tabular-nums; }
 .notice { padding: 14px 16px; border-radius: 16px; font-size: 14px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-2); }
 .notice.ok { border-color: rgba(61, 220, 151, 0.4); background: rgba(61, 220, 151, 0.1); color: #c9f7e3; }
 .notice.err { border-color: rgba(255, 77, 79, 0.4); background: rgba(255, 77, 79, 0.1); color: #ffd0d0; }
