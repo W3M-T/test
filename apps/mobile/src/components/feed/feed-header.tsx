@@ -20,7 +20,7 @@ export function FeedHeader({
   onHandsFree: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const voice = useVoice();
+  const voice = useVoice(); // "always listening" (Settings) still shows what it heard
   return (
     <View style={[styles.wrap, { paddingTop: insets.top + 6 }]} pointerEvents="box-none">
       <Pressable onPress={onHandsFree} accessibilityRole="button" accessibilityLabel="Hands-free mode for glasses and earbuds" hitSlop={8}>
@@ -44,16 +44,8 @@ export function FeedHeader({
           );
         })}
       </Glass>
-      <Pressable
-        onPress={() => (voice.listening ? voice.stop() : voice.start())}
-        accessibilityRole="button"
-        accessibilityLabel={voice.listening ? 'Stop listening' : 'Voice command'}
-        hitSlop={8}
-      >
-        <Glass style={[styles.round, voice.listening && styles.listening]} intensity={30}>
-          <Icon name={voice.listening ? 'ear' : 'waves'} size={20} color={voice.listening ? colors.accent : colors.text} />
-        </Glass>
-      </Pressable>
+      {/* Voice commands and the narrator live in hands-free mode (the glasses button), not on the phone feed. */}
+      <View style={styles.round} />
       {voice.listening && (
         <View style={[styles.heard, { top: insets.top + 56 }]} pointerEvents="none">
           <Glass style={styles.heardInner} intensity={50}>
@@ -71,7 +63,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12,
   },
   round: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  listening: { borderColor: colors.accent },
   segment: { flexDirection: 'row', borderRadius: 999, padding: 4 },
   segItem: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999 },
   segActive: { backgroundColor: 'rgba(255,255,255,0.16)' },

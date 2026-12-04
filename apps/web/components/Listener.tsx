@@ -4,8 +4,8 @@
  * The web + VR listener. Vertical snap feed of glass pages; designed to work hands-free:
  *  - touch / wheel / ↑ ↓ / Space / L S F (keyboard)
  *  - Gamepad API (Meta Quest controllers, Xbox pads): stick up/down, A = play/pause, trigger = like
- *  - Push-to-talk voice commands (V or the mic button) through the shared @poddn/core grammar
- *  - Optional narrator that announces each speaker, plus earcons for actions
+ *  - Push-to-talk voice commands (V, or the mic button on headsets) through the shared @poddn/core grammar
+ *  - Optional narrator that announces each speaker, plus earcons for actions (button on headsets, N anywhere)
  */
 import {
   brandHue, confirmationFor, narratorIntro, parseVoiceCommand, TOPICS, whoIsThis,
@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resolveAudioUrl } from '@/lib/audio';
 import { clientIsDemo, fetchFeed, recordListen, recordShare, setFollow, setLike, setSave, type WriteResult } from '@/lib/client-data';
+import { useHandsFreeDevice } from '@/lib/device';
 import { earcon, say, stopSpeaking } from '@/lib/sound';
 import { usePlayback } from '@/lib/use-playback';
 import { useSpeechCommands } from '@/lib/use-speech';
@@ -95,6 +96,8 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   const [active, setActive] = useState(0);
   const [started, setStarted] = useState(false);
   const [narrator, setNarrator] = useState(false);
+  /** Narrator + voice buttons only on headsets/glasses (lib/device.ts). Keys N and V work everywhere. */
+  const handsFree = useHandsFreeDevice();
   const [rateIdx, setRateIdx] = useState(1);
   const [exhausted, setExhausted] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -433,12 +436,16 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
             ))}
           </nav>
           <div className="tools">
-            <button className={`icon-btn${narrator ? ' on' : ''}`} onClick={() => { setNarrator((n) => !n); showToast(narrator ? 'Narrator off' : 'Narrator on — each speaker is announced'); }} aria-pressed={narrator} aria-label="Narrator" title="Narrator (N)">
-              <NarratorIcon size={20} />
-            </button>
-            <button className={`icon-btn${speech.listening ? ' listening' : ''}`} onClick={startVoice} aria-label="Voice command" title="Voice command (V)">
-              <MicIcon size={20} />
-            </button>
+            {handsFree && (
+              <>
+                <button className={`icon-btn${narrator ? ' on' : ''}`} onClick={() => { setNarrator((n) => !n); showToast(narrator ? 'Narrator off' : 'Narrator on — each speaker is announced'); }} aria-pressed={narrator} aria-label="Narrator" title="Narrator (N)">
+                  <NarratorIcon size={20} />
+                </button>
+                <button className={`icon-btn${speech.listening ? ' listening' : ''}`} onClick={startVoice} aria-label="Voice command" title="Voice command (V)">
+                  <MicIcon size={20} />
+                </button>
+              </>
+            )}
             <AuthNav variant="listener" />
           </div>
         </div>
@@ -499,8 +506,8 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
         <span><kbd>L</kbd> like</span>
         <span><kbd>S</kbd> save</span>
         <span><kbd>F</kbd> follow</span>
-        <span><kbd>V</kbd> voice</span>
-        <span><kbd>N</kbd> narrator</span>
+        {handsFree && <span><kbd>V</kbd> voice</span>}
+        {handsFree && <span><kbd>N</kbd> narrator</span>}
         {pb.simulated && started && <span>· preview audio</span>}
       </div>
 
