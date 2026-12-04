@@ -11,15 +11,15 @@ export const BRAND = {
 } as const;
 
 export const colors = {
-  /** Deep indigo night, matched to the reference designs. */
-  bg: '#0D0623',
-  bgRaised: '#150B33',
-  surface: '#1C1140',
-  surfaceHigh: '#261955',
+  /** Black glass: near-black base, neutral frosted surfaces. */
+  bg: '#050505',
+  bgRaised: '#0C0C0E',
+  surface: '#131316',
+  surfaceHigh: '#1B1B1F',
   border: 'rgba(255,255,255,0.10)',
-  glass: 'rgba(255,255,255,0.08)',
-  glassStrong: 'rgba(255,255,255,0.14)',
-  glassBorder: 'rgba(255,255,255,0.16)',
+  glass: 'rgba(255,255,255,0.06)',
+  glassStrong: 'rgba(255,255,255,0.10)',
+  glassBorder: 'rgba(255,255,255,0.13)',
   text: '#FFFFFF',
   textSecondary: 'rgba(255,255,255,0.76)',
   textTertiary: 'rgba(255,255,255,0.58)',

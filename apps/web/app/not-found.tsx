@@ -8,7 +8,7 @@ export default function NotFound() {
     <>
       <SiteHeader />
       <main className="center-wrap">
-        <Aurora hue={250} />
+        <Aurora hue={340} />
         <div className="glass form-card" style={{ textAlign: 'center', alignItems: 'center' }}>
           <Logo size={52} />
           <h1>This voice went quiet.</h1>

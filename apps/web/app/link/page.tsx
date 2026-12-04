@@ -14,7 +14,7 @@ export default async function LinkPage({ searchParams }: { searchParams: Promise
     <>
       <SiteHeader />
       <main className="center-wrap">
-        <Aurora hue={265} />
+        <Aurora hue={340} />
         <LinkForm initialCode={(code ?? '').replace(/\D/g, '').slice(0, 6)} />
       </main>
       <SiteFooter />

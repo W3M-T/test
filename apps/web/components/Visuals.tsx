@@ -32,7 +32,7 @@ export function Avatar({ name, seed, size = 40, anonymous }: { name: string; see
         width: size,
         height: size,
         fontSize: size * 0.36,
-        background: anonymous ? 'linear-gradient(135deg, #3b2c6b, #241848)' : avatarGradient(seed),
+        background: anonymous ? 'linear-gradient(135deg, #3a3a40, #1a1a1e)' : avatarGradient(seed),
       }}
       aria-hidden
     >
@@ -53,7 +53,7 @@ export function VoiceOrb({ amp, hue, label, size = 240, anonymous }: { amp: numb
         className="core"
         style={{
           background: anonymous
-            ? 'linear-gradient(135deg, #43327a, #241848)'
+            ? 'linear-gradient(135deg, #3a3a40, #1a1a1e)'
             : `linear-gradient(135deg, hsl(${hue} 88% 64%), #ff2d6f)`,
         }}
       >

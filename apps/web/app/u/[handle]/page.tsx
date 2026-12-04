@@ -74,9 +74,9 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
               {blurbs.map((b) => {
                 const h = getTopic(b.topic)?.hue ?? 330;
                 return (
-                  <Link key={b.id} href={`/b/${b.id}`} className="tile" style={{ ['--tile-bg' as string]: `radial-gradient(circle at 50% 30%, hsl(${h} 70% 35% / 0.85), #150B33 75%)` }}>
+                  <Link key={b.id} href={`/b/${b.id}`} className="tile" style={{ ['--tile-bg' as string]: `radial-gradient(circle at 50% 30%, hsl(${h} 70% 35% / 0.22), #0C0C0E 75%)` }}>
                     <span className="rings" aria-hidden />
-                    <span className="pill" style={{ alignSelf: 'flex-start', background: 'rgba(13,6,35,0.45)' }}>{getTopic(b.topic)?.name ?? 'Blurb'}</span>
+                    <span className="pill" style={{ alignSelf: 'flex-start', background: 'rgba(0,0,0,0.5)' }}>{getTopic(b.topic)?.name ?? 'Blurb'}</span>
                     <span className="tt">{b.title ?? b.transcript?.slice(0, 90)}</span>
                     <span className="tm"><span>{formatDuration(b.duration_ms)}</span><span>♥ {formatCount(b.like_count)}</span></span>
                   </Link>

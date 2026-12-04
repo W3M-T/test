@@ -470,7 +470,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
           />
         ))}
         <section className="page end-page" ref={(el) => register(items.length, el)} data-index={items.length}>
-          <Aurora hue={262} />
+          <Aurora hue={340} />
           <div className="glass panel">
             <Logo size={44} />
             <h2 style={{ margin: 0 }}>{emptyMessage}</h2>

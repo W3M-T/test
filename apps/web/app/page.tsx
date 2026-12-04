@@ -46,7 +46,7 @@ export default async function Home() {
       <SiteHeader />
       <main>
         <section className="hero">
-          <Aurora hue={300} />
+          <Aurora hue={340} />
           <div className="container hero-grid">
             <div>
               <span className="eyebrow">A social network for the spoken word</span>

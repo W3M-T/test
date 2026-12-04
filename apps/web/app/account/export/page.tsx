@@ -10,7 +10,7 @@ export default function Page() {
     <>
       <SiteHeader />
       <main className="center-wrap">
-        <Aurora hue={265} />
+        <Aurora hue={340} />
         <ExportData />
       </main>
       <SiteFooter />
