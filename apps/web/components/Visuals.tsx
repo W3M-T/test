@@ -1,4 +1,4 @@
-import { getTopic, resamplePeaks } from '@poddn/core';
+import { getTopic } from '@poddn/core';
 import type { CSSProperties } from 'react';
 import { initials } from '@/lib/audio';
 import { Logo } from './Icons';
@@ -59,37 +59,6 @@ export function VoiceOrb({ amp, hue, label, size = 240, anonymous }: { amp: numb
       >
         {label ? initials(label) : <Logo size={48} />}
       </div>
-    </div>
-  );
-}
-
-export function Waveform({
-  peaks, progress, bars = 56, onSeek, label = 'Seek',
-}: { peaks: number[]; progress: number; bars?: number; onSeek?: (fraction: number) => void; label?: string }) {
-  const data = resamplePeaks(peaks, bars);
-  const playedUntil = Math.floor(progress * bars);
-  const seekFrom = (clientX: number, el: HTMLDivElement) => {
-    const r = el.getBoundingClientRect();
-    onSeek?.(Math.max(0, Math.min(1, (clientX - r.left) / r.width)));
-  };
-  return (
-    <div
-      className="wave"
-      role="slider"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(progress * 100)}
-      tabIndex={onSeek ? 0 : -1}
-      onPointerDown={onSeek ? (e) => seekFrom(e.clientX, e.currentTarget) : undefined}
-      onKeyDown={onSeek ? (e) => {
-        if (e.key === 'ArrowRight') { e.stopPropagation(); onSeek(Math.min(1, progress + 0.05)); }
-        if (e.key === 'ArrowLeft') { e.stopPropagation(); onSeek(Math.max(0, progress - 0.05)); }
-      } : undefined}
-    >
-      {data.map((p, i) => (
-        <b key={i} className={i < playedUntil ? 'on' : undefined} style={{ height: `${Math.max(10, p * 100)}%` }} />
-      ))}
     </div>
   );
 }

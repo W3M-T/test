@@ -131,8 +131,9 @@ button { font: inherit; color: inherit; }
 .replying { font-size: 13px; color: var(--text-2); display: flex; gap: 6px; align-items: center; }
 .replying b { color: #fff; }
 
-.wave { display: flex; align-items: center; gap: 3px; height: 46px; cursor: pointer; touch-action: none; }
-.wave b { flex: 1; min-width: 2px; border-radius: 99px; background: rgba(255, 255, 255, 0.26); transition: background 0.15s; }
+/* Bar count is fitted to the width in components/Waveform.tsx; min-width/overflow keep it inside its card before that runs. */
+.wave { display: flex; align-items: center; gap: 3px; height: 46px; min-width: 0; overflow: hidden; cursor: pointer; touch-action: none; }
+.wave b { flex: 1 1 0; min-width: 0; border-radius: 99px; background: rgba(255, 255, 255, 0.26); transition: background 0.15s; }
 .wave b.on { background: linear-gradient(180deg, var(--accent-a), var(--accent-b)); }
 .timing { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 .play-row { display: flex; align-items: center; gap: 14px; }
