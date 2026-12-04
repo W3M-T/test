@@ -1,4 +1,5 @@
-import type { SVGProps } from 'react';
+import { LOGO } from '@poddn/core';
+import { useId, type SVGProps } from 'react';
 
 type P = SVGProps<SVGSVGElement> & { size?: number };
 
@@ -141,18 +142,30 @@ export const LinkIcon = (p: P) => (
   </svg>
 );
 
-export function Logo({ size = 30 }: { size?: number }) {
+/** The Poddn mark (white "P" + gradient waveform). `size` is the height; width follows the mark's 0.8 aspect. */
+export function Logo({ size = 30, className }: { size?: number; className?: string }) {
+  const id = `poddn-logo-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const g = LOGO.gradient;
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
+    <svg
+      className={className}
+      width={Math.round((size * LOGO.width) / LOGO.height)}
+      height={size}
+      viewBox={`0 0 ${LOGO.width} ${LOGO.height}`}
+      aria-hidden
+      focusable="false"
+    >
       <defs>
-        <linearGradient id="poddn-logo-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FF7A8F" />
-          <stop offset="1" stopColor="#FF2D6F" />
+        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1={g.y1} x2="0" y2={g.y2}>
+          <stop offset="0" stopColor={g.from} />
+          <stop offset="1" stopColor={g.to} />
         </linearGradient>
       </defs>
-      <circle cx="32" cy="32" r="30" fill="url(#poddn-logo-g)" />
-      <g stroke="#fff" strokeWidth="4.6" strokeLinecap="round">
-        <path d="M18 27v10M25 21v22M32 16v32M39 22v20M46 28v8" />
+      <path fill="#fff" d={LOGO.letter} />
+      <g fill={`url(#${id})`}>
+        {LOGO.bars.map((b) => (
+          <rect key={b.x} x={b.x} y={b.y} width={b.w} height={b.h} rx={b.w / 2} />
+        ))}
       </g>
     </svg>
   );

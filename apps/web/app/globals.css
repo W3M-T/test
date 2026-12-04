@@ -113,7 +113,7 @@ button { font: inherit; color: inherit; }
   box-shadow: 0 0 calc(30px + var(--amp, 0) * 50px) rgba(255, 45, 111, calc(0.25 + var(--amp, 0) * 0.35)), inset 0 0 0 2px rgba(255, 255, 255, 0.28);
   transition: box-shadow 0.12s linear;
 }
-.orb .core svg { width: 46%; height: 46%; }
+.orb .core svg { width: auto; height: 50%; }
 
 /* ------------------------------------------------------------------ glass card */
 .card { padding: 20px 20px 18px; display: flex; flex-direction: column; gap: 14px; }

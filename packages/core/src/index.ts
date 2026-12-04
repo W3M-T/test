@@ -1,4 +1,5 @@
 export * from './brand';
+export * from './logo';
 export * from './topics';
 export * from './formats';
 export * from './types';

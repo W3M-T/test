@@ -54,7 +54,9 @@ export function VoiceOrb({ amp, hue, label, size = 240, anonymous }: { amp: numb
         style={{
           background: anonymous
             ? 'linear-gradient(135deg, #3a3a40, #1a1a1e)'
-            : `linear-gradient(135deg, hsl(${hue} 88% 64%), #ff2d6f)`,
+            : label
+              ? `linear-gradient(135deg, hsl(${hue} 88% 64%), #ff2d6f)`
+              : 'radial-gradient(circle at 30% 25%, #1b1b1f, #050505)',
         }}
       >
         {label ? initials(label) : <Logo size={48} />}

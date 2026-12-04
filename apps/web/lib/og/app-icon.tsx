@@ -1,18 +1,18 @@
+import { logoSvg } from '@poddn/core';
 import { ImageResponse } from 'next/og';
 
-/** PNG app icon (PWA, Apple touch icon, Alexa AudioPlayer art). */
+/** The mark as an <img> source, for Satori (next/og) which renders SVG through resvg. */
+export function logoDataUri(opts?: Parameters<typeof logoSvg>[0]): string {
+  return `data:image/svg+xml;base64,${btoa(logoSvg(opts))}`;
+}
+
+/** PNG app icon (PWA, Apple touch icon, Alexa AudioPlayer art): the mark on a full-bleed black square. */
 export function appIcon(px: number) {
-  const bar = (h: number) => ({ width: px * 0.07, height: px * h, borderRadius: px, background: '#fff' });
   return new ImageResponse(
     (
-      <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#050505' }}>
-        <div style={{ width: px * 0.82, height: px * 0.82, borderRadius: px, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: px * 0.04, background: 'linear-gradient(135deg, #FF7A8F, #FF2D6F)' }}>
-          <div style={bar(0.16)} />
-          <div style={bar(0.34)} />
-          <div style={bar(0.5)} />
-          <div style={bar(0.31)} />
-          <div style={bar(0.13)} />
-        </div>
+      <div style={{ width: '100%', height: '100%', display: 'flex', background: '#050505' }}>
+        {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+        <img src={logoDataUri({ canvas: px, scale: 0.62, background: '#050505' })} width={px} height={px} />
       </div>
     ),
     { width: px, height: px },
