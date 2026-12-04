@@ -1,0 +1,140 @@
+import { NextRequest, type NextResponse } from 'next/server';
+import { describe, expect, it, vi } from 'vitest';
+import { ageFrom, birthdateProblem, callbackUrl, friendlyAuthError, loginHref, safeNext } from '@/lib/auth';
+import { handleAuthCallback, type CallbackAuth } from '@/lib/auth-callback';
+
+describe('safeNext (no open redirects after sign-in)', () => {
+  it('keeps same-site paths with their query', () => {
+    expect(safeNext('/listen')).toBe('/listen');
+    expect(safeNext('/u/maya?tab=replies')).toBe('/u/maya?tab=replies');
+    expect(safeNext(encodeURIComponent('/b/123'))).toBe('/b/123');
+  });
+  it('rejects other origins and protocol tricks', () => {
+    for (const bad of ['https://evil.com', '//evil.com', '/\\evil.com', 'javascript:alert(1)', 'evil.com', '%2F%2Fevil.com', '/x\n']) {
+      expect(safeNext(bad)).toBe('/listen');
+    }
+  });
+  it('never loops back into the auth flow', () => {
+    expect(safeNext('/login')).toBe('/listen');
+    expect(safeNext('/login?next=/x')).toBe('/listen');
+    expect(safeNext('/auth/callback')).toBe('/listen');
+  });
+  it('falls back on empty or malformed input', () => {
+    expect(safeNext(null)).toBe('/listen');
+    expect(safeNext('')).toBe('/listen');
+    expect(safeNext('%E0%A4%A')).toBe('/listen');
+    expect(safeNext(null, '/')).toBe('/');
+  });
+});
+
+describe('login links', () => {
+  it('loginHref carries a safe next', () => {
+    expect(loginHref('/u/maya')).toBe('/login?next=%2Fu%2Fmaya');
+    expect(loginHref('https://evil.com')).toBe('/login');
+    expect(loginHref()).toBe('/login');
+  });
+  it('callbackUrl points the email link back at this site', () => {
+    expect(callbackUrl('https://poddn.test/', '/listen')).toBe('https://poddn.test/auth/callback?next=%2Flisten');
+    expect(callbackUrl('https://poddn.test', '//evil.com')).toBe('https://poddn.test/auth/callback?next=%2Flisten');
+  });
+});
+
+describe('age gate feedback', () => {
+  const today = new Date(Date.UTC(2026, 11, 4));
+  it('computes whole years', () => {
+    expect(ageFrom('2000-12-04', today)).toBe(26);
+    expect(ageFrom('2000-12-05', today)).toBe(25);
+    expect(ageFrom('2013-12-04', today)).toBe(13);
+  });
+  it('rejects impossible and future dates', () => {
+    expect(ageFrom('2001-02-29', today)).toBeNull();
+    expect(ageFrom('2030-01-01', today)).toBeNull();
+    expect(ageFrom('1800-01-01', today)).toBeNull();
+    expect(ageFrom('12/04/2000', today)).toBeNull();
+  });
+  it('explains what is wrong', () => {
+    expect(birthdateProblem('', today)).toMatch(/date of birth/);
+    expect(birthdateProblem('2013-12-05', today)).toMatch(/13 or older/);
+    expect(birthdateProblem('2013-12-04', today)).toBeNull();
+  });
+});
+
+describe('friendlyAuthError', () => {
+  it('maps common Supabase messages', () => {
+    expect(friendlyAuthError('Token has expired or is invalid')).toMatch(/expired/);
+    expect(friendlyAuthError('For security purposes, you can only request this after 47 seconds.')).toMatch(/Too many/);
+    expect(friendlyAuthError('Email rate limit exceeded')).toMatch(/Too many/);
+    expect(friendlyAuthError('Signups not allowed for otp')).toMatch(/closed/);
+    expect(friendlyAuthError('Email address not authorized')).toMatch(/couldn’t send/);
+    expect(friendlyAuthError('Something unusual')).toBe('Something unusual');
+    expect(friendlyAuthError(null)).toMatch(/went wrong/);
+  });
+});
+
+describe('GET /auth/callback', () => {
+  const req = (q: string) => new NextRequest(`https://poddn.test/auth/callback?${q}`);
+  const fake = (result: { message: string } | null = null) => {
+    const auth: CallbackAuth & { exchangeCodeForSession: ReturnType<typeof vi.fn>; verifyOtp: ReturnType<typeof vi.fn> } = {
+      exchangeCodeForSession: vi.fn(async () => ({ error: result })),
+      verifyOtp: vi.fn(async () => ({ error: result })),
+    };
+    const factory = vi.fn((_req: NextRequest, res: NextResponse) => {
+      res.cookies.set('sb-test-auth-token', 'session');
+      return { auth };
+    });
+    return { auth, factory };
+  };
+  const location = (res: Response) => new URL(res.headers.get('location')!);
+
+  it('exchanges a PKCE code, sets the session cookie and finishes on /login', async () => {
+    const { auth, factory } = fake();
+    const res = await handleAuthCallback(req('code=abc&next=%2Fu%2Fmaya'), factory);
+    expect(auth.exchangeCodeForSession).toHaveBeenCalledWith('abc');
+    const loc = location(res);
+    expect(loc.origin).toBe('https://poddn.test');
+    expect(loc.pathname).toBe('/login');
+    expect(loc.searchParams.get('next')).toBe('/u/maya');
+    expect(loc.searchParams.get('done')).toBe('1');
+    expect(res.headers.get('set-cookie')).toContain('sb-test-auth-token=session');
+  });
+
+  it('verifies a token_hash link', async () => {
+    const { auth, factory } = fake();
+    const res = await handleAuthCallback(req('token_hash=th&type=magiclink'), factory);
+    expect(auth.verifyOtp).toHaveBeenCalledWith({ token_hash: 'th', type: 'magiclink' });
+    expect(location(res).searchParams.get('done')).toBe('1');
+  });
+
+  it('refuses to redirect off-site', async () => {
+    const { factory } = fake();
+    const res = await handleAuthCallback(req('code=abc&next=https%3A%2F%2Fevil.com'), factory);
+    expect(location(res).origin).toBe('https://poddn.test');
+    expect(location(res).searchParams.get('next')).toBe('/listen');
+  });
+
+  it('reports expired links and failed exchanges without a session cookie', async () => {
+    const { factory } = fake();
+    const expired = await handleAuthCallback(req('error=access_denied&error_description=Email+link+is+invalid+or+has+expired'), factory);
+    expect(location(expired).searchParams.get('error')).toMatch(/expired/);
+    expect(factory).not.toHaveBeenCalled();
+
+    const failing = fake({ message: 'invalid request: both auth code and code verifier should be non-empty' });
+    const res = await handleAuthCallback(req('code=abc'), failing.factory);
+    expect(location(res).searchParams.get('error')).toMatch(/same browser/);
+    expect(res.headers.get('set-cookie') ?? '').not.toContain('sb-test-auth-token');
+  });
+
+  it('rejects incomplete links and unknown OTP types', async () => {
+    const { factory } = fake();
+    for (const q of ['', 'token_hash=th', 'token_hash=th&type=bogus']) {
+      const res = await handleAuthCallback(req(q), factory);
+      expect(location(res).searchParams.get('error')).toMatch(/incomplete/);
+    }
+    expect(factory).not.toHaveBeenCalled();
+  });
+
+  it('explains when Supabase is not configured', async () => {
+    const res = await handleAuthCallback(req('code=abc'), () => null);
+    expect(location(res).searchParams.get('error')).toMatch(/configured/);
+  });
+});

@@ -1,0 +1,79 @@
+/**
+ * Sign-in helpers shared by /login, /auth/callback and the header. Pure, so they're unit-tested.
+ */
+import { MIN_AGE } from '@poddn/core';
+
+export const DEFAULT_AFTER_LOGIN = '/listen';
+
+/**
+ * Where to send someone after signing in. Only same-site paths are allowed, so a crafted
+ * ?next= can't bounce a fresh session to another origin (open redirect).
+ */
+export function safeNext(raw: string | null | undefined, fallback: string = DEFAULT_AFTER_LOGIN): string {
+  if (!raw) return fallback;
+  let v: string;
+  try {
+    v = decodeURIComponent(raw);
+  } catch {
+    return fallback;
+  }
+  // Control characters (incl. newlines/tabs that browsers strip) are never part of a real path.
+  if (/[\u0000-\u001f\u007f]/.test(v)) return fallback;
+  if (!v.startsWith('/') || v.startsWith('//') || v.startsWith('/\\')) return fallback;
+  // Never loop back into the auth flow itself.
+  if (v === '/login' || v.startsWith('/login?') || v.startsWith('/auth/')) return fallback;
+  return v;
+}
+
+export function loginHref(next?: string | null): string {
+  const n = safeNext(next ?? null, '');
+  return n ? `/login?next=${encodeURIComponent(n)}` : '/login';
+}
+
+/** Magic-link fallback: Supabase's default email template sends a link, not a code. */
+export function callbackUrl(origin: string, next: string): string {
+  return `${origin.replace(/\/+$/, '')}/auth/callback?next=${encodeURIComponent(safeNext(next))}`;
+}
+
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Whole years between a YYYY-MM-DD birthdate and today, or null if it isn't a real past date. */
+export function ageFrom(birthdate: string, today: Date = new Date()): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthdate);
+  if (!m) return null;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  const ty = today.getUTCFullYear();
+  const tm = today.getUTCMonth() + 1;
+  const td = today.getUTCDate();
+  if (y > ty || (y === ty && (mo > tm || (mo === tm && d > td)))) return null;
+  let age = ty - y;
+  if (tm < mo || (tm === mo && td < d)) age -= 1;
+  return age > 120 ? null : age;
+}
+
+/** Client-side feedback only; complete_onboarding() enforces the age gate in the database. */
+export function birthdateProblem(birthdate: string, today: Date = new Date()): string | null {
+  if (!birthdate) return 'Enter your date of birth.';
+  const age = ageFrom(birthdate, today);
+  if (age === null) return 'Enter a valid date of birth.';
+  if (age < MIN_AGE) return `You need to be ${MIN_AGE} or older to use Poddn.`;
+  return null;
+}
+
+/** Supabase Auth errors → messages people can act on. */
+export function friendlyAuthError(message: string | null | undefined): string {
+  const m = (message ?? '').toLowerCase();
+  if (!m) return 'Something went wrong. Try again.';
+  if (m.includes('expired') || m.includes('invalid') && m.includes('token')) return 'That code is wrong or has expired. Request a new one.';
+  if (m.includes('only request this after') || m.includes('rate limit') || m.includes('too many')) {
+    return 'Too many attempts. Wait a minute, then request a new code.';
+  }
+  if (m.includes('signups not allowed') || m.includes('signup is disabled')) return 'New sign-ups are closed right now.';
+  if (m.includes('not authorized') || m.includes('error sending')) {
+    return 'We couldn’t send an email to that address. Check it, or try again in a few minutes.';
+  }
+  if (m.includes('invalid') && m.includes('email')) return 'Enter a valid email address.';
+  return message ?? 'Something went wrong. Try again.';
+}
