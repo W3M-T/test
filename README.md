@@ -1,6 +1,6 @@
 # Poddn
 
-**A social network for the spoken word.** A feed of people talking — short spoken thoughts
+**A network of thought.** A feed of people talking — short spoken thoughts
 you swipe through. No camera, no script, no editing. Built for your ears first: smart
 glasses, earbuds, Alexa and VR headsets, with the phone app as home base.
 

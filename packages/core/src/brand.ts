@@ -5,6 +5,8 @@
 export const BRAND = {
   name: 'Poddn',
   tagline: 'Now you’re Poddn.',
+  /** One-line description of what Poddn is (homepage eyebrow, store listings). */
+  descriptor: 'A network of thought',
   shortPitch: 'A feed of people talking. Press record and say what you think.',
   scheme: 'poddn',
   webHost: 'poddn.com',

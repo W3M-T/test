@@ -49,7 +49,7 @@ export default async function Home() {
           <Aurora hue={brandHue} />
           <div className="container hero-grid">
             <div>
-              <span className="eyebrow">A social network for the spoken word</span>
+              <span className="eyebrow">{BRAND.descriptor}</span>
               <h1>
                 <em>Everybody has an audience.</em>
               </h1>

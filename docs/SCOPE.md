@@ -5,7 +5,7 @@
 
 ## One line
 
-A social network for the spoken word. Everyone has a mic, everyone can get an audience.
+A network of thought. Everybody has an audience. Now you’re Poddn.
 Instead of a feed of videos, you get a feed of people's thoughts.
 
 ## Who it's for, and where

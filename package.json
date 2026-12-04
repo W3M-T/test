@@ -2,7 +2,7 @@
   "name": "poddn",
   "private": true,
   "version": "0.1.0",
-  "description": "Poddn — a social network for the spoken word. Voice-first, glasses-first.",
+  "description": "Poddn — a network of thought. Voice-first, glasses-first.",
   "workspaces": [
     "apps/*",
     "services/*",
