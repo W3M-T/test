@@ -25,7 +25,7 @@ function DeletionInfo() {
       <p className="muted" style={{ margin: '0 0 8px' }}>Deleting your account permanently removes:</p>
       <ul className="list-tight">
         <li>Your profile, username and photo</li>
-        <li>Every blurb, voice reply and comment you posted (including anonymous ones)</li>
+        <li>Every pod, voice reply and comment you posted (including anonymous ones)</li>
         <li>Your likes, saves, follows, listening history and settings</li>
         <li>Paired devices (Alexa, glasses, headsets) and notification tokens</li>
       </ul>

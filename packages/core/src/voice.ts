@@ -63,10 +63,10 @@ const RULES: Rule[] = [
   [/^(?:yes|yep|yeah|sure)$/, (_m, ctx) => (ctx.reviewing ? { type: 'post' } : null)],
   [/^(?:cancel|discard(?: it)?|never ?mind|delete (?:it|that)|scrap (?:it|that)|no)$/, () => ({ type: 'cancel' })],
 
-  [/^(?:start recording|record(?: something| a blurb| a thought)?|new (?:blurb|post|thought)|i (?:have|got) a thought|make a blurb|post something)$/, () => ({ type: 'record' })],
+  [/^(?:start recording|record(?: something| a pod| a blurb| a thought)?|new (?:pod|blurb|post|thought)|i (?:have|got) a thought|make a (?:pod|blurb)|post something)$/, () => ({ type: 'record' })],
   [/^(?:reply|respond|answer|reply to (?:this|that|them|her|him)|respond to (?:this|that|them|her|him)|talk back)$/, () => ({ type: 'reply' })],
 
-  [/^(?:next(?: one| blurb)?|skip(?: (?:this|it|that))?|swipe|nope|pass)$/, () => ({ type: 'next' })],
+  [/^(?:next(?: one| pod| blurb)?|skip(?: (?:this|it|that))?|swipe|nope|pass)$/, () => ({ type: 'next' })],
   [/^(?:previous(?: one)?|back|go back|last one|before that)$/, () => ({ type: 'previous' })],
   [/^(?:replay|again|play (?:that|it) again|start over|restart|from the top|say that again)$/, () => ({ type: 'replay' })],
   [/^(?:pause|stop|hold on|wait|hold up|quiet|shh+)$/, () => ({ type: 'pause' })],
@@ -77,7 +77,7 @@ const RULES: Rule[] = [
   [/^(?:save(?: (?:this|that|it))?|bookmark(?: (?:this|that|it))?|save for later)$/, () => ({ type: 'save' })],
   [/^(?:unfollow(?: (?:them|her|him|this person))?)$/, () => ({ type: 'unfollow' })],
   [/^(?:follow(?: (?:them|her|him|this person|this voice))?|subscribe)$/, () => ({ type: 'follow' })],
-  [/^(?:who(?: is|'?s) (?:this|that|talking|speaking)|who said (?:this|that)|who is it|whose (?:voice|blurb) is this)$/, () => ({ type: 'who' })],
+  [/^(?:who(?: is|'?s) (?:this|that|talking|speaking)|who said (?:this|that)|who is it|whose (?:voice|blurb|pod) is this)$/, () => ({ type: 'who' })],
   [/^(?:share(?: (?:this|that|it))?|send (?:this|that) to)$/, () => ({ type: 'share' })],
   [/^(?:read (?:it|that|this)(?: to me)?|what did (?:they|she|he) say|transcript)$/, () => ({ type: 'read_transcript' })],
 
@@ -91,7 +91,7 @@ const RULES: Rule[] = [
     if (word === 'following' || word === 'people i follow') return { type: 'feed', mode: 'following' };
     return { type: 'feed', mode: 'trending' };
   }],
-  [/^(?:play|go to|switch to|open|show me|let me hear|i want|talk about|anything about|play me)(?: some| something about| blurbs about| stuff about| about)? ([a-z ]+?)(?: blurbs| stuff| talk| content| please)?$/, (m) => {
+  [/^(?:play|go to|switch to|open|show me|let me hear|i want|talk about|anything about|play me)(?: some| something about| pods about| blurbs about| stuff about| about)? ([a-z ]+?)(?: blurbs| stuff| talk| content| please)?$/, (m) => {
     const topic = matchTopic(m[1]!);
     return topic ? { type: 'topic', topic: topic.slug } : null;
   }],
@@ -121,7 +121,7 @@ export const VOICE_HELP: { say: string; does: string }[] = [
   { say: 'follow them', does: 'follow the speaker' },
   { say: 'who is this', does: 'hear who is talking' },
   { say: 'reply', does: 'record a voice reply' },
-  { say: 'record', does: 'post your own blurb' },
+  { say: 'record', does: 'post your own pod' },
   { say: 'play tech', does: 'switch to a topic' },
 ];
 

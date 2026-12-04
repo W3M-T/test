@@ -35,7 +35,7 @@ export const BlurbRow = memo(function BlurbRow({
 
   const onPlay = () => {
     if (!card.audio_url) {
-      toast(card.status === 'held' ? 'This blurb is in review — it’ll play once it’s approved.' : 'This blurb isn’t available.');
+      toast(card.status === 'held' ? 'This pod is in review — it’ll play once it’s approved.' : 'This pod isn’t available.');
       return;
     }
     if (isCurrent) return controls.toggle();
@@ -57,7 +57,7 @@ export const BlurbRow = memo(function BlurbRow({
             </Text>
             {showParent && card.parent && (
               <Text style={styles.parent} numberOfLines={1}>
-                ↳ {card.is_duet ? 'duet with' : 'replying to'} {card.parent.unavailable ? 'a removed blurb' : `@${card.parent.author_handle}`}
+                ↳ {card.is_duet ? 'duet with' : 'replying to'} {card.parent.unavailable ? 'a removed pod' : `@${card.parent.author_handle}`}
               </Text>
             )}
           </View>

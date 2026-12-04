@@ -48,7 +48,7 @@ export default function DeleteAccount() {
         <Text style={styles.title}>This deletes @{profile.handle} for good.</Text>
         <Glass style={styles.card} intensity={30}>
           {[
-            'Your blurbs, voice replies, comments, likes, saves and follows',
+            'Your pods, voice replies, comments, likes, saves and follows',
             'Your recordings, transcripts and profile photo',
             'Linked devices (Alexa, glasses, VR) and notification settings',
           ].map((t) => (

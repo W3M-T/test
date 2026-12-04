@@ -16,9 +16,9 @@ import { colors, fonts, TAB_BAR_HEIGHT, type } from '@/theme';
 
 const COPY: Record<AppNotification['type'], { verb: string; icon: IconName; color: string }> = {
   follow: { verb: 'started following you', icon: 'user', color: '#7C8CFF' },
-  like: { verb: 'liked your blurb', icon: 'heart', color: colors.accent },
+  like: { verb: 'liked your pod', icon: 'heart', color: colors.accent },
   reply: { verb: 'replied with their voice', icon: 'mic', color: colors.success },
-  duet: { verb: 'dueted your blurb', icon: 'waves', color: colors.warning },
+  duet: { verb: 'dueted your pod', icon: 'waves', color: colors.warning },
   comment: { verb: 'commented', icon: 'comment', color: '#5ED0FF' },
   mention: { verb: 'mentioned you', icon: 'hash', color: '#C98BFF' },
   moderation: { verb: 'Poddn safety team', icon: 'flag', color: colors.warning },

@@ -166,7 +166,7 @@ function ConsoleView({ api, who, demo, onSignOut }: { api: ModApi; who: string; 
         <LogTable log={log} onUser={(id) => setDrawer(id)} />
       ) : (
         <div className="mod-body">
-          <aside className="mod-list" aria-label={tab === 'reports' ? 'Reports' : 'Held blurbs'}>
+          <aside className="mod-list" aria-label={tab === 'reports' ? 'Reports' : 'Held pods'}>
             {list.length === 0 && !loading && (
               <div className="mod-empty">{tab === 'reports' ? 'Queue clear. Nice.' : 'Nothing waiting for review.'}</div>
             )}
@@ -261,7 +261,7 @@ function Detail({
   return (
     <article className="mod-card">
       <div className="mod-card-head">
-        <span className={`mod-type ${targetType}`}>{isReport ? targetType : 'held blurb'}</span>
+        <span className={`mod-type ${targetType}`}>{isReport ? targetType : 'held pod'}</span>
         {anonymous && <span className="mod-badge anon" title="The public sees “Anonymous”. You see the real account.">Anonymous to the public</span>}
         {typeof t.status === 'string' && <span className="mod-badge">{t.status}</span>}
         {typeof t.topic === 'string' && <span className="mod-badge">{getTopic(t.topic)?.name ?? t.topic}</span>}
@@ -491,7 +491,7 @@ function UserDrawer({
             <ActionPanel actions={USER_ACTIONS.filter((a) => a !== 'unsuspend' || !!detail.suspended_until || !!detail.banned_at)} targetType="profile" targetId={detail.profile.id} api={api} onDone={async (t) => { await onDone(t); onClose(); }} onError={onError} />
             {!!detail.blurbs?.length && (
               <div className="mod-section">
-                <h3>Recent blurbs</h3>
+                <h3>Recent pods</h3>
                 <ul className="mod-mini">{detail.blurbs.map((b) => <li key={b.id}>{b.is_anonymous && <span className="mod-badge anon">anon</span>} {b.title ?? '(untitled)'} <span className="faint">· {b.status} · {ago(b.created_at)}</span></li>)}</ul>
               </div>
             )}

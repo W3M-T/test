@@ -77,6 +77,7 @@
           "samples": [
             "play {feed}",
             "play my {feed} feed",
+            "play {feed} pods",
             "play {feed} blurbs",
             "switch to {feed}",
             "go to {feed}",
@@ -94,9 +95,11 @@
           ],
           "samples": [
             "play {topic}",
+            "play {topic} pods",
             "play {topic} blurbs",
             "play some {topic}",
             "play something about {topic}",
+            "play pods about {topic}",
             "play blurbs about {topic}",
             "switch to {topic}",
             "go to {topic}",

@@ -60,7 +60,7 @@ describe('visibility + observability helpers', () => {
     expect(visibleComments([{ hidden: true }, { hidden: false }, {}])).toHaveLength(2);
   });
   it('labels removed parents without leaking them', () => {
-    expect(parentLabel({ id: 'x', title: null, author_handle: null, unavailable: true }, false)).toEqual({ prefix: 'Replying to a removed blurb', handle: null });
+    expect(parentLabel({ id: 'x', title: null, author_handle: null, unavailable: true }, false)).toEqual({ prefix: 'Replying to a removed pod', handle: null });
     expect(parentLabel({ id: 'x', title: 't', author_handle: 'maya.talks' }, true)).toEqual({ prefix: 'Duet with', handle: 'maya.talks' });
   });
   it('parses Sentry DSNs and builds envelopes', () => {

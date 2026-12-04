@@ -56,10 +56,10 @@ export function getFeed(req: Request, deps: DeviceDeps) {
 
 export function getBlurb(req: Request, deps: DeviceDeps, id: string) {
   return guard(async () => {
-    if (!UUID_RE.test(id)) return apiError('bad_request', 'Invalid blurb id.');
+    if (!UUID_RE.test(id)) return apiError('bad_request', 'Invalid pod id.');
     const viewer = await deviceUser(req, deps.store);
     const b = await deps.store.blurb(id, viewer);
-    if (!b) return apiError('not_found', 'Blurb not found.');
+    if (!b) return apiError('not_found', 'Pod not found.');
     const replies = await deps.store.replies(id, viewer);
     return json({ item: toDeviceBlurb(b, deps.siteUrl), replies: replies.map((r) => toDeviceBlurb(r, deps.siteUrl)) });
   });
@@ -67,7 +67,7 @@ export function getBlurb(req: Request, deps: DeviceDeps, id: string) {
 
 export function getComments(req: Request, deps: DeviceDeps, id: string) {
   return guard(async () => {
-    if (!UUID_RE.test(id)) return apiError('bad_request', 'Invalid blurb id.');
+    if (!UUID_RE.test(id)) return apiError('bad_request', 'Invalid pod id.');
     const viewer = await deviceUser(req, deps.store);
     return json({ items: await deps.store.comments(id, viewer) });
   });
@@ -106,7 +106,7 @@ export function postLike(req: Request, deps: DeviceDeps, id: string) {
   return guard(async () => {
     const on = await bodyOn(req);
     return toggle(req, deps, id, on, async (store, user, bid, value) => {
-      if (value && !(await store.blurb(bid, user))) throw new NotFoundError('Blurb not found.');
+      if (value && !(await store.blurb(bid, user))) throw new NotFoundError('Pod not found.');
       await store.setLike(user, bid, value);
     });
   });
@@ -116,7 +116,7 @@ export function postSave(req: Request, deps: DeviceDeps, id: string) {
   return guard(async () => {
     const on = await bodyOn(req);
     return toggle(req, deps, id, on, async (store, user, bid, value) => {
-      if (value && !(await store.blurb(bid, user))) throw new NotFoundError('Blurb not found.');
+      if (value && !(await store.blurb(bid, user))) throw new NotFoundError('Pod not found.');
       await store.setSave(user, bid, value);
     });
   });
@@ -133,13 +133,13 @@ export function postFollow(req: Request, deps: DeviceDeps, profileId: string) {
 
 export function postComment(req: Request, deps: DeviceDeps, id: string) {
   return guard(async () => {
-    if (!UUID_RE.test(id)) return apiError('bad_request', 'Invalid blurb id.');
+    if (!UUID_RE.test(id)) return apiError('bad_request', 'Invalid pod id.');
     const { body } = await readJson<{ body: string }>(req);
     const text = typeof body === 'string' ? body.trim() : '';
     if (!text) return apiError('bad_request', 'Comment body is required.');
     const user = await requireUser(req, deps);
     if (user instanceof Response) return user;
-    if (!(await deps.store.blurb(id, user))) return apiError('not_found', 'Blurb not found.');
+    if (!(await deps.store.blurb(id, user))) return apiError('not_found', 'Pod not found.');
     const comment = await deps.store.addComment(user, id, text.slice(0, 500), 'web');
     return json({ item: comment }, 201);
   });
@@ -147,7 +147,7 @@ export function postComment(req: Request, deps: DeviceDeps, id: string) {
 
 export function postListen(req: Request, deps: DeviceDeps, id: string) {
   return guard(async () => {
-    if (!UUID_RE.test(id)) return apiError('bad_request', 'Invalid blurb id.');
+    if (!UUID_RE.test(id)) return apiError('bad_request', 'Invalid pod id.');
     const body = await readJson<ListenRequest>(req);
     const listened = Number(body.listened_ms);
     if (!Number.isFinite(listened) || listened < 0) return apiError('bad_request', 'listened_ms must be a non-negative number.');

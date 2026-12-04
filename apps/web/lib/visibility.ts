@@ -15,7 +15,7 @@ export const visibleComments = <T extends Pick<Comment, 'hidden'>>(list: T[]): T
 /** "Replying to @maya.talks" / "Replying to a removed blurb". */
 export function parentLabel(parent: BlurbCard['parent'], isDuet: boolean): { prefix: string; handle: string | null } {
   if (!parent || parent.unavailable || !parent.author_handle) {
-    return { prefix: isDuet ? 'Duet with a removed blurb' : 'Replying to a removed blurb', handle: null };
+    return { prefix: isDuet ? 'Duet with a removed pod' : 'Replying to a removed pod', handle: null };
   }
   return { prefix: isDuet ? 'Duet with' : 'Replying to', handle: parent.author_handle };
 }

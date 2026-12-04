@@ -55,7 +55,7 @@ export function GlassTabBar({ state, navigateToTab, unread = 0 }: BottomTabBarPr
       </Glass>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Record a blurb"
+        accessibilityLabel="Record a pod"
         onPress={() => {
           haptic('medium');
           if (requireAuth()) router.push('/record');

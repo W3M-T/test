@@ -22,7 +22,7 @@ const config: ExpoConfig = {
     supportsTablet: false,
     associatedDomains: [`applinks:${webHost}`],
     infoPlist: {
-      NSMicrophoneUsageDescription: 'Poddn uses your microphone (or your glasses’ mic) to record blurbs and voice replies.',
+      NSMicrophoneUsageDescription: 'Poddn uses your microphone (or your glasses’ mic) to record pods and voice replies.',
       NSSpeechRecognitionUsageDescription: 'Poddn listens for hands-free commands like “next”, “like that” and “reply”.',
       UIBackgroundModes: ['audio'],
       ITSAppUsesNonExemptEncryption: false,
@@ -58,14 +58,14 @@ const config: ExpoConfig = {
     [
       'expo-audio',
       {
-        microphonePermission: 'Poddn uses your microphone (or your glasses’ mic) to record blurbs and voice replies.',
+        microphonePermission: 'Poddn uses your microphone (or your glasses’ mic) to record pods and voice replies.',
         enableBackgroundPlayback: true,
       },
     ],
     [
       'expo-speech-recognition',
       {
-        microphonePermission: 'Poddn uses your microphone (or your glasses’ mic) to record blurbs and voice replies.',
+        microphonePermission: 'Poddn uses your microphone (or your glasses’ mic) to record pods and voice replies.',
         speechRecognitionPermission: 'Poddn listens for hands-free commands like “next”, “like that” and “reply”.',
       },
     ],

@@ -38,7 +38,7 @@ export default function Blocked() {
           keyExtractor={(b) => `${b.kind}:${b.id}`}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 40 }}
           ListHeaderComponent={<Text style={styles.lede}>Blocked people can’t see your posts or reply to you, and you won’t hear theirs. They aren’t told.</Text>}
-          ListEmptyComponent={<EmptyState icon="block" title="No one blocked" body="Block from the ••• menu on a blurb, comment or profile." />}
+          ListEmptyComponent={<EmptyState icon="block" title="No one blocked" body="Block from the ••• menu on a pod, comment or profile." />}
           ItemSeparatorComponent={() => <View style={styles.sep} />}
           renderItem={({ item }) => (
             <View style={styles.row}>

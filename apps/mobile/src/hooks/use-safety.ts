@@ -69,9 +69,9 @@ export function useSafety() {
         { label: 'Share', icon: 'share', onPress: () => share(card) },
         ...(mine
           ? [{
-              label: 'Delete blurb', icon: 'block' as const, destructive: true,
+              label: 'Delete pod', icon: 'block' as const, destructive: true,
               onPress: () => sheet({
-                title: 'Delete this blurb?', message: 'It disappears from every feed and its audio is deleted. This can’t be undone.',
+                title: 'Delete this pod?', message: 'It disappears from every feed and its audio is deleted. This can’t be undone.',
                 options: [{
                   label: 'Delete', destructive: true,
                   onPress: async () => {
@@ -85,7 +85,7 @@ export function useSafety() {
               }),
             }]
           : [
-              { label: 'Report blurb', icon: 'flag' as const, destructive: true, onPress: () => report('blurb', card.id, card.title ?? 'this blurb') },
+              { label: 'Report pod', icon: 'flag' as const, destructive: true, onPress: () => report('blurb', card.id, card.title ?? 'this pod') },
               card.is_anonymous
                 ? { label: 'Block this anonymous voice', icon: 'block' as const, destructive: true, onPress: () => blockAnonymous(card.id) }
                 : { label: `Block ${name}`, icon: 'block' as const, destructive: true, onPress: () => card.author.id && blockProfile(card.author.id, name) },

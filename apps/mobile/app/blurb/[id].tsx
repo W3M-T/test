@@ -58,7 +58,7 @@ export default function BlurbDetail() {
     return (
       <View style={[styles.root, styles.center]}>
         <ScreenHeader overlay />
-        <EmptyState icon="waves" title="This blurb isn’t available" body="It may have been removed by its author." />
+        <EmptyState icon="waves" title="This pod isn’t available" body="It may have been removed by its author." />
       </View>
     );
   }

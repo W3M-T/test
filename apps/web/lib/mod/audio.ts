@@ -38,5 +38,5 @@ export async function handleModAudio(req: Request, deps: ModAudioDeps | null): P
     const url = await deps.signUrl(bucket, path, SIGNED_URL_TTL_SECONDS).catch(() => null);
     if (url) return json({ url, bucket, expires_in: SIGNED_URL_TTL_SECONDS });
   }
-  return json({ error: 'No audio stored for this blurb.' }, 404);
+  return json({ error: 'No audio stored for this pod.' }, 404);
 }

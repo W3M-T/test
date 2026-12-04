@@ -173,11 +173,11 @@ export default function Record() {
         toast('Posted — polishing your audio…', 'success');
         const unwatch = api.watchBlurb(blurb.id, (status) => {
           if (status === 'ready') {
-            toast('Your blurb is live 🎙️', 'success');
+            toast('Your pod is live 🎙️', 'success');
             qc.invalidateQueries({ queryKey: ['profile-blurbs'] });
             unwatch();
           } else if (status === 'held') {
-            toast('Your blurb is being reviewed — usually within a day.');
+            toast('Your pod is being reviewed — usually within a day.');
             qc.invalidateQueries({ queryKey: ['profile-blurbs'] });
             unwatch();
           } else if (status === 'removed' || status === 'failed') {

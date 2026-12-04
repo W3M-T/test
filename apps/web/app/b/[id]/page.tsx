@@ -27,7 +27,7 @@ async function load(id: string) {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { id } = await params;
   const b = await load(id);
-  if (!b) return { title: 'Blurb not found' };
+  if (!b) return { title: 'Pod not found' };
   const who = b.author.display_name;
   const title = b.title ? `${who}: “${b.title}”` : `${who} on ${BRAND.name}`;
   const description = (b.transcript ?? b.caption ?? BRAND.shortPitch).slice(0, 200);

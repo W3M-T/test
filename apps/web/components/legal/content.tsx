@@ -30,7 +30,7 @@ export function PrivacyContent() {
       <H2 id="collect">What we collect</H2>
       <ul>
         <li><b>Account:</b> your email address (for sign-in codes), username, display name, optional photo, bio and the topics you pick, and your date of birth (used only to check you meet our minimum age; it is never shown to anyone).</li>
-        <li><b>What you post:</b> recordings (blurbs, voice replies, duets), the automatic transcript and captions, titles, captions and topics, and text comments.</li>
+        <li><b>What you post:</b> recordings (pods, voice replies, duets), the automatic transcript and captions, titles, captions and topics, and text comments.</li>
         <li><b>How you use {N}:</b> what you listen to and for how long, skips, likes, saves, shares, follows, searches, reports and blocks. These signals power your feed.</li>
         <li><b>Devices:</b> when you pair glasses, a speaker or a headset we store a hashed device token and, for Alexa, the Alexa account identifier Amazon gives us. We store push-notification tokens for your phone.</li>
         <li><b>Technical:</b> app version, device type, crash reports and server logs (IP address, request time) used for security and debugging.</li>
@@ -39,22 +39,22 @@ export function PrivacyContent() {
 
       <H2 id="use">How we use it</H2>
       <ul>
-        <li>To run the service: store and play your blurbs, show them to listeners, deliver notifications, and let paired devices act for you.</li>
+        <li>To run the service: store and play your pods, show them to listeners, deliver notifications, and let paired devices act for you.</li>
         <li>To rank the feed. Ranking uses how people listen (completion, replays, replies, follows), topic interests and freshness. Follower count is not a ranking input.</li>
         <li>To keep people safe: automated screening of transcripts, titles, captions, comments and profile text, plus human review of reports.</li>
         <li>To understand and improve {N} with first-party analytics stored in our own database. We don’t use third-party advertising trackers and we don’t sell or rent your personal information.</li>
       </ul>
 
       <H2 id="voice">Your voice</H2>
-      <p>Recordings are levelled for volume, trimmed of silence and transcribed so every blurb has captions. A voice can identify you, so we treat recordings as personal data:</p>
+      <p>Recordings are levelled for volume, trimmed of silence and transcribed so every pod has captions. A voice can identify you, so we treat recordings as personal data:</p>
       <ul>
         <li>We do not create voiceprints and we do not use your voice to identify you.</li>
         <li>We don’t use your recordings or transcripts to train AI models, and our AI processors are configured so they aren’t used to train theirs.</li>
-        <li>Anyone can listen to public blurbs. Don’t post things you wouldn’t want heard by strangers.</li>
+        <li>Anyone can listen to public pods. Don’t post things you wouldn’t want heard by strangers.</li>
       </ul>
 
       <H2 id="anonymous">Anonymous posts</H2>
-      <p>Anonymous blurbs show “Anonymous” instead of your name to every other user. {N} still stores which account posted them. Our moderators can see the author when they review a report, and we can disclose it when the law requires (for example a valid court order) or to prevent imminent harm. Anonymous posts never appear on your profile and can’t be followed.</p>
+      <p>Anonymous pods show “Anonymous” instead of your name to every other user. {N} still stores which account posted them. Our moderators can see the author when they review a report, and we can disclose it when the law requires (for example a valid court order) or to prevent imminent harm. Anonymous posts never appear on your profile and can’t be followed.</p>
 
       <H2 id="devices">Devices and Alexa</H2>
       <p>Pairing uses a 6-digit code that expires after {PAIRING_TTL_MINUTES} minutes. Once paired, a device can play your feed and like, save, follow or comment for you. Unpair any device in the app under Settings → Devices. If you use the {N} Alexa skill, Amazon processes your voice requests under Amazon’s privacy notice; we receive the request text (for example “like this”) and an Alexa account identifier, never the audio of what you said to Alexa.</p>
@@ -85,7 +85,7 @@ export function PrivacyContent() {
       <ul>
         <li><b>Download your data:</b> in the app (Settings → Account) or at <a href="/account/export">/account/export</a>.</li>
         <li><b>Delete your account:</b> in the app (Settings → Account) or at <a href="/account/delete">/account/delete</a>.</li>
-        <li><b>Correct</b> your profile anytime; <b>delete</b> any blurb or comment you posted.</li>
+        <li><b>Correct</b> your profile anytime; <b>delete</b> any pod or comment you posted.</li>
         <li>Depending on where you live (for example under GDPR or CCPA/CPRA) you may also have the right to object, restrict processing, and complain to a data protection authority. Email {mail(SUPPORT_EMAIL, 'Privacy request')} and we’ll respond within 30 days.</li>
       </ul>
 
@@ -122,7 +122,7 @@ export function TermsContent() {
 
       <H2 id="content">Your content</H2>
       <p>You own what you post. You give {N} a worldwide, non-exclusive, royalty-free licence to host, store, transcode, transcribe, caption, translate, display, distribute and promote your content in connection with operating and improving the service (including on partner surfaces like Alexa and in share previews). This licence ends when you delete the content or your account, except for copies other people have already shared within {N}, backups that roll off on schedule, and content we must keep for legal reasons.</p>
-      <p>You promise you have the rights to what you post, including the voices, music and other material in it. Blurbs can be up to {maxLength} long.</p>
+      <p>You promise you have the rights to what you post, including the voices, music and other material in it. Pods can be up to {maxLength} long.</p>
 
       <H2 id="rules">Rules</H2>
       <p>Follow the <a href="/guidelines">Community Guidelines</a>. In short: no harassment, hate, threats, sexual content involving minors, sexual content without consent, promotion of self-harm, illegal activity, spam, impersonation, or infringing content. Don’t interfere with the service, scrape it, manipulate the feed (for example fake listens or coordinated accounts), or access accounts that aren’t yours.</p>
@@ -135,7 +135,7 @@ export function TermsContent() {
       </ul>
 
       <H2 id="anonymous">Anonymous posting</H2>
-      <p>Anonymous posting is a privilege for adults ({ANON_MIN_AGE}+) with accounts at least {ANON_MIN_ACCOUNT_DAYS} days old, limited to {ANON_DAILY_LIMIT} anonymous blurbs per day. Anonymous is not a shield: our moderators can see who posted, abuse in anonymous posts counts against your account, and we may lose the ability to post anonymously.</p>
+      <p>Anonymous posting is a privilege for adults ({ANON_MIN_AGE}+) with accounts at least {ANON_MIN_ACCOUNT_DAYS} days old, limited to {ANON_DAILY_LIMIT} anonymous pods per day. Anonymous is not a shield: our moderators can see who posted, abuse in anonymous posts counts against your account, and we may lose the ability to post anonymously.</p>
 
       <H2 id="moderation">Moderation, enforcement and appeals</H2>
       <p>We use automated screening and human review. We may remove content, limit its distribution, issue warnings, suspend or ban accounts, and preserve or report content to authorities when the law requires. We aim to review reports within {MODERATION_SLA_HOURS} hours. If we take action you’ll be told why in the app; you can appeal by emailing {mail(SAFETY_EMAIL, 'Appeal')} within 30 days, and a different person will review it.</p>
@@ -164,7 +164,7 @@ export function GuidelinesContent() {
   return (
     <LegalDoc
       title="Community Guidelines"
-      intro={<p>{N} works because people say what they actually think. Disagreement is welcome; cruelty isn’t. These rules apply to blurbs, voice replies, duets, comments, usernames, profile photos and bios — named or anonymous.</p>}
+      intro={<p>{N} works because people say what they actually think. Disagreement is welcome; cruelty isn’t. These rules apply to pods, voice replies, duets, comments, usernames, profile photos and bios — named or anonymous.</p>}
       sections={[
         { id: 'respect', label: 'Respect people' }, { id: 'safety', label: 'Safety' }, { id: 'honest', label: 'Be real' },
         { id: 'sensitive', label: 'Sensitive content' }, { id: 'anonymous', label: 'Anonymous' }, { id: 'enforcement', label: 'Enforcement' },
@@ -197,7 +197,7 @@ export function GuidelinesContent() {
       <p>No sexually explicit content. Mature topics (relationships, health, politics, faith) are welcome when discussed thoughtfully. Graphic descriptions of violence should have a clear purpose such as news or education.</p>
 
       <H2 id="anonymous">Anonymous posting</H2>
-      <p>Anonymous blurbs exist so people can share hard things safely — not to attack others. They follow every rule above, our moderators can see who posted them, and abuse in an anonymous post counts against your account. Available to people {ANON_MIN_AGE}+ with accounts at least {ANON_MIN_ACCOUNT_DAYS} days old, up to {ANON_DAILY_LIMIT} per day.</p>
+      <p>Anonymous pods exist so people can share hard things safely — not to attack others. They follow every rule above, our moderators can see who posted them, and abuse in an anonymous post counts against your account. Available to people {ANON_MIN_AGE}+ with accounts at least {ANON_MIN_ACCOUNT_DAYS} days old, up to {ANON_DAILY_LIMIT} per day.</p>
 
       <H2 id="enforcement">How we enforce</H2>
       <p>Depending on severity and history we may remove content, limit how far it spreads, warn you, suspend you (for example 1–90 days) or ban you. Severe violations (child safety, credible threats) mean an immediate ban. You’ll be told what happened and why, and you can appeal at {mail(SAFETY_EMAIL, 'Appeal')}. See <a href="/safety">Safety</a> for how to report.</p>
@@ -222,12 +222,12 @@ export function SafetyContent() {
       </div>
 
       <H2 id="report">Report something</H2>
-      <p>Use the <b>⋯</b> menu on any blurb, comment or profile and choose <b>Report</b>. Reports are confidential — the person you report isn’t told who reported them. You can report for:</p>
+      <p>Use the <b>⋯</b> menu on any pod, comment or profile and choose <b>Report</b>. Reports are confidential — the person you report isn’t told who reported them. You can report for:</p>
       <ul>{REPORT_REASONS.map((r) => <li key={r.id}>{r.label}</li>)}</ul>
       <p>Child safety, self-harm and violent threats jump to the front of the queue. We aim to review every report within {MODERATION_SLA_HOURS} hours. Can’t use the app? Email {mail(SAFETY_EMAIL, 'Report')} with the link.</p>
 
       <H2 id="block">Block someone</H2>
-      <p>Blocking hides their posts and comments from you, stops them following you or replying to you, and removes existing follows both ways. They aren’t notified. You can unblock anytime in Settings → Blocked accounts. You can also block an anonymous author from their post — you’ll stop hearing their anonymous blurbs without ever learning who they are.</p>
+      <p>Blocking hides their posts and comments from you, stops them following you or replying to you, and removes existing follows both ways. They aren’t notified. You can unblock anytime in Settings → Blocked accounts. You can also block an anonymous author from their post — you’ll stop hearing their anonymous pods without ever learning who they are.</p>
 
       <H2 id="anonymous">Anonymous posts and accountability</H2>
       <p>Anonymous posts hide the author from other users, not from {N}. Moderators can see who posted when reviewing a report, and we may disclose an author’s identity in response to valid legal process or to prevent imminent harm.</p>
@@ -243,7 +243,7 @@ export function SafetyContent() {
       <ol>
         <li>Your physical or electronic signature.</li>
         <li>Identification of the copyrighted work.</li>
-        <li>The link to the blurb or profile you’re reporting.</li>
+        <li>The link to the pod or profile you’re reporting.</li>
         <li>Your contact information.</li>
         <li>A statement that you have a good-faith belief the use isn’t authorized by the owner, its agent or the law.</li>
         <li>A statement, under penalty of perjury, that the notice is accurate and you’re authorized to act for the owner.</li>
@@ -271,13 +271,13 @@ export function SupportContent() {
       </ul>
       <H2 id="posting">Posting</H2>
       <ul>
-        <li>After you post, your blurb shows “Processing…” while we level the volume and add captions — usually under a minute.</li>
+        <li>After you post, your pod shows “Processing…” while we level the volume and add captions — usually under a minute.</li>
         <li>Some posts are held for a quick human review before they go live. You’ll get a notification either way.</li>
         <li>Usernames can be changed once every {HANDLE_CHANGE_COOLDOWN_DAYS} days in Edit profile.</li>
       </ul>
       <H2 id="devices">Glasses, Alexa and headsets</H2>
       <ul>
-        <li>Earbuds and Bluetooth glasses need no setup: use next / previous to move through blurbs.</li>
+        <li>Earbuds and Bluetooth glasses need no setup: use next / previous to move through pods.</li>
         <li>For Alexa say “Alexa, ask {N} to link my account”, then enter the code at <a href="/link">/link</a> or in the app under Settings → Devices. Codes last {PAIRING_TTL_MINUTES} minutes.</li>
       </ul>
       <H2 id="account">Your account</H2>

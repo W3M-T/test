@@ -14,7 +14,7 @@ export interface KindInfo {
 
 export const KINDS: Record<BlurbKind, KindInfo> = {
   thought: { kind: 'thought', label: 'Quick thought', maxMs: 30_000, recordCapMs: 30_000, halfLifeHours: 18 },
-  blurb: { kind: 'blurb', label: 'Blurb', maxMs: 90_000, recordCapMs: 90_000, halfLifeHours: 18 },
+  blurb: { kind: 'blurb', label: 'Take', maxMs: 90_000, recordCapMs: 90_000, halfLifeHours: 18 },
   extended: { kind: 'extended', label: 'Extended thought', maxMs: 300_000, recordCapMs: 300_000, halfLifeHours: 48 },
   deep_dive: { kind: 'deep_dive', label: 'Deep dive', maxMs: 900_000, recordCapMs: 900_000, halfLifeHours: 96 },
 };

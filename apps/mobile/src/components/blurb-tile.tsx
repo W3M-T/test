@@ -11,7 +11,7 @@ export const BlurbTile = memo(function BlurbTile({ card, size, onPress }: { card
   const player = usePlayer();
   const isCurrent = player.current?.id === card.id && player.playing;
   return (
-    <Pressable onPress={onPress} style={[styles.tile, { width: size, height: size * 1.18 }]} accessibilityRole="button" accessibilityLabel={card.title ?? 'Blurb'}>
+    <Pressable onPress={onPress} style={[styles.tile, { width: size, height: size * 1.18 }]} accessibilityRole="button" accessibilityLabel={card.title ?? 'Pod'}>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bgRaised }]} />
       {[1.25, 0.95, 0.68].map((f, i) => (
         <View
@@ -28,7 +28,7 @@ export const BlurbTile = memo(function BlurbTile({ card, size, onPress }: { card
       ))}
       <View style={styles.header}>
         <View style={[styles.dot, { backgroundColor: `hsl(${hue}, 90%, 66%)` }]} />
-        <Text style={styles.topic} numberOfLines={1}>{getTopic(card.topic)?.name ?? 'Blurb'}</Text>
+        <Text style={styles.topic} numberOfLines={1}>{getTopic(card.topic)?.name ?? 'Pod'}</Text>
       </View>
       <View style={styles.center}>
         <Text style={styles.title} numberOfLines={4}>{card.title ?? 'Untitled thought'}</Text>

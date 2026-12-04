@@ -50,7 +50,7 @@ export default function HomeFeed() {
             action={
               mode === 'following'
                 ? <GradientButton title="Go to For You" onPress={() => setMode('for_you')} />
-                : <GradientButton title="Record a blurb" onPress={() => router.push('/record')} />
+                : <GradientButton title="Record a pod" onPress={() => router.push('/record')} />
             }
           />
         </View>

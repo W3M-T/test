@@ -38,7 +38,7 @@ function ExportButton({ sb, handle }: { sb: Parameters<typeof fetchExport>[0]; h
   };
   return (
     <>
-      <p className="muted" style={{ margin: 0 }}>You’ll get a JSON file with your profile, settings, every blurb (transcripts and audio links), comments, likes, saves, follows and paired devices.</p>
+      <p className="muted" style={{ margin: 0 }}>You’ll get a JSON file with your profile, settings, every pod (transcripts and audio links), comments, likes, saves, follows and paired devices.</p>
       <button className="btn btn-primary" disabled={busy} onClick={run}>{busy ? 'Preparing…' : 'Download my data'}</button>
       {msg && <div className={`notice ${msg.ok ? 'ok' : 'err'}`} role="status">{msg.text}</div>}
     </>

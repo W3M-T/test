@@ -58,7 +58,7 @@ export function GlassCard({ blurb: b, timeMs, playing, following, onFollow, onTo
     </>
   );
   return (
-    <article className="glass card" aria-label={`Blurb by ${b.author.display_name}`}>
+    <article className="glass card" aria-label={`Pod by ${b.author.display_name}`}>
       <div className="author">
         {linkAuthor && !anonymous && b.author.handle ? (
           <Link href={`/@${b.author.handle}`} style={{ display: 'contents' }}>{authorInner}</Link>

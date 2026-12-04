@@ -56,7 +56,7 @@ export default function Home() {
                 <Link href="/login" className="btn btn-glass">Claim your @name</Link>
               </div>
             </div>
-            {hero && <BlurbStage blurb={hero} badge="Tap play — this is a real blurb" orbSize={190} />}
+            {hero && <BlurbStage blurb={hero} badge="Tap play — this is a real pod" orbSize={190} />}
           </div>
         </section>
 

@@ -139,7 +139,7 @@ export const BlurbPage = memo(function BlurbPage({
               <Icon name="reply" size={14} color={colors.textSecondary} />
               <Text style={styles.parentText} numberOfLines={1}>
                 {card.parent.unavailable
-                  ? `${card.is_duet ? 'Duet with' : 'Replying to'} a blurb that’s no longer available`
+                  ? `${card.is_duet ? 'Duet with' : 'Replying to'} a pod that’s no longer available`
                   : `${card.is_duet ? 'Duet with' : 'Replying to'} @${card.parent.author_handle}${card.parent.title ? ` · ${card.parent.title}` : ''}`}
               </Text>
             </Glass>

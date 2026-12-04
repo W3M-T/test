@@ -15,7 +15,7 @@ import { useFollowState } from '@/lib/card-store';
 import { colors, fonts, TAB_BAR_HEIGHT } from '@/theme';
 
 const TABS: { tab: ProfileTab; icon: IconName; label: string }[] = [
-  { tab: 'blurbs', icon: 'radio', label: 'Blurbs' },
+  { tab: 'blurbs', icon: 'radio', label: 'Pods' },
   { tab: 'replies', icon: 'reply', label: 'Replies' },
   { tab: 'saved', icon: 'bookmark', label: 'Saved' },
 ];
@@ -62,7 +62,7 @@ export function ProfileView({ profile, header, self }: { profile: Profile; heade
       <View style={styles.actions}>
         {self ? (
           <>
-            <GradientButton title="Record a blurb" icon={<Icon name="mic" size={18} color="#fff" />} onPress={() => router.push('/record')} style={{ flex: 1 }} />
+            <GradientButton title="Record a pod" icon={<Icon name="mic" size={18} color="#fff" />} onPress={() => router.push('/record')} style={{ flex: 1 }} />
             <GradientButton title="Edit" variant="secondary" icon={<Icon name="user" size={18} />} onPress={() => router.push('/settings/profile')} />
           </>
         ) : following ? (
@@ -85,7 +85,7 @@ export function ProfileView({ profile, header, self }: { profile: Profile; heade
       ) : (blurbs.data ?? []).length === 0 ? (
         <EmptyState
           icon={tab === 'saved' ? 'bookmark' : 'mic'}
-          title={tab === 'saved' ? 'Nothing saved yet' : self ? 'Your voice goes here' : 'No blurbs yet'}
+          title={tab === 'saved' ? 'Nothing saved yet' : self ? 'Your voice goes here' : 'No pods yet'}
           body={tab === 'saved' ? 'Say “save it” while listening, or tap the bookmark.' : self ? 'Tap the mic and say what you think. 90 seconds is plenty.' : undefined}
         />
       ) : (

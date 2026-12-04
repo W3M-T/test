@@ -32,7 +32,7 @@ export function toGlanceCard(b: GlanceSource): GlanceCard {
   const topic = getTopic(b.topic)?.name;
   const who = b.author.display_name || `@${b.author.handle}`;
   const line1 = clip(topic ? `${who} · ${topic}` : who);
-  const body = b.title || firstSentence(b.transcript) || 'New blurb';
+  const body = b.title || firstSentence(b.transcript) || 'New pod';
   return { line1, line2: clip(body) };
 }
 

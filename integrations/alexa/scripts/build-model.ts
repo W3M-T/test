@@ -34,14 +34,14 @@ const model = {
         {
           name: 'PlayFeedIntent',
           slots: [{ name: 'feed', type: 'FEED' }],
-          samples: ['play {feed}', 'play my {feed} feed', 'play {feed} blurbs', 'switch to {feed}', 'go to {feed}', 'what is {feed}', "what's {feed}"],
+          samples: ['play {feed}', 'play my {feed} feed', 'play {feed} pods', 'play {feed} blurbs', 'switch to {feed}', 'go to {feed}', 'what is {feed}', "what's {feed}"],
         },
         {
           name: 'PlayTopicIntent',
           slots: [{ name: 'topic', type: 'TOPIC' }],
           samples: [
-            'play {topic}', 'play {topic} blurbs', 'play some {topic}', 'play something about {topic}',
-            'play blurbs about {topic}', 'switch to {topic}', 'go to {topic}', 'let me hear {topic}', 'what are people saying about {topic}',
+            'play {topic}', 'play {topic} pods', 'play {topic} blurbs', 'play some {topic}', 'play something about {topic}',
+            'play pods about {topic}', 'play blurbs about {topic}', 'switch to {topic}', 'go to {topic}', 'let me hear {topic}', 'what are people saying about {topic}',
           ],
         },
         { name: 'WhoIsThisIntent', samples: ['who is this', "who's this", "who's talking", 'who is talking', 'who is speaking', 'who said that', 'whose voice is this'] },

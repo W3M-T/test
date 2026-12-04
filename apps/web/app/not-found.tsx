@@ -13,7 +13,7 @@ export default function NotFound() {
         <div className="glass form-card" style={{ textAlign: 'center', alignItems: 'center' }}>
           <Logo size={52} />
           <h1>This voice went quiet.</h1>
-          <p className="muted" style={{ margin: 0 }}>The blurb or profile you’re looking for doesn’t exist, or was removed.</p>
+          <p className="muted" style={{ margin: 0 }}>The pod or profile you’re looking for doesn’t exist, or was removed.</p>
           <Link href="/listen" className="btn btn-primary">Listen to something else</Link>
         </div>
       </main>

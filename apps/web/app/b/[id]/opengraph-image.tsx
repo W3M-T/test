@@ -5,7 +5,7 @@ import { getReadStore } from '@/lib/store';
 
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
-export const alt = `A blurb on ${BRAND.name}`;
+export const alt = `A pod on ${BRAND.name}`;
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

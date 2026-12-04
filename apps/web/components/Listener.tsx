@@ -474,7 +474,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
           <div className="glass panel">
             <Logo size={44} />
             <h2 style={{ margin: 0 }}>{emptyMessage}</h2>
-            <p className="muted" style={{ margin: 0 }}>Have something to say? Record a blurb in the Poddn app — or say “record” on your glasses.</p>
+            <p className="muted" style={{ margin: 0 }}>Have something to say? Record a pod in the Poddn app — or say “record” on your glasses.</p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
               <button className="btn btn-primary btn-sm" onClick={() => void switchFeed('for_you', null)}>Back to For You</button>
               <button className="btn btn-glass btn-sm" onClick={() => void switchFeed('trending', null)}>Trending</button>

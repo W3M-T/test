@@ -45,7 +45,7 @@ export default function Settings() {
         </Section>
 
         <Section title="Hands-free (glasses, earbuds, car)">
-          <Toggle icon="speaker" title="Narrator" sub="Announce who’s talking before each blurb" value={settings.narrator} onChange={(v) => update({ narrator: v })} />
+          <Toggle icon="speaker" title="Narrator" sub="Announce who’s talking before each pod" value={settings.narrator} onChange={(v) => update({ narrator: v })} />
           <Toggle icon="volume" title="Earcons" sub="Short sounds confirm likes, saves and posts" value={settings.earcons} onChange={(v) => update({ earcons: v })} />
           <Toggle icon="ear" title="Voice commands" sub="“next”, “like that”, “reply”, “play tech”…" value={settings.hands_free_voice} onChange={(v) => update({ hands_free_voice: v })} />
           <Toggle icon="glasses" title="Prefer Bluetooth mic" sub="Record with your glasses’ or earbuds’ mic when connected" value={settings.prefer_bluetooth_mic} onChange={(v) => update({ prefer_bluetooth_mic: v })} />
@@ -68,7 +68,7 @@ export default function Settings() {
               <Link
                 icon="send"
                 title="Download your data"
-                sub="Your blurbs, transcripts, comments and settings as a file"
+                sub="Your pods, transcripts, comments and settings as a file"
                 onPress={() => {
                   toast('Preparing your data…');
                   downloadMyData().catch((e: Error) => toast(e.message, 'error'));

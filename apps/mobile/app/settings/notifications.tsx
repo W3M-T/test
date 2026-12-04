@@ -14,7 +14,7 @@ import { colors, fonts } from '@/theme';
 
 const ROWS: { key: PushCategory; icon: IconName; title: string; sub: string }[] = [
   { key: 'replies', icon: 'mic', title: 'Voice replies & duets', sub: 'When someone talks back to you' },
-  { key: 'comments', icon: 'comment', title: 'Comments', sub: 'Text comments on your blurbs' },
+  { key: 'comments', icon: 'comment', title: 'Comments', sub: 'Text comments on your pods' },
   { key: 'follows', icon: 'user', title: 'New followers', sub: 'When someone follows you' },
   { key: 'likes', icon: 'heart', title: 'Likes', sub: 'Can be a lot — they’re always in your inbox' },
   { key: 'moderation', icon: 'flag', title: 'Account & safety', sub: 'Reviews, removals and account notices' },

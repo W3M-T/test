@@ -51,7 +51,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
             <div className="profile-top">
               <Avatar name={p.display_name} seed={p.handle} size={92} />
               <div className="stats">
-                <div><b>{formatCount(p.blurb_count)}</b><span>Blurbs</span></div>
+                <div><b>{formatCount(p.blurb_count)}</b><span>Pods</span></div>
                 <div><b>{formatCount(p.follower_count)}</b><span>Followers</span></div>
                 <div><b>{formatCount(p.following_count)}</b><span>Following</span></div>
               </div>
@@ -63,7 +63,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
             </div>
             <FollowButton profileId={p.id} initial={!!p.viewer_follows} name={p.display_name} />
             <div className="profile-tabs">
-              <Link href={`/@${p.handle}`} className={tab === 'blurbs' ? 'active' : ''}>Blurbs</Link>
+              <Link href={`/@${p.handle}`} className={tab === 'blurbs' ? 'active' : ''}>Pods</Link>
               <Link href={`/@${p.handle}?tab=replies`} className={tab === 'replies' ? 'active' : ''}>Replies</Link>
             </div>
           </section>
@@ -76,7 +76,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
                 return (
                   <Link key={b.id} href={`/b/${b.id}`} className="tile" style={{ ['--tile-bg' as string]: `radial-gradient(circle at 50% 30%, hsl(${h} 70% 35% / 0.22), #0C0C0E 75%)` }}>
                     <span className="rings" aria-hidden />
-                    <span className="pill" style={{ alignSelf: 'flex-start', background: 'rgba(0,0,0,0.5)' }}>{getTopic(b.topic)?.name ?? 'Blurb'}</span>
+                    <span className="pill" style={{ alignSelf: 'flex-start', background: 'rgba(0,0,0,0.5)' }}>{getTopic(b.topic)?.name ?? 'Pod'}</span>
                     <span className="tt">{b.title ?? b.transcript?.slice(0, 90)}</span>
                     <span className="tm"><span>{formatDuration(b.duration_ms)}</span><span>♥ {formatCount(b.like_count)}</span></span>
                   </Link>
