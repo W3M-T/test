@@ -71,4 +71,4 @@ use the same values on Vercel. OTA updates: `npx eas update --channel production
 - [ ] Vercel Firewall rate limits on `/api/v1/devices/pair/*`, `/api/v1/command` and `/api/alexa`.
 - [ ] Supabase Auth rate limits reviewed (email OTP sends).
 - [ ] Someone owns the `reports` queue (moderation review tooling is v2).
-- [ ] Trademark check for “Poddn”; register the domain and store names (`BRAND.webHost` is `poddn.app` as a placeholder).
+- [ ] Trademark check for “Poddn”; register the store names (the domain is `poddn.com`, `BRAND.webHost`).

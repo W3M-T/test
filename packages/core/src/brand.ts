@@ -7,7 +7,7 @@ export const BRAND = {
   tagline: 'Now you’re Poddn.',
   shortPitch: 'A feed of people talking. Press record and say what you think.',
   scheme: 'poddn',
-  webHost: 'poddn.app',
+  webHost: 'poddn.com',
 } as const;
 
 export const colors = {

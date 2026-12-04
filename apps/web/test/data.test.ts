@@ -6,8 +6,8 @@ import { getReadStore } from '@/lib/store';
 describe('demo data layer', () => {
   it('resolves demo audio keys against a base URL', () => {
     expect(resolveAudioUrl('demo/02.m4a')).toBe('/demo/02.m4a');
-    expect(resolveAudioUrl('demo/02.m4a', 'https://poddn.app/')).toBe('https://poddn.app/demo/02.m4a');
-    expect(resolveAudioUrl('https://cdn.example/a.m4a', 'https://poddn.app')).toBe('https://cdn.example/a.m4a');
+    expect(resolveAudioUrl('demo/02.m4a', 'https://poddn.com/')).toBe('https://poddn.com/demo/02.m4a');
+    expect(resolveAudioUrl('https://cdn.example/a.m4a', 'https://poddn.com')).toBe('https://cdn.example/a.m4a');
     expect(resolveAudioUrl(null)).toBeNull();
     expect(initials('Maya Okafor')).toBe('MO');
     expect(initials('poddn')).toBe('PO');

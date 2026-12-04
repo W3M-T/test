@@ -14,8 +14,8 @@ export const ANON_MIN_ACCOUNT_DAYS = 3;
 export const ANON_DAILY_LIMIT = 3;
 /** Target time for a human moderator to action a report. */
 export const MODERATION_SLA_HOURS = 24;
-export const SUPPORT_EMAIL = 'support@poddn.app';
-export const SAFETY_EMAIL = 'safety@poddn.app';
+export const SUPPORT_EMAIL = 'support@poddn.com';
+export const SAFETY_EMAIL = 'safety@poddn.com';
 
 // ---------------------------------------------------------------- reporting
 export const REPORT_REASONS = [

@@ -2,7 +2,7 @@
  * Edit profile: photo, display name, username (live availability, weekly change limit),
  * bio and interests. Saved in one request; the database enforces every username rule.
  */
-import { HANDLE_CHANGE_COOLDOWN_DAYS, TOPICS } from '@poddn/core';
+import { BRAND, HANDLE_CHANGE_COOLDOWN_DAYS, TOPICS } from '@poddn/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
@@ -109,7 +109,7 @@ export default function EditProfile() {
         <Text style={styles.label}>Username</Text>
         <HandleField value={handle} onChange={setHandle} current={profile.handle} onState={onHandleState} />
         <Text style={styles.help}>
-          poddn.app/@{handle || 'username'} · You can change it once every {HANDLE_CHANGE_COOLDOWN_DAYS} days. Your old link keeps working for 90 days.
+          {BRAND.webHost}/@{handle || 'username'} · You can change it once every {HANDLE_CHANGE_COOLDOWN_DAYS} days. Your old link keeps working for 90 days.
         </Text>
 
         <Text style={styles.label}>Bio</Text>

@@ -5,7 +5,7 @@ functions do) and `docs/DEPLOY.md` (where things live). All SQL below runs in th
 editor (it runs as `postgres`, which bypasses RLS — be careful).
 
 **Contacts to fill in before launch:** on-call engineer · moderation lead · legal contact ·
-`safety@poddn.app` and `support@poddn.app` inbox owners.
+`safety@poddn.com` and `support@poddn.com` inbox owners.
 
 ---
 
@@ -93,7 +93,7 @@ it to users or other parties except under section 9.
 
 - Suspended users can still sign in and listen but can't post, comment, like, follow or
   report. Banned users' content disappears everywhere.
-- **Appeals** arrive at `safety@poddn.app` (every moderation notice says so). A different
+- **Appeals** arrive at `safety@poddn.com` (every moderation notice says so). A different
   moderator than the original reviews it within 7 days using `mod_user(<id>)` (shows the
   account's content, reports and action history). Reverse with `restore` / `unsuspend`;
   record the outcome in the action reason.

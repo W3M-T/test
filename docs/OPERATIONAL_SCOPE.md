@@ -278,7 +278,7 @@ tests; CI that runs typecheck, unit, DB tests and both builds.
 | PI-12 | Secrets | 🟡 | `.env.example` files, `.gitignore`; service key server-side only | Inventory + owner + rotation, secret scanning/push protection on GitHub, separate keys per environment, no `EXPO_PUBLIC_*` secrets. | P0 | S |
 | PI-13 | Environments | ❌ | Local + demo only | dev / staging / prod matrix across Supabase, Vercel, Railway, EAS, Alexa (dev vs live skill), OpenAI/Anthropic projects. | P0 | S–M |
 | PI-14 | CI/CD | 🟡 | `ci.yml`: typecheck, test, test:db, build web + worker | Add mobile export + `expo-doctor`, EAS workflows for builds/submit, migration deploy, Dependabot/Renovate, lint (no ESLint config today), `npm audit`, branch protection. | P1 | M |
-| PI-15 | Domain, DNS, mailboxes | ❌ | `BRAND.webHost = 'poddn.app'` (ownership unknown) | Domain owned; DNS for Vercel + mail auth; `support@ abuse@ dmca@ privacy@` working; `/.well-known/*` served without redirects. | P0 | S |
+| PI-15 | Domain, DNS, mailboxes | ❌ | `BRAND.webHost = 'poddn.com'` (owned; DNS at GoDaddy, A → Vercel) | Domain owned; DNS for Vercel + mail auth; `support@ abuse@ dmca@ privacy@` working; `/.well-known/*` served without redirects. | P0 | S |
 | PI-16 | Third-party accounts | ❌ | None created | Apple Developer, Google Play, Amazon developer, OpenAI + Anthropic orgs with spend caps and data-retention settings, Resend/SMTP, Sentry, uptime monitor. | P0 | S |
 
 ### 2.9 Observability and operations (OB)
@@ -441,7 +441,7 @@ load test passed · DMCA agent registered · DSA/OSA position decided · CSAM ru
 10. **Profile links, verified badges:** policy and who grants them?
 
 **Business and legal**
-11. **Is `poddn.app` owned? Is "Poddn" trademark-cleared?** (Also the Alexa invocation "podden".)
+11. **`poddn.com` is owned. Is "Poddn" trademark-cleared?** (Also the Alexa invocation "podden".)
 12. **Legal entity, developer accounts and who holds them** (Apple, Google, Amazon, Supabase, OpenAI, Anthropic)?
 13. **Budget ceilings** for OpenAI / Anthropic / storage + egress per month, and the DAU you plan to survive in month 1.
 14. **Analytics:** which tool, and are you comfortable with EU consent banners if events go beyond essential?

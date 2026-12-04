@@ -1,4 +1,4 @@
-import { ageOn, MIN_AGE, TOPICS } from '@poddn/core';
+import { ageOn, BRAND, MIN_AGE, TOPICS } from '@poddn/core';
 import { track } from '@/lib/analytics';
 import { HandleField, type HandleState } from '@/components/handle-field';
 import { useRouter } from 'expo-router';
@@ -97,7 +97,7 @@ export default function Onboarding() {
         {step === 1 && (
           <>
             <Text style={type.hero}>Pick your username</Text>
-            <Text style={styles.sub}>This is how people find and mention your voice: poddn.app/@{handle || 'you'}</Text>
+            <Text style={styles.sub}>This is how people find and mention your voice: {BRAND.webHost}/@{handle || 'you'}</Text>
             <HandleField value={handle} onChange={setHandle} current={profile?.handle} onState={onHandleState} autoFocus />
             <Glass style={styles.inputBox} intensity={35}>
               <TextInput value={name} onChangeText={setName} style={styles.input} maxLength={50} placeholder="Display name" placeholderTextColor={colors.textTertiary} />

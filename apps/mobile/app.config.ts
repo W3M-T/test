@@ -1,7 +1,7 @@
 import type { ExpoConfig } from 'expo/config';
 
 const projectId = process.env.EAS_PROJECT_ID;
-const webHost = process.env.EXPO_PUBLIC_WEB_HOST ?? 'poddn.app';
+const webHost = process.env.EXPO_PUBLIC_WEB_HOST ?? 'poddn.com';
 // Crash reporting: the Sentry plugin (source-map upload) is only added when an org is configured.
 const sentryPlugin: [string, Record<string, unknown>][] = process.env.SENTRY_ORG
   ? [['@sentry/react-native/expo', { organization: process.env.SENTRY_ORG, project: process.env.SENTRY_PROJECT ?? 'poddn-mobile', url: 'https://sentry.io/' }]]

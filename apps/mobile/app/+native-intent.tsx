@@ -1,7 +1,7 @@
 /**
  * Map incoming universal links / deep links from the web share pages onto app routes:
- *   https://poddn.app/b/<id>     → /blurb/<id>
- *   https://poddn.app/@<handle>  → /u/<handle>
+ *   https://poddn.com/b/<id>     → /blurb/<id>
+ *   https://poddn.com/@<handle>  → /u/<handle>
  *   poddn://blurb/<id>           → unchanged
  */
 export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {

@@ -107,7 +107,7 @@ describe('process_audio job', () => {
     expect(fake.files.has(`audio/blurbs/${BLURB}.m4a`)).toBe(false);
     const [ev] = moderationEvents(fake);
     expect(ev?.args).toMatchObject({ p_target_type: 'blurb', p_target_id: BLURB, p_action: 'auto_remove', p_reason: 'harassment/threatening' });
-    expect(String(ev?.args.p_message)).toMatch(/removed.*safety@poddn\.app/);
+    expect(String(ev?.args.p_message)).toMatch(/removed.*safety@poddn\.com/);
   }, 60_000);
 
   it('holds flagged-but-not-severe blurbs for a human', async () => {
