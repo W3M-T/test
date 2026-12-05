@@ -552,7 +552,7 @@ export const MARKETING_PAGES: MarketingPage[] = [
         title: 'The pods fans post',
         items: [
           ['The overreaction.', 'Fire the coach. Trade everyone. Thirty seconds of pure emotion.'],
-          ['The film-room breakdown.', 'Five minutes on why one play decided everything.'],
+          ['The film-room breakdown.', 'Three minutes on why one play decided everything.'],
           ['The prediction.', 'On the record, in your own voice. Receipts included.'],
         ],
       },
