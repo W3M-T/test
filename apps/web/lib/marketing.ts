@@ -52,7 +52,7 @@ export const MARKETING_PAGES: MarketingPage[] = [
     lead: 'All of the voice. None of the production. Say the one thing worth saying and get heard today.',
     photo: { key: 'take', alt: 'A man on a rooftop at dusk recording a voice note on his phone, mid-sentence', position: 'center 30%' },
     answer:
-      'Poddn is micro-podcasting: short voice posts called pods, from a few seconds to 5 minutes, recorded on your phone with no mic, editing or hosting. A traditional podcast asks for gear, a schedule and an audience you have to build first. A pod just asks for a take.',
+      'Poddn is micro-podcasting: short voice posts called pods, from a few seconds to 3 minutes, recorded on your phone with no mic, editing or hosting. A traditional podcast asks for gear, a schedule and an audience you have to build first. A pod just asks for a take.',
     blocks: [
       {
         type: 'compare',
@@ -62,7 +62,7 @@ export const MARKETING_PAGES: MarketingPage[] = [
           ['Time to publish', 'About a minute', 'Hours per episode'],
           ['Gear', 'The phone in your pocket', 'Mics, interfaces, software'],
           ['Editing', 'None. Levelled and trimmed for you', 'Manual, or a paid editor'],
-          ['Length', '3 seconds to 5 minutes', 'Usually 30 to 90 minutes'],
+          ['Length', '3 seconds to 3 minutes', 'Usually 30 to 90 minutes'],
           ['Captions', 'Automatic on every pod', 'Extra tools, extra cost'],
           ['Getting heard', 'Reach earned per pod', 'Build an audience first'],
           ['Talking back', 'Listeners reply with their voice', 'Reviews somewhere else'],
@@ -80,7 +80,7 @@ export const MARKETING_PAGES: MarketingPage[] = [
       { type: 'line', text: 'You don’t need a show.', em: 'You need a take.' },
     ],
     faq: [
-      ['Is a pod the same as a podcast?', 'Same spirit, smaller unit. A pod is one voice post: a quick thought, a take, or an extended thought up to 5 minutes. No series, no schedule, no feed to manage.'],
+      ['Is a pod the same as a podcast?', 'Same spirit, smaller unit. A pod is one voice post: a quick thought, a take, or an extended thought up to 3 minutes. No series, no schedule, no feed to manage.'],
       ['Do I need a microphone?', 'No. Your phone’s mic is plenty. Poddn levels the volume, trims the silence and adds captions automatically.'],
       ['Should podcasters use Poddn?', 'Yes. Pods are the fastest way to test an idea, drop a take between episodes and get heard by people who haven’t found your show yet.'],
       ['Is Poddn free?', 'Yes. Listening and posting are free.'],
@@ -100,7 +100,7 @@ export const MARKETING_PAGES: MarketingPage[] = [
     lead: 'No camera. No ring light. No trending audio. Just what you think, in your own voice.',
     photo: { key: 'hoodie', alt: 'A man in a hoodie recording a voice note on a rain-wet street at night, face turned away' },
     answer:
-      'Poddn is a voice-first alternative to TikTok. Instead of short videos, people post pods: spoken takes from a few seconds to 5 minutes. There is no camera, no editing and no performance. The feed rewards what you say, not how you look saying it.',
+      'Poddn is a voice-first alternative to TikTok. Instead of short videos, people post pods: spoken takes from a few seconds to 3 minutes. There is no camera, no editing and no performance. The feed rewards what you say, not how you look saying it.',
     blocks: [
       {
         type: 'compare',
@@ -204,7 +204,7 @@ export const MARKETING_PAGES: MarketingPage[] = [
           ['When it happens', 'Whenever you hit record', 'At a scheduled time'],
           ['Getting the mic', 'It’s always yours', 'Raise a hand and wait'],
           ['Missed it?', 'It’s in the feed', 'Depends if it was recorded'],
-          ['Length', 'Seconds to 5 minutes', 'Often an hour or more'],
+          ['Length', 'Seconds to 3 minutes', 'Often an hour or more'],
           ['Finding the good part', 'Every pod is the good part', 'Sit through the room'],
         ],
       },
@@ -263,7 +263,7 @@ export const MARKETING_PAGES: MarketingPage[] = [
     ],
     faq: [
       ['What is a micro-podcast?', 'A short, single-take audio post: one idea, one voice, usually a few minutes or less. On Poddn, they’re called pods.'],
-      ['How long is a micro-podcast?', 'On Poddn, a quick thought runs up to 30 seconds, a take up to 90 seconds and an extended thought up to 5 minutes.'],
+      ['How long is a micro-podcast?', 'On Poddn, a quick thought runs up to 30 seconds, a take up to 90 seconds and an extended thought up to 3 minutes.'],
       ['Where can I start a micro-podcast?', 'Poddn is built for it. Record a pod and it lands in a feed of real listeners, captioned and levelled automatically.'],
       ['Do micro-podcasts replace podcasts?', 'They do something podcasts can’t: get one idea heard today. Plenty of podcasters post pods between episodes.'],
     ],
@@ -432,7 +432,7 @@ export const MARKETING_PAGES: MarketingPage[] = [
     faq: [
       ['What’s the difference between a voice note and a pod?', 'Audience. A voice note goes to a chat. A pod goes to a feed of listeners: captioned, levelled and easy to reply to.'],
       ['Are pods private?', 'Pods are public by design. Don’t post anything you wouldn’t want strangers to hear.'],
-      ['How long can a pod be?', 'From 3 seconds up to 5 minutes: a quick thought to an extended thought.'],
+      ['How long can a pod be?', 'From 3 seconds up to 3 minutes: a quick thought to an extended thought.'],
       ['Can I delete a pod?', 'Anytime. It disappears from every feed and its audio is deleted.'],
     ],
     related: ['/not-an-influencer', '/micro-podcasting', '/vs/podcasts'],

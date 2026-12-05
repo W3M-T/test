@@ -4,7 +4,7 @@
  * Prefers a Bluetooth mic (your glasses) when one is connected.
  */
 import {
-  DEFAULT_RECORD_KIND, KINDS, MIN_BLURB_MS, RECORDABLE_KINDS, TOPICS, formatDuration, formatRecordClock, meteringToLevel, type BlurbKind,
+  DEFAULT_RECORD_KIND, KINDS, MIN_BLURB_MS, RECORDABLE_KINDS, recordCapFor, TOPICS, formatDuration, formatRecordClock, meteringToLevel, type BlurbKind,
 } from '@poddn/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -81,7 +81,7 @@ export default function Record() {
 
   const preview = useAudioPlayer(uri ? { uri } : null);
   const previewStatus = useAudioPlayerStatus(preview);
-  const cap = KINDS[kind].recordCapMs;
+  const cap = recordCapFor(kind);
 
   // Live meter → rolling bars.
   useEffect(() => {
@@ -264,7 +264,7 @@ export default function Record() {
               {RECORDABLE_KINDS.map((k) => (
                 <Pressable key={k} onPress={() => setKind(k)} style={[styles.kind, k === kind && styles.kindActive]} accessibilityRole="radio" accessibilityState={{ checked: k === kind }}>
                   <Text style={[styles.kindText, k === kind && styles.kindTextActive]}>{KINDS[k].label}</Text>
-                  <Text style={styles.kindCap}>{formatDuration(KINDS[k].recordCapMs)}</Text>
+                  <Text style={styles.kindCap}>{formatDuration(recordCapFor(k))}</Text>
                 </Pressable>
               ))}
             </View>

@@ -22,15 +22,20 @@ export const KINDS: Record<BlurbKind, KindInfo> = {
 /** Minimum length for a post — anything shorter is almost always an accidental tap. */
 export const MIN_BLURB_MS = 3_000;
 /**
- * Longest pod anyone can record today: 5 minutes. Memberships will raise this per plan later;
- * the Deep dive format (up to 15 minutes) stays defined for that, but can't be recorded yet.
- * The server enforces the same limit (create_blurb, migration 20261205000001).
+ * Longest pod anyone can record today: 3 minutes, so every pod fits as one video on TikTok, Reels
+ * and Shorts. Memberships will raise this per plan later; the Deep dive format (up to 15 minutes)
+ * stays defined for that, but can't be recorded yet. The server enforces the same limit
+ * (create_blurb, migration 20261205000002).
  */
-export const MAX_BLURB_MS = KINDS.extended.maxMs;
-/** 5 */
+export const MAX_BLURB_MS = 180_000;
+/** 3 */
 export const MAX_BLURB_MINUTES = MAX_BLURB_MS / 60_000;
-/** Formats that fit within MAX_BLURB_MS: what recorders offer and what pages advertise. */
-export const RECORDABLE_KINDS: readonly BlurbKind[] = BLURB_KINDS.filter((k) => KINDS[k].recordCapMs <= MAX_BLURB_MS);
+/** Formats a pod within MAX_BLURB_MS can be: what recorders offer and what pages advertise. */
+export const RECORDABLE_KINDS: readonly BlurbKind[] = BLURB_KINDS.filter((k) => kindForDuration(Math.min(KINDS[k].maxMs, MAX_BLURB_MS)) === k);
+/** A format's recorder cap, never past MAX_BLURB_MS (Extended thought records up to 3:00 today). */
+export function recordCapFor(kind: BlurbKind): number {
+  return Math.min(KINDS[kind].recordCapMs, MAX_BLURB_MS);
+}
 /** Long-form "hook" window: past this point a listen counts as qualified. */
 export const HOOK_MS = 90_000;
 /** Default recorder mode. */

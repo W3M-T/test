@@ -38,15 +38,18 @@ select public.create_blurb('31000000-0000-0000-0000-000000000002', '30000000-000
 reset role;
 select pg_temp.as_user('30000000-0000-0000-0000-000000000004');
 set role authenticated;
-select public.create_blurb('31000000-0000-0000-0000-000000000003', '30000000-0000-0000-0000-000000000004/l1.m4a', 300000, null, 'science');
-select public.create_blurb('31000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000004/l2.m4a', 300000, null, 'science');
-select public.create_blurb('31000000-0000-0000-0000-000000000011', '30000000-0000-0000-0000-000000000004/l3.m4a', 300000, null, 'science');
-select public.create_blurb('31000000-0000-0000-0000-000000000012', '30000000-0000-0000-0000-000000000004/l4.m4a', 300000, null, 'science');
-select public.create_blurb('31000000-0000-0000-0000-000000000013', '30000000-0000-0000-0000-000000000004/l5.m4a', 300000, null, 'science');
+select public.create_blurb('31000000-0000-0000-0000-000000000003', '30000000-0000-0000-0000-000000000004/l1.m4a', 180000, null, 'science');
+select public.create_blurb('31000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000004/l2.m4a', 180000, null, 'science');
+select public.create_blurb('31000000-0000-0000-0000-000000000011', '30000000-0000-0000-0000-000000000004/l3.m4a', 180000, null, 'science');
+select public.create_blurb('31000000-0000-0000-0000-000000000012', '30000000-0000-0000-0000-000000000004/l4.m4a', 180000, null, 'science');
+select public.create_blurb('31000000-0000-0000-0000-000000000013', '30000000-0000-0000-0000-000000000004/l5.m4a', 180000, null, 'science');
+select public.create_blurb('31000000-0000-0000-0000-000000000015', '30000000-0000-0000-0000-000000000004/l6.m4a', 180000, null, 'science');
+select public.create_blurb('31000000-0000-0000-0000-000000000016', '30000000-0000-0000-0000-000000000004/l7.m4a', 180000, null, 'science');
+select public.create_blurb('31000000-0000-0000-0000-000000000017', '30000000-0000-0000-0000-000000000004/l8.m4a', 180000, null, 'science');
 do $$ begin
   begin
-    perform public.create_blurb('31000000-0000-0000-0000-000000000014', '30000000-0000-0000-0000-000000000004/l6.m4a', 300001, null, 'science');
-    assert false, 'pods over 5 minutes are refused';
+    perform public.create_blurb('31000000-0000-0000-0000-000000000014', '30000000-0000-0000-0000-000000000004/l9.m4a', 180001, null, 'science');
+    assert false, 'pods over 3 minutes are refused';
   exception when sqlstate '22023' then null; end;
 end $$;
 reset role;
@@ -181,14 +184,17 @@ begin
 end $$;
 
 -- Plausibility: one person can't report more than 22 minutes of listening in 10 minutes.
--- Four full 5-minute pods (20 min) count; a fifth (25 min) is ignored.
+-- Seven full 3-minute pods (21 min) count; an eighth (24 min) is ignored.
 select pg_temp.as_user('30000000-0000-0000-0000-000000000003');
 set role authenticated;
-select public.record_listen('31000000-0000-0000-0000-000000000011', 300000, true, false, 'feed');
-select public.record_listen('31000000-0000-0000-0000-000000000012', 300000, true, false, 'feed');
-select public.record_listen('31000000-0000-0000-0000-000000000013', 300000, true, false, 'feed');
-select public.record_listen('31000000-0000-0000-0000-000000000003', 300000, true, false, 'feed');
-select public.record_listen('31000000-0000-0000-0000-000000000004', 300000, true, false, 'feed');
+select public.record_listen('31000000-0000-0000-0000-000000000011', 180000, true, false, 'feed');
+select public.record_listen('31000000-0000-0000-0000-000000000012', 180000, true, false, 'feed');
+select public.record_listen('31000000-0000-0000-0000-000000000013', 180000, true, false, 'feed');
+select public.record_listen('31000000-0000-0000-0000-000000000015', 180000, true, false, 'feed');
+select public.record_listen('31000000-0000-0000-0000-000000000016', 180000, true, false, 'feed');
+select public.record_listen('31000000-0000-0000-0000-000000000017', 180000, true, false, 'feed');
+select public.record_listen('31000000-0000-0000-0000-000000000003', 180000, true, false, 'feed');
+select public.record_listen('31000000-0000-0000-0000-000000000004', 180000, true, false, 'feed');
 select public.record_share('31000000-0000-0000-0000-000000000003', 'link');
 select public.record_share('31000000-0000-0000-0000-000000000003', 'link');
 reset role;
