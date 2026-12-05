@@ -10,7 +10,7 @@ export function DeleteAccount() {
       eyebrow="Account"
       title="Delete your Poddn account"
       danger
-      demoNote={<>This is a demo deployment, so there are no real accounts to delete. On the live site you sign in with your email code, type your username to confirm, and the account is deleted.</>}
+      demoNote={<>This is a demo deployment, so there are no real accounts to delete. On the live site you log in, type your username to confirm, and the account is deleted.</>}
       info={<DeletionInfo />}
     >
       {({ sb, handle }) => <DeleteForm sb={sb} handle={handle} />}
@@ -21,7 +21,7 @@ export function DeleteAccount() {
 function DeletionInfo() {
   return (
     <div>
-      <p className="muted" style={{ margin: '0 0 6px' }}><b>How it works:</b> sign in with your email code → type your username → confirm. You can also do this in the Poddn app under Settings → Account.</p>
+      <p className="muted" style={{ margin: '0 0 6px' }}><b>How it works:</b> log in → type your username → confirm. You can also do this in the Poddn app under Settings → Account.</p>
       <p className="muted" style={{ margin: '0 0 8px' }}>Deleting your account permanently removes:</p>
       <ul className="list-tight">
         <li>Your profile, username and photo</li>

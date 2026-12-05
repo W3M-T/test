@@ -8,7 +8,7 @@ export function ExportData() {
     <AccountFrame
       eyebrow="Account"
       title="Download your data"
-      demoNote={<>This is a demo deployment with no real accounts. On the live site you sign in with your email code and download a JSON file with your profile, posts (with transcripts and audio links), comments, likes, saves, follows and devices.</>}
+      demoNote={<>This is a demo deployment with no real accounts. On the live site you log in and download a JSON file with your profile, posts (with transcripts and audio links), comments, likes, saves, follows and devices.</>}
     >
       {({ sb, handle }) => <ExportButton sb={sb} handle={handle} />}
     </AccountFrame>
