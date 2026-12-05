@@ -223,234 +223,40 @@
           "name": "TOPIC",
           "values": [
             {
-              "id": "technology",
+              "id": "venting",
               "name": {
-                "value": "technology",
+                "value": "venting",
                 "synonyms": [
-                  "tech",
-                  "ai",
-                  "gadgets",
-                  "software",
-                  "startups"
+                  "vent",
+                  "vents",
+                  "rant",
+                  "rants",
+                  "ranting"
                 ]
               }
             },
             {
-              "id": "business",
+              "id": "tips",
               "name": {
-                "value": "business",
+                "value": "tips",
                 "synonyms": [
-                  "entrepreneurship",
-                  "founders",
-                  "work"
+                  "tip",
+                  "advice",
+                  "hack",
+                  "hacks",
+                  "parenting tips"
                 ]
               }
             },
             {
-              "id": "money",
+              "id": "wins",
               "name": {
-                "value": "money",
+                "value": "wins",
                 "synonyms": [
-                  "finance",
-                  "investing",
-                  "crypto",
-                  "personal finance"
-                ]
-              }
-            },
-            {
-              "id": "relationships",
-              "name": {
-                "value": "relationships",
-                "synonyms": [
-                  "love",
-                  "dating",
-                  "friendship",
-                  "marriage"
-                ]
-              }
-            },
-            {
-              "id": "politics",
-              "name": {
-                "value": "politics",
-                "synonyms": [
-                  "policy",
-                  "government",
-                  "elections"
-                ]
-              }
-            },
-            {
-              "id": "culture",
-              "name": {
-                "value": "culture",
-                "synonyms": [
-                  "pop culture",
-                  "society",
-                  "internet"
-                ]
-              }
-            },
-            {
-              "id": "storytime",
-              "name": {
-                "value": "storytime",
-                "synonyms": [
-                  "stories",
-                  "story",
-                  "life stories"
-                ]
-              }
-            },
-            {
-              "id": "comedy",
-              "name": {
-                "value": "comedy",
-                "synonyms": [
-                  "funny",
-                  "jokes",
-                  "humor",
-                  "humour"
-                ]
-              }
-            },
-            {
-              "id": "sports",
-              "name": {
-                "value": "sports",
-                "synonyms": [
-                  "football",
-                  "basketball",
-                  "soccer",
-                  "nba",
-                  "nfl"
-                ]
-              }
-            },
-            {
-              "id": "music",
-              "name": {
-                "value": "music",
-                "synonyms": [
-                  "songs",
-                  "artists",
-                  "hip hop",
-                  "albums"
-                ]
-              }
-            },
-            {
-              "id": "health",
-              "name": {
-                "value": "health",
-                "synonyms": [
-                  "fitness",
-                  "wellness",
-                  "mental health",
-                  "nutrition"
-                ]
-              }
-            },
-            {
-              "id": "science",
-              "name": {
-                "value": "science",
-                "synonyms": [
-                  "space",
-                  "physics",
-                  "biology",
-                  "research"
-                ]
-              }
-            },
-            {
-              "id": "career",
-              "name": {
-                "value": "career",
-                "synonyms": [
-                  "jobs",
-                  "careers",
-                  "hiring",
-                  "productivity"
-                ]
-              }
-            },
-            {
-              "id": "parenting",
-              "name": {
-                "value": "parenting",
-                "synonyms": [
-                  "parents",
-                  "kids",
-                  "family"
-                ]
-              }
-            },
-            {
-              "id": "faith",
-              "name": {
-                "value": "faith",
-                "synonyms": [
-                  "religion",
-                  "spirituality",
-                  "philosophy"
-                ]
-              }
-            },
-            {
-              "id": "gaming",
-              "name": {
-                "value": "gaming",
-                "synonyms": [
-                  "games",
-                  "video games",
-                  "esports"
-                ]
-              }
-            },
-            {
-              "id": "food",
-              "name": {
-                "value": "food",
-                "synonyms": [
-                  "cooking",
-                  "recipes",
-                  "restaurants"
-                ]
-              }
-            },
-            {
-              "id": "travel",
-              "name": {
-                "value": "travel",
-                "synonyms": [
-                  "places",
-                  "trips",
-                  "adventure"
-                ]
-              }
-            },
-            {
-              "id": "learning",
-              "name": {
-                "value": "learning",
-                "synonyms": [
-                  "education",
-                  "school",
-                  "ideas",
-                  "books"
-                ]
-              }
-            },
-            {
-              "id": "news",
-              "name": {
-                "value": "news",
-                "synonyms": [
-                  "current events",
-                  "headlines",
-                  "world"
+                  "win",
+                  "good news",
+                  "celebrations",
+                  "milestones"
                 ]
               }
             }

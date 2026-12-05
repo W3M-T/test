@@ -58,7 +58,10 @@ export interface BlurbCard {
   caption: string | null;
   transcript: string | null;
   transcript_segments: TranscriptSegment[];
+  /** Main category: venting | tips | wins (see TOPICS). */
   topic: string | null;
+  /** Up to 5 tags (see TAGS). */
+  tags?: string[];
   is_anonymous: boolean;
   is_duet: boolean;
   parent_id: UUID | null;
@@ -85,6 +88,7 @@ export interface Profile {
   follower_count: number;
   following_count: number;
   blurb_count: number;
+  /** Interests picked at signup: tag slugs (see TAGS). */
   topics: string[];
   created_at: ISODate;
   /** Present when fetched via get_profile with a signed-in viewer. */
@@ -134,7 +138,10 @@ export interface AppNotification {
 
 export interface FeedRequest {
   mode: FeedMode;
+  /** Category filter (venting | tips | wins). */
   topic?: string | null;
+  /** Tag filter (e.g. "toddlers"). */
+  tag?: string | null;
   limit?: number;
   /** For ranked feeds: ids the client already has, so the server won't repeat them. */
   exclude?: UUID[];
@@ -156,6 +163,7 @@ export interface CreateBlurbInput {
   duration_ms: number;
   caption?: string | null;
   topic?: string | null;
+  tags?: string[];
   is_anonymous?: boolean;
   parent_id?: UUID | null;
   is_duet?: boolean;

@@ -42,17 +42,17 @@ export function firstSentence(text: string | null | undefined): string {
   return (m ? m[1]! : text).trim();
 }
 
-/** What the hands-free narrator says before a blurb plays: "Maya, on technology. 48 seconds." */
+/** What the hands-free narrator says before a pod plays: "Maya, venting. 48 seconds." */
 export function narratorIntro(b: GlanceSource & { is_anonymous?: boolean }): string {
   const who = b.is_anonymous ? 'Someone anonymous' : b.author.display_name || b.author.handle;
-  const topic = getTopic(b.topic)?.name.toLowerCase();
-  return `${who}${topic ? `, on ${topic}` : ''}. ${spokenDuration(b.duration_ms)}.`;
+  const spoken = getTopic(b.topic)?.spoken;
+  return `${who}${spoken ? `, ${spoken}` : ''}. ${spokenDuration(b.duration_ms)}.`;
 }
 
 /** Answer to "who is this?" */
 export function whoIsThis(b: GlanceSource & { is_anonymous?: boolean; created_at?: string }): string {
   if (b.is_anonymous) return 'This one was posted anonymously.';
-  const topic = getTopic(b.topic)?.name.toLowerCase();
+  const spoken = getTopic(b.topic)?.spoken;
   const name = b.author.display_name || b.author.handle.replace(/[_.]/g, ' ');
-  return `This is ${name}${topic ? `, talking about ${topic}` : ''}.`;
+  return `This is ${name}${spoken ? `, ${spoken}` : ''}.`;
 }

@@ -30,7 +30,9 @@ export interface DemoProfileSeed {
 export interface DemoBlurbSeed {
   id: string;
   author: string; // handle
+  /** Category: venting | tips | wins. */
   topic: string;
+  tags?: string[];
   title: string;
   script: string;
   /** Pronunciation override for TTS only (the transcript still shows `script`). */
@@ -60,80 +62,80 @@ export const DEMO_PROFILE_SEEDS: DemoProfileSeed[] = [
 
 export const DEMO_BLURB_SEEDS: DemoBlurbSeed[] = [
   {
-    id: B(1), author: 'poddn', topic: 'culture', minutes_ago: 3,
+    id: B(1), author: 'poddn', topic: 'tips', tags: ['culture'], minutes_ago: 3,
     title: 'No camera. No script. Just say what you think.',
     spoken: "Welcome to Podden. No camera, no script, no editing. Press the mic, say what you think, and somebody out there is going to hear it. If you're wearing glasses or earbuds, you don't even need your phone out. Just say next, like that, or reply. Let's hear you.",
     script: "Welcome to Poddn. No camera, no script, no editing. Press the mic, say what you think, and somebody out there is going to hear it. If you're wearing glasses or earbuds, you don't even need your phone out. Just say next, like that, or reply. Let's hear you.",
     stats: { listens: 52000, likes: 4100, replies: 812, comments: 230, shares: 960, saves: 1200 },
   },
   {
-    id: B(2), author: 'maya.talks', topic: 'technology', minutes_ago: 2,
+    id: B(2), author: 'maya.talks', topic: 'tips', tags: ['technology'], minutes_ago: 2,
     title: 'Having an opinion is more valuable than having an audience.',
     script: "I think we're entering an era where having an opinion is more valuable than having an audience. Think about it. The tools to make content are basically free now. AI can write the script, edit the video, make the thumbnail. The one thing it can't do is actually have a take. So the scarce thing isn't reach anymore. It's somebody who has thought about something long enough to say something real about it.",
     stats: { listens: 18400, likes: 2400, replies: 318, comments: 96, shares: 410, saves: 520 },
   },
   {
-    id: B(3), author: 'dre_builds', topic: 'business', minutes_ago: 41,
+    id: B(3), author: 'dre_builds', topic: 'tips', tags: ['business'], minutes_ago: 41,
     title: 'Your first business should be boring.',
     script: "Hot take. Your first business should be boring. Everybody wants to build the next big app, but the people I know who actually got free started with lawn care. A cleaning company. Bookkeeping for dentists. Boring businesses have customers who already know they need you. Learn sales, learn cash flow, then go build the moonshot with your own money.",
     stats: { listens: 61, likes: 9, replies: 2, comments: 1, shares: 3, saves: 4 },
   },
   {
-    id: B(4), author: 'sofi.r', topic: 'relationships', minutes_ago: 95,
+    id: B(4), author: 'sofi.r', topic: 'tips', tags: ['relationships'], minutes_ago: 95,
     title: 'Butterflies are usually anxiety in a nice outfit.',
     script: "Something I wish someone had told me at twenty two. The person who's right for you isn't the one who gives you butterflies. Butterflies are usually anxiety wearing a nice outfit. The right person feels like exhaling. Like you can finally stop performing. If you're constantly trying to figure out where you stand, that's your answer.",
     stats: { listens: 31200, likes: 5600, replies: 702, comments: 340, shares: 1800, saves: 2900 },
   },
   {
-    id: B(5), author: 'junpark', topic: 'science', minutes_ago: 180,
+    id: B(5), author: 'junpark', topic: 'tips', tags: ['science'], minutes_ago: 180,
     title: 'Every shuffled deck has probably never existed before.',
     script: "Fun fact that broke my brain this week. There are more possible ways to shuffle a deck of cards than there are atoms on Earth. Fifty two factorial. Which means every time you properly shuffle a deck, you are almost certainly holding an order that has never existed in the history of the universe. And it will never exist again. Anyway. Go shuffle something.",
     stats: { listens: 4400, likes: 610, replies: 41, comments: 22, shares: 190, saves: 140 },
   },
   {
-    id: B(6), author: 'tashatells', topic: 'storytime', minutes_ago: 260,
+    id: B(6), author: 'tashatells', topic: 'wins', tags: ['storytime', 'career'], minutes_ago: 260,
     title: 'I accidentally got a job by joining the wrong call.',
     script: "Okay so I accidentally joined the wrong video call this morning. It was a job interview. Not mine. And I panicked, and I just answered the first question. And they liked me! The guy said great energy. I have a job now. A great job. I'm now trying to figure out how to tell them I don't actually want to be a logistics coordinator.",
     stats: { listens: 88000, likes: 12400, replies: 1900, comments: 870, shares: 6100, saves: 2300 },
   },
   {
-    id: B(7), author: 'leo.courtside', topic: 'sports', minutes_ago: 400,
+    id: B(7), author: 'leo.courtside', topic: 'venting', tags: ['sports'], minutes_ago: 400,
     title: 'The three-point line saved basketball and ruined it.',
     script: "Unpopular opinion. The best thing that ever happened to basketball is the three point line, and the worst thing that ever happened to basketball is also the three point line. It opened up the floor. It turned shooters into superstars. But every team plays the exact same way now. I miss when you could tell who was playing just by watching thirty seconds.",
     stats: { listens: 2900, likes: 300, replies: 88, comments: 61, shares: 40, saves: 31 },
   },
   {
-    id: B(8), author: 'priya.k', topic: 'career', minutes_ago: 520, is_anonymous: true,
+    id: B(8), author: 'priya.k', topic: 'venting', tags: ['career'], minutes_ago: 520, is_anonymous: true,
     title: 'My manager presents my work like it is his.',
     script: "I'm posting this anonymously because my team uses this app. I've been carrying a project for six months, and my manager presents it like it's his. Today a vice president thanked him in front of everybody. I didn't say anything. I'm not sure if I'm being professional or being a pushover. If you've been here, what did you do?",
     stats: { listens: 7600, likes: 1300, replies: 260, comments: 140, shares: 75, saves: 410 },
   },
   {
-    id: B(9), author: 'junpark', topic: 'technology', minutes_ago: 1, parent: B(2), is_duet: true,
+    id: B(9), author: 'junpark', topic: 'tips', tags: ['technology'], minutes_ago: 1, parent: B(2), is_duet: true,
     title: 'What is really scarce: changing your mind out loud.',
     script: "Hearing Maya's point, and I half agree. Opinions are cheap too, though. What's actually scarce is an opinion that changes when you get new information. Anyone can have a take. Having a take, and then saying, actually, I was wrong. That's rare.",
     stats: { listens: 930, likes: 140, replies: 12, comments: 9, shares: 11, saves: 20 },
   },
   {
-    id: B(10), author: 'sofi.r', topic: 'career', minutes_ago: 470, parent: B(8),
+    id: B(10), author: 'sofi.r', topic: 'tips', tags: ['career'], minutes_ago: 470, parent: B(8),
     title: 'Put your name on your work, out loud.',
     script: "To whoever posted that anonymously. You are not a pushover. But silence teaches people what they can get away with. Next meeting, just say: I'm glad the project landed, happy to walk everyone through how I built it. Calm. Factual. Put your name on your work, out loud.",
     stats: { listens: 3100, likes: 820, replies: 30, comments: 18, shares: 60, saves: 190 },
   },
   {
-    id: B(11), author: 'maya.talks', topic: 'technology', minutes_ago: 720,
+    id: B(11), author: 'maya.talks', topic: 'tips', tags: ['technology'], minutes_ago: 720,
     title: 'Take the staring away and you get your eyes back.',
     script: "I've been wearing smart glasses for a month, and the weirdest change is that I stopped pulling my phone out. Music, calls, directions, all of it in my ear. And it made me realize how much of my phone time was just listening to something while staring at something. Take the staring away and you get your eyes back. I walk around more. I notice stuff.",
     stats: { listens: 5200, likes: 700, replies: 64, comments: 31, shares: 120, saves: 260 },
   },
   {
-    id: B(12), author: 'tashatells', topic: 'comedy', minutes_ago: 900,
+    id: B(12), author: 'tashatells', topic: 'venting', tags: ['comedy', 'food'], minutes_ago: 900,
     title: 'Just tell me the chicken.',
     script: "Why does every recipe online start with a life story? I don't need to know about your grandmother's summer in Tuscany. I need to know how long the chicken goes in. Just tell me the chicken.",
     stats: { listens: 40100, likes: 7700, replies: 450, comments: 300, shares: 2200, saves: 900 },
   },
   {
-    id: B(13), author: 'poddn', topic: 'technology', minutes_ago: 2, recorded: true,
+    id: B(13), author: 'poddn', topic: 'tips', tags: ['technology'], minutes_ago: 2, recorded: true,
     title: 'Having an opinion is more valuable than having an audience.',
     script: "So I think we're entering an era where having an opinion is actually more valuable than having an audience. Think about it. We get all these tools to make content. AI can write the script, edit the video, make the thumbnail. Hell, some people are actually having AI to make the video itself. But the one thing it cannot do is have the real-life experience, take, or something that matters. So the scarce thing isn't just how many people you can reach. It's somebody who has thought about something long enough to say something real about it.",
     stats: { listens: 0, likes: 0, replies: 0, comments: 0, shares: 0, saves: 0 },
@@ -193,6 +195,7 @@ export function buildDemoBlurbs(now: Date = new Date()): BlurbCard[] {
       transcript: s.script,
       transcript_segments: m?.transcript_segments ?? synthesizeSegments(s.script, duration),
       topic: s.topic,
+      tags: s.tags ?? [],
       is_anonymous: !!s.is_anonymous,
       is_duet: !!s.is_duet,
       parent_id: s.parent ?? null,

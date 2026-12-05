@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   activeSegmentIndex, clip, completionRate, displayPairingCode, formatCount, formatDuration, formatRecordClock,
-  freshness, isCompletedListen, kindForDuration, matchTopic, mixFeed, narratorIntro, normalizePeaks,
+  freshness, isCompletedListen, kindForDuration, matchTopic, matchTag, cleanTags, tagLabel, getTag, TAGS, TOPICS, MAX_TAGS, whoIsThis, confirmationFor, mixFeed, narratorIntro, normalizePeaks,
   parseVoiceCommand, qualityScore, resamplePeaks, slotFor, synthesizeSegments, tierFor, timeAgo, toGlanceCard,
   topicAffinity, pairingCodeSSML, spokenPairingCode, meteringToLevel, GLANCE_LINE_MAX,
   MAX_BLURB_MINUTES, MAX_BLURB_MS, RECORDABLE_KINDS, recordCapFor,
@@ -112,40 +112,72 @@ describe('voice grammar', () => {
     expect(t('post it', { reviewing: true })).toBe('post');
     expect(t('never mind')).toBe('cancel');
   });
-  it('switches feeds and topics', () => {
-    expect(parseVoiceCommand('play tech')).toEqual({ type: 'topic', topic: 'technology' });
-    expect(parseVoiceCommand('play some sports')).toEqual({ type: 'topic', topic: 'sports' });
-    expect(parseVoiceCommand('go to relationships')).toEqual({ type: 'topic', topic: 'relationships' });
-    expect(parseVoiceCommand('science')).toEqual({ type: 'topic', topic: 'science' });
+  it('switches feeds and categories', () => {
+    expect(parseVoiceCommand('play wins')).toEqual({ type: 'topic', topic: 'wins' });
+    expect(parseVoiceCommand('play some tips')).toEqual({ type: 'topic', topic: 'tips' });
+    expect(parseVoiceCommand('go to venting')).toEqual({ type: 'topic', topic: 'venting' });
+    expect(parseVoiceCommand('play rants')).toEqual({ type: 'topic', topic: 'venting' });
+    expect(parseVoiceCommand('wins')).toEqual({ type: 'topic', topic: 'wins' });
+    expect(parseVoiceCommand('play technology')).toBe(null);
+    expect(confirmationFor({ type: 'topic', topic: 'wins' })).toBe('Playing Wins.');
     expect(parseVoiceCommand('trending')).toEqual({ type: 'feed', mode: 'trending' });
     expect(parseVoiceCommand('switch to following')).toEqual({ type: 'feed', mode: 'following' });
     expect(parseVoiceCommand('faster')).toEqual({ type: 'speed', direction: 'up' });
     expect(parseVoiceCommand('what is the weather')).toBe(null);
   });
-  it('matches topic aliases', () => {
-    expect(matchTopic('AI')?.slug).toBe('technology');
-    expect(matchTopic('sport')?.slug).toBe('sports');
+  it('matches category aliases', () => {
+    expect(matchTopic('rant')?.slug).toBe('venting');
+    expect(matchTopic('Advice')?.slug).toBe('tips');
+    expect(matchTopic('win')?.slug).toBe('wins');
+    expect(matchTopic('technology')).toBeUndefined();
     expect(matchTopic('xyzzy')).toBeUndefined();
+  });
+});
+
+describe('categories + tags', () => {
+  it('has exactly three categories', () => {
+    expect(TOPICS.map((t) => t.slug)).toEqual(['venting', 'tips', 'wins']);
+  });
+  it('lists parent tags first and keeps the old topics as tags', () => {
+    expect(TAGS.filter((t) => t.parent).map((t) => t.slug)).toEqual(['newborns', 'toddlers', 'teens', 'dads', 'moms']);
+    expect(TAGS).toHaveLength(25);
+    expect(getTag('technology')?.name).toBe('Technology');
+    expect(new Set(TAGS.map((t) => t.slug)).size).toBe(TAGS.length);
+    for (const t of TAGS) expect(t.slug).toMatch(/^[a-z0-9-]{2,24}$/);
+  });
+  it('matches tag words', () => {
+    expect(matchTag('toddler')?.slug).toBe('toddlers');
+    expect(matchTag('Dad')?.slug).toBe('dads');
+    expect(matchTag('mama')?.slug).toBe('moms');
+  });
+  it('cleans tag lists like the database', () => {
+    expect(cleanTags([' Toddlers', 'moms', 'toddlers', 'made-up', '', null])).toEqual(['toddlers', 'moms']);
+    expect(cleanTags(['newborns', 'toddlers', 'teens', 'dads', 'moms', 'food'])).toHaveLength(MAX_TAGS);
+    expect(cleanTags(undefined)).toEqual([]);
+    expect(tagLabel('dads')).toBe('#Dads');
   });
 });
 
 describe('glance + narrator', () => {
   const b = {
     title: 'I think we are entering an era where having an opinion is more valuable 🎤',
-    transcript: null, topic: 'technology', duration_ms: 48_000,
+    transcript: null, topic: 'venting', duration_ms: 48_000,
     author: { display_name: 'Maya Okafor', handle: 'maya.talks' },
   };
   it('fits HUD constraints', () => {
     const g = toGlanceCard(b);
-    expect(g.line1).toBe('Maya Okafor · Technology');
+    expect(g.line1).toBe('Maya Okafor · Venting');
     expect(g.line2.length).toBeLessThanOrEqual(GLANCE_LINE_MAX);
     expect(g.line2.endsWith('…')).toBe(true);
     expect(g.line2).not.toMatch(/🎤/u);
     expect(clip('short')).toBe('short');
   });
   it('announces blurbs', () => {
-    expect(narratorIntro(b)).toBe('Maya Okafor, on technology. 48 seconds.');
-    expect(narratorIntro({ ...b, is_anonymous: true })).toBe('Someone anonymous, on technology. 48 seconds.');
+    expect(narratorIntro(b)).toBe('Maya Okafor, venting. 48 seconds.');
+    expect(narratorIntro({ ...b, topic: 'tips' })).toBe('Maya Okafor, with a tip. 48 seconds.');
+    expect(narratorIntro({ ...b, is_anonymous: true })).toBe('Someone anonymous, venting. 48 seconds.');
+    expect(narratorIntro({ ...b, topic: null })).toBe('Maya Okafor. 48 seconds.');
+    expect(whoIsThis({ ...b, topic: 'wins' })).toBe('This is Maya Okafor, with a win.');
   });
 });
 

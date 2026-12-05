@@ -5,7 +5,7 @@
  * Speech recognizers return messy text ("uh, next one please"), so this parser is
  * forgiving: it strips wake words and filler, then matches ordered patterns.
  */
-import { matchTopic } from './topics';
+import { getTopic, matchTopic } from './topics';
 import type { FeedMode } from './types';
 
 export type VoiceCommand =
@@ -107,7 +107,7 @@ export function parseVoiceCommand(text: string, ctx: VoiceContext = {}): VoiceCo
       if (cmd) return cmd;
     }
   }
-  // Last resort: a bare topic name ("technology") switches to that topic.
+  // Last resort: a bare category name ("wins") switches to that category.
   const bare = matchTopic(t);
   if (bare && t.split(' ').length <= 3) return { type: 'topic', topic: bare.slug };
   return null;
@@ -122,7 +122,7 @@ export const VOICE_HELP: { say: string; does: string }[] = [
   { say: 'who is this', does: 'hear who is talking' },
   { say: 'reply', does: 'record a voice reply' },
   { say: 'record', does: 'post your own pod' },
-  { say: 'play tech', does: 'switch to a topic' },
+  { say: 'play wins', does: 'switch to Venting, Tips or Wins' },
 ];
 
 /** Short spoken confirmations (used when earcons are off or on Alexa). */
@@ -140,7 +140,7 @@ export function confirmationFor(cmd: VoiceCommand): string {
     case 'cancel': return 'Discarded.';
     case 'speed': return cmd.direction === 'normal' ? 'Normal speed.' : cmd.direction === 'up' ? 'Faster.' : 'Slower.';
     case 'feed': return cmd.mode === 'for_you' ? 'For you.' : cmd.mode === 'following' ? 'Following.' : 'Trending.';
-    case 'topic': return `Playing ${cmd.topic}.`;
+    case 'topic': return `Playing ${getTopic(cmd.topic)?.name ?? cmd.topic}.`;
     default: return '';
   }
 }

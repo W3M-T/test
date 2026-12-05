@@ -1,33 +1,27 @@
+/**
+ * What a pod is about. Every pod has one main category (Venting, Tips or Wins), shown on cards and
+ * used for feeds, tints and voice commands ("play wins"), and up to 5 tags (#Toddlers, #Dads, …),
+ * shown on the pod page and used to filter the feed. The category is stored in `blurbs.topic`;
+ * the code keeps the name "topic" for it. Both lists are mirrored in the database (public.topics,
+ * public.tags) and checked there.
+ */
 export interface Topic {
   slug: string;
   name: string;
-  /** Hue (0–360) used to tint the glass background of blurbs in this topic. */
+  /** Hue (0–360) used to tint the glass background of pods in this category. */
   hue: number;
-  /** Spoken aliases accepted by the voice grammar ("play tech", "play AI"). */
+  /** How the narrator says it: "Maya, venting." */
+  spoken: string;
+  /** One line for the recorder. */
+  hint: string;
+  /** Spoken or typed words accepted by the voice grammar ("play rants"). */
   aliases: readonly string[];
 }
 
 export const TOPICS = [
-  { slug: 'technology', name: 'Technology', hue: 255, aliases: ['tech', 'ai', 'gadgets', 'software', 'startups'] },
-  { slug: 'business', name: 'Business', hue: 210, aliases: ['entrepreneurship', 'founders', 'work'] },
-  { slug: 'money', name: 'Money', hue: 150, aliases: ['finance', 'investing', 'crypto', 'personal finance'] },
-  { slug: 'relationships', name: 'Relationships', hue: 340, aliases: ['love', 'dating', 'friendship', 'marriage'] },
-  { slug: 'politics', name: 'Politics', hue: 0, aliases: ['policy', 'government', 'elections'] },
-  { slug: 'culture', name: 'Culture', hue: 300, aliases: ['pop culture', 'society', 'internet'] },
-  { slug: 'storytime', name: 'Storytime', hue: 30, aliases: ['stories', 'story', 'life stories'] },
-  { slug: 'comedy', name: 'Comedy', hue: 50, aliases: ['funny', 'jokes', 'humor', 'humour'] },
-  { slug: 'sports', name: 'Sports', hue: 120, aliases: ['football', 'basketball', 'soccer', 'nba', 'nfl'] },
-  { slug: 'music', name: 'Music', hue: 280, aliases: ['songs', 'artists', 'hip hop', 'albums'] },
-  { slug: 'health', name: 'Health', hue: 170, aliases: ['fitness', 'wellness', 'mental health', 'nutrition'] },
-  { slug: 'science', name: 'Science', hue: 190, aliases: ['space', 'physics', 'biology', 'research'] },
-  { slug: 'career', name: 'Career', hue: 225, aliases: ['jobs', 'careers', 'hiring', 'productivity'] },
-  { slug: 'parenting', name: 'Parenting', hue: 20, aliases: ['parents', 'kids', 'family'] },
-  { slug: 'faith', name: 'Faith', hue: 45, aliases: ['religion', 'spirituality', 'philosophy'] },
-  { slug: 'gaming', name: 'Gaming', hue: 265, aliases: ['games', 'video games', 'esports'] },
-  { slug: 'food', name: 'Food', hue: 15, aliases: ['cooking', 'recipes', 'restaurants'] },
-  { slug: 'travel', name: 'Travel', hue: 180, aliases: ['places', 'trips', 'adventure'] },
-  { slug: 'learning', name: 'Learning', hue: 200, aliases: ['education', 'school', 'ideas', 'books'] },
-  { slug: 'news', name: 'News', hue: 230, aliases: ['current events', 'headlines', 'world'] },
+  { slug: 'venting', name: 'Venting', hue: 345, spoken: 'venting', hint: 'Get it off your chest', aliases: ['vent', 'vents', 'rant', 'rants', 'ranting'] },
+  { slug: 'tips', name: 'Tips', hue: 175, spoken: 'with a tip', hint: 'What worked for you', aliases: ['tip', 'advice', 'hack', 'hacks', 'parenting tips'] },
+  { slug: 'wins', name: 'Wins', hue: 42, spoken: 'with a win', hint: 'Something to celebrate', aliases: ['win', 'good news', 'celebrations', 'milestones'] },
 ] as const satisfies readonly Topic[];
 
 export type TopicSlug = (typeof TOPICS)[number]['slug'];
@@ -42,26 +36,30 @@ export function isTopicSlug(value: string): value is TopicSlug {
   return bySlug.has(value);
 }
 
-/** Resolve a spoken or typed word ("tech", "Technology", "AI") to a topic. */
-export function matchTopic(input: string): Topic | undefined {
-  const q = input.trim().toLowerCase().replace(/[^a-z\s]/g, '');
+function matchIn<T extends { slug: string; name: string; aliases: readonly string[] }>(list: readonly T[], input: string): T | undefined {
+  const q = input.trim().toLowerCase().replace(/[^a-z\s]/g, '').replace(/\s+/g, ' ');
   if (!q) return undefined;
-  for (const t of TOPICS) {
+  for (const t of list) {
     if (t.slug === q || t.name.toLowerCase() === q) return t;
   }
-  for (const t of TOPICS) {
+  for (const t of list) {
     if (t.aliases.some((a) => a === q)) return t;
   }
-  // Plural / partial forgiveness: "sport" → sports, "technologies" → technology
-  for (const t of TOPICS) {
-    if (q.length >= 4 && (t.slug.startsWith(q) || q.startsWith(t.slug.slice(0, Math.max(4, t.slug.length - 2))))) {
+  // Plural / partial forgiveness: "win" → wins, "toddler" → toddlers
+  for (const t of list) {
+    if (q.length >= 3 && (t.slug.startsWith(q) || q.startsWith(t.slug.slice(0, Math.max(4, t.slug.length - 2))))) {
       return t;
     }
   }
   return undefined;
 }
 
-/** Two-stop gradient for a topic, as HSL strings usable by web + RN. */
+/** Resolve a spoken or typed word ("rant", "Tips", "win") to a category. */
+export function matchTopic(input: string): Topic | undefined {
+  return matchIn(TOPICS, input);
+}
+
+/** Two-stop gradient for a category, as HSL strings usable by web + RN. */
 export function topicGradient(slug: string | null | undefined): [string, string] {
   const hue = getTopic(slug)?.hue ?? 330;
   return [`hsl(${hue}, 85%, 62%)`, `hsl(${(hue + 40) % 360}, 80%, 45%)`];
@@ -71,4 +69,80 @@ export function topicGradient(slug: string | null | undefined): [string, string]
 export function topicColor(slug: string | null | undefined): string {
   const hue = getTopic(slug)?.hue ?? 330;
   return `hsl(${hue}, 90%, 66%)`;
+}
+
+// ------------------------------------------------------------------ tags
+export interface Tag {
+  slug: string;
+  name: string;
+  /** Tint for chips (signup interests on the phone). */
+  hue: number;
+  /** Parent tags are offered first; the rest sit behind "More tags". */
+  parent: boolean;
+  /** Words that suggest this tag (automatic tagging when the poster picked none). */
+  aliases: readonly string[];
+}
+
+/** A pod can have up to this many tags. */
+export const MAX_TAGS = 5;
+
+export const TAGS = [
+  { slug: 'newborns', name: 'Newborns', hue: 200, parent: true, aliases: ['newborn', 'baby', 'babies', 'infant', 'infants', 'night feeds', 'night feed', 'breastfeeding', 'nursing', 'formula', 'diapers', 'nappies'] },
+  { slug: 'toddlers', name: 'Toddlers', hue: 30, parent: true, aliases: ['toddler', 'terrible twos', 'tantrum', 'tantrums', 'potty training', 'potty', 'preschool', 'daycare'] },
+  { slug: 'teens', name: 'Teens', hue: 270, parent: true, aliases: ['teen', 'teenager', 'teenagers', 'high school', 'middle school'] },
+  { slug: 'dads', name: 'Dads', hue: 215, parent: true, aliases: ['dad', 'father', 'fathers', 'fatherhood'] },
+  { slug: 'moms', name: 'Moms', hue: 330, parent: true, aliases: ['mom', 'moms', 'mother', 'mothers', 'motherhood', 'mama', 'mum', 'mums'] },
+  { slug: 'technology', name: 'Technology', hue: 255, parent: false, aliases: ['tech', 'ai', 'gadgets', 'software', 'startups', 'screen time'] },
+  { slug: 'business', name: 'Business', hue: 210, parent: false, aliases: ['entrepreneurship', 'founders'] },
+  { slug: 'money', name: 'Money', hue: 150, parent: false, aliases: ['finance', 'investing', 'budget', 'savings', 'personal finance'] },
+  { slug: 'relationships', name: 'Relationships', hue: 340, parent: false, aliases: ['marriage', 'dating', 'friendship', 'co parenting', 'coparenting'] },
+  { slug: 'politics', name: 'Politics', hue: 0, parent: false, aliases: ['policy', 'government', 'elections'] },
+  { slug: 'culture', name: 'Culture', hue: 300, parent: false, aliases: ['pop culture', 'society', 'internet'] },
+  { slug: 'storytime', name: 'Storytime', hue: 30, parent: false, aliases: ['story', 'stories', 'storytime'] },
+  { slug: 'comedy', name: 'Comedy', hue: 50, parent: false, aliases: ['funny', 'jokes', 'hilarious'] },
+  { slug: 'sports', name: 'Sports', hue: 120, parent: false, aliases: ['soccer', 'football', 'basketball', 'baseball', 'practice'] },
+  { slug: 'music', name: 'Music', hue: 280, parent: false, aliases: ['songs', 'lullaby', 'lullabies'] },
+  { slug: 'health', name: 'Health', hue: 170, parent: false, aliases: ['doctor', 'pediatrician', 'sick', 'fever', 'mental health', 'postpartum', 'sleep'] },
+  { slug: 'science', name: 'Science', hue: 190, parent: false, aliases: ['research', 'study', 'studies'] },
+  { slug: 'career', name: 'Career', hue: 225, parent: false, aliases: ['job', 'jobs', 'work', 'boss', 'maternity leave', 'paternity leave'] },
+  { slug: 'parenting', name: 'Parenting', hue: 20, parent: false, aliases: [] },
+  { slug: 'faith', name: 'Faith', hue: 45, parent: false, aliases: ['church', 'religion', 'prayer', 'spirituality'] },
+  { slug: 'gaming', name: 'Gaming', hue: 265, parent: false, aliases: ['games', 'video games', 'fortnite', 'minecraft'] },
+  { slug: 'food', name: 'Food', hue: 15, parent: false, aliases: ['picky eater', 'picky eaters', 'cooking', 'recipes', 'snacks', 'dinner', 'lunch'] },
+  { slug: 'travel', name: 'Travel', hue: 180, parent: false, aliases: ['trip', 'trips', 'vacation', 'road trip', 'flight', 'flights'] },
+  { slug: 'learning', name: 'Learning', hue: 200, parent: false, aliases: ['school', 'homework', 'teacher', 'reading', 'books'] },
+  { slug: 'news', name: 'News', hue: 230, parent: false, aliases: ['current events', 'headlines'] },
+] as const satisfies readonly Tag[];
+
+export type TagSlug = (typeof TAGS)[number]['slug'];
+
+const tagBySlug = new Map<string, Tag>(TAGS.map((t) => [t.slug, t]));
+
+export function getTag(slug: string | null | undefined): Tag | undefined {
+  return slug ? tagBySlug.get(slug) : undefined;
+}
+
+export function isTagSlug(value: string): value is TagSlug {
+  return tagBySlug.has(value);
+}
+
+/** Resolve a word ("toddler", "Dads") to a tag. */
+export function matchTag(input: string): Tag | undefined {
+  return matchIn(TAGS, input);
+}
+
+/** Known tags only, lower-cased, no repeats, in order, at most MAX_TAGS (what the database keeps). */
+export function cleanTags(input: readonly (string | null | undefined)[] | null | undefined): TagSlug[] {
+  const out: TagSlug[] = [];
+  for (const raw of input ?? []) {
+    const t = (raw ?? '').trim().toLowerCase();
+    if (isTagSlug(t) && !out.includes(t)) out.push(t);
+    if (out.length === MAX_TAGS) break;
+  }
+  return out;
+}
+
+/** "#Toddlers" */
+export function tagLabel(slug: string): string {
+  return `#${getTag(slug)?.name ?? slug}`;
 }
