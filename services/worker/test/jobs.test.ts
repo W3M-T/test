@@ -49,13 +49,13 @@ const removingModerator: Moderator = {
   async moderate() { return { model: 'fake', flagged: true, remove: true, categories: ['harassment/threatening'], top_scores: { 'harassment/threatening': 0.97 } }; },
 };
 const brokenModerator: Moderator = { async moderate() { throw new Error('moderation 503'); } };
-const enricher: Enricher = { async enrich() { return { title: 'Start boring', topic: 'business', source: 'openai' }; } };
+const enricher: Enricher = { async enrich() { return { title: 'Start boring', topic: 'tips', tags: ['business', 'money'], source: 'openai' }; } };
 const overBudget: Budget = { async allow() { return false; }, async record() {} };
 const job = (over: Partial<JobRow> = {}): JobRow => ({
   id: 1, type: 'process_audio', blurb_id: BLURB, payload: {}, status: 'running', attempts: 1, max_attempts: 3, ...over,
 });
 const baseBlurb = {
-  id: BLURB, author_id: AUTHOR, raw_path: RAW, audio_path: null, audio_bucket: 'audio', title: null, caption: null, topic: 'money',
+  id: BLURB, author_id: AUTHOR, raw_path: RAW, audio_path: null, audio_bucket: 'audio', title: null, caption: null, topic: 'venting', tags: [] as string[],
   status: 'processing', duration_ms: 5000, is_anonymous: false, transcript: null, transcript_segments: null, language: null,
 };
 async function setup(blurb: Record<string, unknown> = {}) {
@@ -76,7 +76,8 @@ describe('process_audio job', () => {
       audio_url: `https://cdn.test/storage/v1/object/public/audio/blurbs/${BLURB}.m4a`,
       transcript: TEXT,
       title: 'Start boring', // filled because the author left it blank
-      topic: 'money', // the author's choice wins over the suggestion
+      topic: 'venting', // the author's choice wins over the suggestion
+      tags: ['business', 'money'], // filled because the author picked none
       language: 'en',
       held_reason: null,
     });
@@ -86,6 +87,12 @@ describe('process_audio job', () => {
     expect(fake.files.has(`quarantine/blurbs/${BLURB}.m4a`)).toBe(false);
     expect(fake.files.has(`uploads/${RAW}`)).toBe(false);
     expect(moderationEvents(fake)).toHaveLength(0);
+  }, 60_000);
+
+  it('keeps the tags the author picked', async () => {
+    const fake = await setup({ tags: ['toddlers'], topic: null });
+    await processAudioJob(job(), { store: createBlurbStore(fake.db), transcriber, moderator: cleanModerator, enricher });
+    expect(fake.blurbs.get(BLURB)).toMatchObject({ status: 'ready', topic: 'tips', tags: ['toddlers'] });
   }, 60_000);
 
   it('screens the caption and title together with the transcript', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cleanTitle, heuristicEnricher } from '../src/ai/enrich';
-import { heuristicTitle, heuristicTopic } from '../src/ai/heuristics';
+import { heuristicTags, heuristicTitle, heuristicTopic } from '../src/ai/heuristics';
 import { summarizeModeration } from '../src/ai/moderate';
 import { buildSegments, toLanguageCode } from '../src/ai/segments';
 import { pushCopy } from '../src/push';
@@ -60,19 +60,26 @@ describe('heuristic enrichment', () => {
     const long = heuristicTitle('a'.repeat(30) + ' ' + 'b'.repeat(40) + ' ' + 'c'.repeat(40) + '.');
     expect(long!.length).toBeLessThanOrEqual(90);
   });
-  it('picks topics by keyword', () => {
-    expect(heuristicTopic('The NBA and basketball and the three point line')).toBe('sports');
-    expect(heuristicTopic('I think AI and startups are changing tech')).toBe('technology');
-    expect(heuristicTopic('Dating advice: love is not butterflies')).toBe('relationships');
+  it('picks a category by keyword', () => {
+    expect(heuristicTopic('I am so exhausted. I can’t take another night of this, I’m losing my mind.')).toBe('venting');
+    expect(heuristicTopic('Pro tip: what worked for us was a white noise machine. Try this.')).toBe('tips');
+    expect(heuristicTopic('She finally slept through the night! So proud.')).toBe('wins');
     expect(heuristicTopic('hmm')).toBeNull();
+  });
+  it('picks tags by keyword, most mentioned first, at most 3, never Parenting', () => {
+    expect(heuristicTags('My toddler had a tantrum at daycare. My husband, a great dad, stayed calm.')).toEqual(['toddlers', 'dads']);
+    expect(heuristicTags('Baby, newborn, night feeds, mom life, picky eater, school, soccer, doctor')).toHaveLength(3);
+    expect(heuristicTags('Parenting is hard. Parents, kids, family.')).toEqual([]);
+    expect(heuristicTags('')).toEqual([]);
   });
   it('cleans model titles', () => {
     expect(cleanTitle('  "Opinions beat audiences"  ')).toBe('Opinions beat audiences');
     expect(cleanTitle('')).toBeNull();
   });
   it('heuristic enricher uses caption when transcript has no sentence', async () => {
-    const e = await heuristicEnricher().enrich({ transcript: 'cooking recipes and food', caption: 'Dinner thoughts' });
-    expect(e.topic).toBe('food');
+    const e = await heuristicEnricher().enrich({ transcript: 'cooking recipes and food', caption: 'Dinner tips' });
+    expect(e.topic).toBe('tips');
+    expect(e.tags).toEqual(['food']);
     expect(e.source).toBe('heuristic');
   });
 });

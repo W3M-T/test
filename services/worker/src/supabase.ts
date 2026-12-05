@@ -31,7 +31,9 @@ export interface BlurbRow {
   audio_bucket: AudioBucket;
   title: string | null;
   caption: string | null;
+  /** Category: venting | tips | wins. */
   topic: string | null;
+  tags: string[];
   status: BlurbStatus;
   duration_ms: number;
   is_anonymous: boolean;
@@ -57,7 +59,7 @@ export interface ProfileTextRow {
 }
 
 const BLURB_COLUMNS =
-  'id, author_id, raw_path, audio_path, audio_bucket, title, caption, topic, status, duration_ms, is_anonymous, transcript, transcript_segments, language';
+  'id, author_id, raw_path, audio_path, audio_bucket, title, caption, topic, tags, status, duration_ms, is_anonymous, transcript, transcript_segments, language';
 
 /** Storage + row access the job handlers need (thin layer so tests can fake it). */
 export interface BlurbStore {

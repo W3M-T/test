@@ -99,15 +99,17 @@ export async function processAudioJob(job: JobRow, deps: ProcessAudioDeps): Prom
       }
     }
 
-    // --- title + topic suggestions (only if the author left them blank)
+    // --- title, category and tag suggestions (only for what the author left blank)
     let title = blurb.title;
     let topic = blurb.topic;
-    if (transcript && (!title || !topic)) {
+    let tags = blurb.tags ?? [];
+    if (transcript && (!title || !topic || !tags.length)) {
       const enricher = withinBudget ? deps.enricher : heuristicEnricher();
       const e = await enricher.enrich({ transcript, caption: blurb.caption });
       if (e.source === 'openai') await budget.record('openai', 'enrich', 1, PRICES.enrichPerCall);
       title = title ?? e.title;
       topic = topic ?? e.topic;
+      if (!tags.length) tags = e.tags;
     }
 
     // --- moderation: transcript + caption + title together, fail closed
@@ -148,6 +150,7 @@ export async function processAudioJob(job: JobRow, deps: ProcessAudioDeps): Prom
       transcript_segments: segments,
       title: title ? title.slice(0, 140) : null,
       topic,
+      tags,
       language,
       moderation: moderation ?? (verdict.kind === 'hold' ? { held: verdict.reason } : null),
       processing_error: null,
