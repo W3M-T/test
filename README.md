@@ -52,7 +52,7 @@ npm run test:db     # applies every migration to a throwaway Postgres 16 and run
 Expo app ──record──► Supabase Storage (uploads/) ──create_blurb()──► jobs queue
                                                                         │
 Railway worker ◄──claim_job()───────────────────────────────────────────┘
-   ffmpeg normalize · waveform · whisper captions · Claude title/topic · moderation
+   ffmpeg normalize · waveform · whisper captions · GPT Luna title/topic · moderation
    └──► audio/ (public CDN) + blurbs.status = 'ready' ──realtime──► author's app
 
 Phone / web / Quest / glasses ──get_feed()──► ranked For You (70% ranked · 20% new voices · 10% explore)

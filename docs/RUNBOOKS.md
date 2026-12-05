@@ -137,7 +137,7 @@ from ai_usage where day > current_date - 7 order by day desc, usd desc;
 - Unexpected volume → look for abuse: top posters today
   (`select author_id, count(*) from blurbs where created_at > now() - interval '1 day' group by 1 order by 2 desc limit 20;`)
   and suspend/ban as needed. Per-user posting is already capped at 30/hour.
-- Also set hard spend limits in the OpenAI and Anthropic consoles as a backstop.
+- Also set a hard spend limit in the OpenAI console as a backstop.
 
 ## 8. Key rotation
 
@@ -145,7 +145,7 @@ from ai_usage where day > current_date - 7 order by day desc, usd desc;
 | --- | --- | --- |
 | Supabase service role key | Supabase → Project Settings → API | Railway (worker), Vercel (`SUPABASE_SERVICE_ROLE_KEY`) |
 | Supabase anon key | same | Vercel `NEXT_PUBLIC_SUPABASE_ANON_KEY`, EAS env `EXPO_PUBLIC_SUPABASE_ANON_KEY` (+ OTA update) |
-| OpenAI / Anthropic keys | provider console | Railway |
+| OpenAI key | OpenAI console | Railway (shared variable `OPENAI_API_KEY`) |
 | Expo access token | expo.dev | Railway `EXPO_ACCESS_TOKEN` |
 | Sentry DSN | sentry.io | Railway, Vercel, EAS |
 

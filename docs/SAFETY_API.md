@@ -122,6 +122,6 @@ are committed before use); tested in `supabase/tests/safety_test.sql`. Consumed 
 | `delete_account` | delete storage (uploads, avatars, audio, quarantine) then the auth user (cascades rows) |
 
 Scoring and push run as **leader-only** loops (advisory lock / SKIP LOCKED — B11). AI calls check
-`AI_DAILY_BUDGET_USD` (default 25, `0` = no cap); over budget ⇒ transcription and Claude titles are
+`AI_DAILY_BUDGET_USD` (default 25, `0` = no cap); over budget ⇒ transcription and AI titles are
 skipped (no captions; heuristic title) and the blurb is `held`. Errors go to Sentry when
 `SENTRY_DSN` is set.

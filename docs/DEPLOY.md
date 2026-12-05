@@ -31,8 +31,8 @@ outputs of the previous ones.
 
 See [`services/worker/README.md`](../services/worker/README.md). In short: new service from this
 repo, **Root Directory empty**, config file `/services/worker/railway.json`, variables
-`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`
-(optional `CLAUDE_MODEL`, `PUSH_ENABLED=true`). Check `GET /health`.
+`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`
+(optional `ENRICH_MODEL`, `PUSH_ENABLED=true`). Check `GET /health`.
 
 ## 3. Vercel (web, Device API, Alexa endpoint)
 

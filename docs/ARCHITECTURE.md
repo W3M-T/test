@@ -70,9 +70,8 @@ Following.
 | `ALEXA_VERIFY_SIGNATURE` | web | `true` in production (required for certification) |
 | `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` | mobile | when unset the app runs in demo mode |
 | `EXPO_PUBLIC_WEB_URL` | mobile | share links + `/link` |
-| `OPENAI_API_KEY` | worker | transcription (timestamps) + moderation; demo TTS |
-| `ANTHROPIC_API_KEY` | worker | titles + topic suggestions (falls back to heuristics) |
-| `CLAUDE_MODEL` | worker | default `claude-haiku-5-5` |
+| `OPENAI_API_KEY` | worker | transcription (timestamps), moderation, titles + topic suggestions; demo TTS |
+| `ENRICH_MODEL` | worker | title/topic model, default `gpt-6-luna` (falls back to heuristics) |
 | `WORKER_CONCURRENCY`, `POLL_INTERVAL_MS`, `SCORE_INTERVAL_MS` | worker | defaults 2 / 2000 / 300000 |
 | `EXPO_ACCESS_TOKEN` | worker (optional) | push notifications via Expo |
 
