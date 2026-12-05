@@ -53,6 +53,7 @@ export interface ProfileTextRow {
   handle: string;
   display_name: string;
   bio: string | null;
+  avatar_url: string | null;
 }
 
 const BLURB_COLUMNS =
@@ -102,7 +103,7 @@ export function createBlurbStore(db: Db): BlurbStore {
       if (error) throw new Error(`hide comment ${id}: ${error.message}`);
     },
     async getProfile(id) {
-      const { data, error } = await db.from('profiles').select('id, handle, display_name, bio').eq('id', id).maybeSingle();
+      const { data, error } = await db.from('profiles').select('id, handle, display_name, bio, avatar_url').eq('id', id).maybeSingle();
       if (error) throw new Error(`load profile ${id}: ${error.message}`);
       return (data as ProfileTextRow | null) ?? null;
     },

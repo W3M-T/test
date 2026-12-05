@@ -1,6 +1,6 @@
 /**
- * Text screening for comments and profiles (queued by DB triggers on every new comment and every
- * display-name / bio change). Comments are visible immediately and hidden if they fail; without a
+ * Screening for comments and profiles (queued by DB triggers on every new comment and every
+ * display-name / bio / photo change). Comments are visible immediately and hidden if they fail; without a
  * moderation provider they stay up (reports are the backstop) — unlike audio, which fails closed.
  */
 import { SAFETY_EMAIL } from '@poddn/core';
@@ -26,6 +26,20 @@ async function screen(deps: ModerateTextDeps, text: string) {
   const result = await deps.moderator.moderate(text); // errors → job retry
   await budget.record('openai', 'moderation', 1, PRICES.moderationPerCall);
   return result;
+}
+
+async function screenImage(deps: ModerateTextDeps, url: string) {
+  const budget = deps.budget ?? unlimitedBudget;
+  if (!deps.moderator?.moderateImage || !(await budget.allow())) return null;
+  const result = await deps.moderator.moderateImage(url); // errors → job retry
+  await budget.record('openai', 'moderation', 1, PRICES.moderationPerCall);
+  return result;
+}
+
+/** "…/storage/v1/object/public/avatars/<uid>/<file>" → "<uid>/<file>" */
+export function avatarPath(url: string): string | null {
+  const m = /\/storage\/v1\/object\/public\/avatars\/([^?#]+)$/.exec(url);
+  return m ? decodeURIComponent(m[1]!) : null;
 }
 
 export async function moderateCommentJob(job: JobRow, deps: ModerateTextDeps): Promise<TextOutcome> {
@@ -60,18 +74,27 @@ export async function moderateProfileJob(job: JobRow, deps: ModerateTextDeps): P
   // Screen fields separately so only the offending one is cleared.
   const nameResult = profile.display_name && profile.display_name !== profile.handle ? await screen(deps, profile.display_name) : null;
   const bioResult = profile.bio ? await screen(deps, profile.bio) : null;
+  // Profile photos: any flag (sexual, violence, self-harm) removes the photo. A parenting app
+  // shows these next to every pod, so there's no "keep for review" middle ground.
+  const photoResult = profile.avatar_url ? await screenImage(deps, profile.avatar_url) : null;
   const patch: Record<string, unknown> = {};
   if (nameResult?.flagged) patch.display_name = profile.handle;
   if (bioResult?.flagged) patch.bio = null;
-  if (!Object.keys(patch).length) return nameResult || bioResult ? 'clean' : 'skipped';
+  if (photoResult?.flagged) patch.avatar_url = null;
+  if (!Object.keys(patch).length) return nameResult || bioResult || photoResult ? 'clean' : 'skipped';
   await deps.store.updateProfile(id, patch);
-  const categories = [...new Set([...(nameResult?.categories ?? []), ...(bioResult?.categories ?? [])])];
+  if (photoResult?.flagged) {
+    const path = avatarPath(profile.avatar_url!);
+    // The photo is already off the profile; a failed delete only leaves an unlinked file.
+    if (path) await deps.store.remove('avatars', [path]).catch((e: unknown) => log.warn('could not delete flagged photo', { error: String(e) }));
+  }
+  const categories = [...new Set([...(nameResult?.categories ?? []), ...(bioResult?.categories ?? []), ...(photoResult?.categories ?? [])])];
   await deps.store.rpc('log_moderation_event', {
     p_target_type: 'profile',
     p_target_id: id,
     p_action: 'auto_remove',
     p_reason: categories.join(', ') || 'moderation',
-    p_details: { fields: Object.keys(patch), name: nameResult, bio: bioResult },
+    p_details: { fields: Object.keys(patch), name: nameResult, bio: bioResult, photo: photoResult },
     p_message: `Part of your profile was removed because it appears to break the community guidelines.${appeal}`,
   });
   log.info('profile text cleared by moderation', { profile: id, fields: Object.keys(patch) });

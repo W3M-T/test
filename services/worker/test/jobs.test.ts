@@ -7,7 +7,7 @@ import type { Moderator } from '../src/ai/moderate';
 import type { Transcriber } from '../src/ai/transcribe';
 import { deleteAccountJob } from '../src/jobs/deleteAccount';
 import { deleteAudioJob } from '../src/jobs/deleteAudio';
-import { moderateCommentJob, moderateProfileJob } from '../src/jobs/moderateText';
+import { avatarPath, moderateCommentJob, moderateProfileJob } from '../src/jobs/moderateText';
 import { publishAudioJob, quarantineAudioJob } from '../src/jobs/moveAudio';
 import { HOLD_MESSAGE, processAudioJob } from '../src/jobs/processAudio';
 import { JobRunner } from '../src/jobs/runner';
@@ -222,6 +222,43 @@ describe('text moderation jobs', () => {
     expect(out).toBe('cleared');
     expect(fake.tables.profiles!.get(AUTHOR)).toMatchObject({ display_name: 'Maya', bio: null });
     expect(moderationEvents(fake)[0]?.args).toMatchObject({ p_target_type: 'profile', p_action: 'auto_remove' });
+  });
+});
+
+describe('profile photo moderation', () => {
+  const url = `https://cdn.test/storage/v1/object/public/avatars/${AUTHOR}/1733400000000.jpg`;
+  const pj = () => job({ type: 'moderate_profile', blurb_id: null, payload: { profile_id: AUTHOR } });
+  const photoModerator = (flag: boolean, seen: string[] = []): Moderator => ({
+    ...cleanModerator,
+    async moderateImage(u) {
+      seen.push(u);
+      return flag ? { model: 'fake', flagged: true, remove: false, categories: ['sexual'], top_scores: { sexual: 0.9 } } : cleanModerator.moderate('');
+    },
+  });
+
+  it('removes a flagged photo, deletes the file and tells the person', async () => {
+    const fake = fakeSupabase({
+      profiles: [{ id: AUTHOR, handle: 'maya', display_name: 'Maya', bio: 'Mom of two', avatar_url: url }],
+      files: { [`avatars/${AUTHOR}/1733400000000.jpg`]: Buffer.from('img') },
+    });
+    const seen: string[] = [];
+    expect(await moderateProfileJob(pj(), { store: createBlurbStore(fake.db), moderator: photoModerator(true, seen) })).toBe('cleared');
+    expect(seen).toEqual([url]);
+    expect(fake.tables.profiles!.get(AUTHOR)).toMatchObject({ avatar_url: null, bio: 'Mom of two', display_name: 'Maya' });
+    expect(fake.files.has(`avatars/${AUTHOR}/1733400000000.jpg`)).toBe(false);
+    expect(moderationEvents(fake)[0]?.args).toMatchObject({ p_target_type: 'profile', p_action: 'auto_remove', p_reason: 'sexual' });
+  });
+
+  it('keeps a clean photo, and skips photos when the provider can only read text', async () => {
+    const fake = fakeSupabase({ profiles: [{ id: AUTHOR, handle: 'maya', display_name: 'maya', bio: null, avatar_url: url }] });
+    expect(await moderateProfileJob(pj(), { store: createBlurbStore(fake.db), moderator: photoModerator(false) })).toBe('clean');
+    expect(await moderateProfileJob(pj(), { store: createBlurbStore(fake.db), moderator: cleanModerator })).toBe('skipped');
+    expect(fake.tables.profiles!.get(AUTHOR)!.avatar_url).toBe(url);
+  });
+
+  it('reads the storage path from a public avatar URL', () => {
+    expect(avatarPath(url)).toBe(`${AUTHOR}/1733400000000.jpg`);
+    expect(avatarPath('https://elsewhere.test/pic.jpg')).toBeNull();
   });
 });
 

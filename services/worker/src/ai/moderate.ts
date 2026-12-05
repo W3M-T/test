@@ -23,6 +23,8 @@ export interface ModerationResult {
 
 export interface Moderator {
   moderate(text: string): Promise<ModerationResult>;
+  /** Screens a public image (profile photos). Optional so text-only fakes still fit. */
+  moderateImage?(url: string): Promise<ModerationResult>;
 }
 
 export function summarizeModeration(
@@ -48,6 +50,16 @@ export function createOpenAIModerator(client: OpenAI, model = 'omni-moderation-l
   return {
     async moderate(text) {
       const res = await client.moderations.create({ model, input: text.slice(0, 30_000) });
+      const r = res.results[0];
+      if (!r) return { model, flagged: false, remove: false, categories: [], top_scores: {} };
+      return summarizeModeration(
+        model,
+        r.categories as unknown as Record<string, boolean>,
+        r.category_scores as unknown as Record<string, number>,
+      );
+    },
+    async moderateImage(url) {
+      const res = await client.moderations.create({ model, input: [{ type: 'image_url', image_url: { url } }] });
       const r = res.results[0];
       if (!r) return { model, flagged: false, remove: false, categories: [], top_scores: {} };
       return summarizeModeration(
