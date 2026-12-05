@@ -354,6 +354,9 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 .topics::-webkit-scrollbar { display: none; }
 .topics button { cursor: pointer; }
 .topics .pill.active { background: #fff; color: var(--bg); border-color: #fff; }
+/* Phones: the action rail on the right reaches up level with this row, so the row stops short of it
+   (rail is 50 px wide, 12 px from the edge) and scrolls sideways if it runs out of room. */
+@media (max-width: 899px) { .listener-top .topics { align-self: flex-start; max-width: calc(100% - 60px); } }
 @media (max-width: 899px) { .listener-bar .brand-word { display: none; } }
 @media (max-width: 520px) {
   .listener-bar .brand { display: none; }
