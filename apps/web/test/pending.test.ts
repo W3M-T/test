@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, pendingStatus, SLOW_AFTER_MS } from '@/lib/pending';
+import { ago, pendingStatus, SLOW_AFTER_MS, wentLive } from '@/lib/pending';
 
 const now = Date.parse('2026-12-05T12:00:00Z');
 const at = (msAgo: number) => new Date(now - msAgo).toISOString();
@@ -35,5 +35,15 @@ describe('ago', () => {
     expect(ago(at(26 * 3600_000), now)).toBe('1 day ago');
     expect(ago(at(72 * 3600_000), now)).toBe('3 days ago');
     expect(ago(new Date(now + 5000).toISOString(), now)).toBe('just now');
+  });
+});
+
+describe('wentLive (when the profile reloads its lists)', () => {
+  it('a processing pod that left the list went live', () => {
+    expect(wentLive(new Set(['a', 'b']), [{ id: 'b' }])).toEqual(['a']);
+  });
+  it('nothing went live while everything is still listed, or nothing was processing', () => {
+    expect(wentLive(new Set(['a']), [{ id: 'a' }, { id: 'c' }])).toEqual([]);
+    expect(wentLive(new Set(), [])).toEqual([]);
   });
 });

@@ -25,6 +25,15 @@ export const PENDING_COLUMNS = 'id, status, caption, topic, duration_ms, created
 export interface AnonymousPod { id: string; title: string | null; caption: string | null; topic: string | null; duration_ms: number; published_at: string | null; created_at: string }
 export const ANONYMOUS_COLUMNS = 'id, title, caption, topic, duration_ms, published_at, created_at';
 
+/** Fired on window when one of your processing pods goes live, so the profile's lists reload. */
+export const PODS_LIVE_EVENT = 'poddn:pods-live';
+
+/** Pods that were processing on the last check and have now left the "not live yet" list. */
+export function wentLive(processing: ReadonlySet<string>, next: readonly Pick<PendingPod, 'id'>[]): string[] {
+  const still = new Set(next.map((r) => r.id));
+  return [...processing].filter((id) => !still.has(id));
+}
+
 /** Processing normally takes well under a minute; after this we say it's running late. */
 export const SLOW_AFTER_MS = 10 * 60_000;
 

@@ -15,7 +15,7 @@ import { EditProfileButton } from '@/components/profile/EditProfile';
 import { SafetyMenu } from '@/components/safety/Safety';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
 import { isProfileBlocked, useBlocked, useViewerId } from '@/lib/use-viewer';
-import { ago, ANONYMOUS_COLUMNS, PENDING_COLUMNS, PENDING_STATUSES, pendingStatus, type AnonymousPod, type PendingPod } from '@/lib/pending';
+import { ago, ANONYMOUS_COLUMNS, PENDING_COLUMNS, PENDING_STATUSES, pendingStatus, PODS_LIVE_EVENT, wentLive, type AnonymousPod, type PendingPod } from '@/lib/pending';
 
 const POLL_MS = 15_000;
 
@@ -78,13 +78,16 @@ export function PendingPods({ profileId }: { profileId: string }) {
         .order('created_at', { ascending: false }).limit(20);
       if (!live || error) return;
       const next = (data ?? []) as PendingPod[];
-      // A pod that was processing and has left this list went live: re-render the public tiles.
-      const stillHere = new Set(next.map((r) => r.id));
-      const wentLive = [...processingIds.current].some((id) => !stillHere.has(id));
+      // A pod that was processing and has left this list went live: re-render the public tiles
+      // and reload "Your anonymous pods" (a client list the refresh doesn't touch).
+      const someWentLive = wentLive(processingIds.current, next).length > 0;
       processingIds.current = new Set(next.filter((r) => r.status === 'processing').map((r) => r.id));
       setRows(next);
       setNow(Date.now());
-      if (wentLive) router.refresh();
+      if (someWentLive) {
+        router.refresh();
+        window.dispatchEvent(new Event(PODS_LIVE_EVENT));
+      }
       if (processingIds.current.size) timer = setTimeout(() => void load(), POLL_MS);
     };
     void load();
@@ -127,11 +130,14 @@ export function AnonymousPods({ profileId }: { profileId: string }) {
     const sb = clientIsDemo ? null : browserSupabase();
     if (!sb || viewer !== profileId) return;
     let live = true;
-    void sb.from('blurbs').select(ANONYMOUS_COLUMNS)
+    const load = () => void sb.from('blurbs').select(ANONYMOUS_COLUMNS)
       .eq('author_id', profileId).eq('is_anonymous', true).eq('status', 'ready')
       .order('created_at', { ascending: false }).limit(20)
       .then(({ data, error }) => { if (live && !error) setRows((data ?? []) as AnonymousPod[]); });
-    return () => { live = false; };
+    load();
+    // An anonymous pod you just posted shows up here as soon as it goes live.
+    window.addEventListener(PODS_LIVE_EVENT, load);
+    return () => { live = false; window.removeEventListener(PODS_LIVE_EVENT, load); };
   }, [profileId, viewer]);
 
   if (!rows.length) return null;
