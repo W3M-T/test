@@ -498,7 +498,11 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
           <div className="glass panel">
             <button className="big-play" onClick={() => setStarted(true)} aria-label="Start listening"><PlayIcon size={34} /></button>
             <h2>Start listening</h2>
-            <p>Swipe or use ↑ ↓ to move between voices. Press <kbd>V</kbd> or the mic and say “next”, “like that” or “who is this”.</p>
+            <p>
+              {handsFree
+                ? <>Swipe or use ↑ ↓ to move between voices. Press <kbd>V</kbd> or the mic and say “next”, “like that” or “who is this”.</>
+                : <>Swipe or scroll to move between voices. Like what you hear, or tap Record to add your own.</>}
+            </p>
           </div>
         </div>
       )}
