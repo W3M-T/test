@@ -307,7 +307,7 @@ tests; CI that runs typecheck, unit, DB tests and both builds.
 | LG-4 | In-app legal links | ❌ | `sign-in.tsx` text only; none in Settings | Tappable Terms/Privacy/Guidelines at sign-up, in Settings, About, licences. | P0 | S |
 | LG-5 | GDPR / CCPA program | ❌ | None | Lawful bases, DPAs with processors (confirm OpenAI/Anthropic audio/text retention terms), records of processing, DSAR runbook (ACC-19/20), cookie notice if analytics added to web. | P1 | M–L |
 | LG-6 | COPPA / minors | ❌ | None | ACC-21 plus deletion process if an under-13 is found; store age ratings. | P0 / P1 | S |
-| LG-7 | DMCA | ❌ | None | Registered designated agent, takedown + counter-notice flow, repeat-infringer policy. | P1 | S–M |
+| LG-7 | Copyright | 🟡 | Owner decision (Dec 2026): no registered DMCA agent. Complaints go to safety@ (/safety#copyright), content is removed, repeat infringers are terminated. Without a registered agent Poddn can't claim the DMCA §512 safe harbor. | Revisit if music or other copyrighted audio becomes a problem. | P1 | S |
 | LG-8 | EU DSA / UK Online Safety Act | ❌ | None | Decide launch geographies; contact point, notice-and-action, statements of reasons, appeals, risk assessment where applicable. | P1 | M |
 | LG-9 | Apple privacy labels | ❌ | None | Inventory: contact info, user content (audio), identifiers, usage data, diagnostics; no tracking → no ATT. | P1 | S |
 | LG-10 | Apple privacy manifest | ❌ | No `ios.privacyManifests` in `app.config.ts` | Required-reason API declarations verified from an actual EAS build. | P1 | S |
@@ -422,7 +422,7 @@ caps · Sentry + alerts + a named on-call · backups enabled · no demo data in 
 **Before public launch (P1):** account deletion + export · Apple 1.2 and Play UGC verified by
 reviewer walkthrough · privacy labels/manifest/Data Safety filed · store listings approved ·
 Alexa certified · universal links verified from a store build · real-device matrix passed ·
-load test passed · DMCA agent registered · DSA/OSA position decided · CSAM runbook rehearsed.
+load test passed · DSA/OSA position decided · CSAM runbook rehearsed.
 
 ---
 

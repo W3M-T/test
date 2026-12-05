@@ -24,7 +24,6 @@ export const LEGAL = {
   logRetentionDays: 30,
   /** Old @usernames keep redirecting for this long after a change. */
   handleRedirectDays: 90,
-  dmcaAgent: '[Designated DMCA agent — name, address and registration number to be filled in]',
   entity: '[Legal entity name and registered address]',
   governingLaw: '[Governing law / venue — to be decided with counsel]',
 } as const;

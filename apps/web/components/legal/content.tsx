@@ -141,7 +141,7 @@ export function TermsContent() {
       <p>We use automated screening and human review. We may remove content, limit its distribution, issue warnings, suspend or ban accounts, and preserve or report content to authorities when the law requires. We aim to review reports within {MODERATION_SLA_HOURS} hours. If we take action you’ll be told why in the app; you can appeal by emailing {mail(SAFETY_EMAIL, 'Appeal')} within 30 days, and a different person will review it.</p>
 
       <H2 id="ip">Copyright</H2>
-      <p>We respond to notices of alleged infringement under the DMCA and similar laws. See <a href="/safety#copyright">how to send a notice</a>. Repeat infringers lose their accounts.</p>
+      <p>We respond to copyright complaints and remove infringing content. See <a href="/safety#copyright">how to send a complaint</a>. Repeat infringers lose their accounts.</p>
 
       <H2 id="ending">Ending</H2>
       <p>You can delete your account anytime in the app or at <a href="/account/delete">/account/delete</a>. We may suspend or end access if you break these terms or create risk for others, with notice where reasonable.</p>
@@ -213,7 +213,7 @@ export function SafetyContent() {
       intro={<p>How to report, block, get help, and how we handle the most serious cases.</p>}
       sections={[
         { id: 'crisis', label: 'In crisis?' }, { id: 'report', label: 'Report' }, { id: 'block', label: 'Block' },
-        { id: 'anonymous', label: 'Anonymous posts' }, { id: 'csam', label: 'Child safety' }, { id: 'law', label: 'Law enforcement' }, { id: 'copyright', label: 'Copyright (DMCA)' },
+        { id: 'anonymous', label: 'Anonymous posts' }, { id: 'csam', label: 'Child safety' }, { id: 'law', label: 'Law enforcement' }, { id: 'copyright', label: 'Copyright' },
       ]}
     >
       <H2 id="crisis">If you or someone else is in danger</H2>
@@ -238,8 +238,8 @@ export function SafetyContent() {
       <H2 id="law">Law enforcement requests</H2>
       <p>We require valid legal process to disclose user information, except in emergencies involving imminent risk of death or serious injury. Send requests to {mail(SAFETY_EMAIL, 'Law enforcement request')}. We notify users of requests where legally permitted.</p>
 
-      <H2 id="copyright">Copyright and DMCA notices</H2>
-      <p>If you believe content on {N} infringes your copyright, send a notice to our designated agent: {LEGAL.dmcaAgent}, or {mail(SAFETY_EMAIL, 'DMCA notice')}. Include:</p>
+      <H2 id="copyright">Copyright complaints</H2>
+      <p>If you believe content on {N} infringes your copyright, email {mail(SAFETY_EMAIL, 'Copyright complaint')}. Include:</p>
       <ol>
         <li>Your physical or electronic signature.</li>
         <li>Identification of the copyrighted work.</li>
@@ -248,7 +248,7 @@ export function SafetyContent() {
         <li>A statement that you have a good-faith belief the use isn’t authorized by the owner, its agent or the law.</li>
         <li>A statement, under penalty of perjury, that the notice is accurate and you’re authorized to act for the owner.</li>
       </ol>
-      <p>If your content was removed by mistake you can send a counter-notice to the same address. Accounts with repeated infringement are terminated.</p>
+      <p>If your content was removed by mistake, email the same address to ask us to review it. Accounts with repeated infringement are terminated.</p>
     </LegalDoc>
   );
 }
