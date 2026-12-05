@@ -410,6 +410,21 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 .profile-tabs a.active { color: #fff; border-color: var(--accent); }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
 @media (max-width: 700px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+
+/* Your own pods that aren't live yet (profile, owner only) */
+.pending-pods { margin-top: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
+.pending-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.pending-head h2 { margin: 0; font-size: 17px; letter-spacing: -0.01em; }
+.pending-head .faint { font-size: 12.5px; }
+.pending-pods ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pending-row { padding: 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); min-width: 0; }
+.pending-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pending-chip { font-size: 12px; font-weight: 750; padding: 4px 10px; border-radius: 999px; background: rgba(8, 190, 245, 0.14); color: #bdeeff; border: 1px solid rgba(8, 190, 245, 0.35); }
+.pending-chip.warn { background: rgba(255, 176, 32, 0.12); color: #ffe2a8; border-color: rgba(255, 176, 32, 0.4); }
+.pending-chip.err { background: rgba(255, 77, 79, 0.1); color: #ffd0d0; border-color: rgba(255, 77, 79, 0.4); }
+.pending-meta { font-size: 12.5px; }
+.pending-caption { margin: 10px 0 0; font-weight: 650; overflow-wrap: anywhere; }
+.pending-detail { margin: 4px 0 0; font-size: 13.5px; line-height: 1.45; }
 .tile { position: relative; aspect-ratio: 0.78; border-radius: 22px; overflow: hidden; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid rgba(255, 255, 255, 0.08); isolation: isolate; transition: transform 0.2s ease; }
 .tile:hover { transform: translateY(-3px); }
 .tile::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--tile-bg); }

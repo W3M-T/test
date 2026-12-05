@@ -1,0 +1,105 @@
+'use client';
+/**
+ * The profile page is rendered for everyone (no viewer on the server), so "is this me?" is
+ * decided here in the browser. On your own profile you get a Record button instead of Follow,
+ * and a private list of your pods that aren't live yet, with what's happening to each.
+ */
+import { formatDuration, getTopic } from '@poddn/core';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { FollowButton } from '@/components/FollowButton';
+import { MicIcon } from '@/components/Icons';
+import { browserSupabase, clientIsDemo } from '@/lib/client-data';
+import { ago, PENDING_COLUMNS, PENDING_STATUSES, pendingStatus, type PendingPod } from '@/lib/pending';
+
+const POLL_MS = 15_000;
+
+/** The signed-in user's id; undefined while checking. */
+function useViewerId(): string | null | undefined {
+  const sb = clientIsDemo ? null : browserSupabase();
+  const [id, setId] = useState<string | null | undefined>(sb ? undefined : null);
+  useEffect(() => {
+    if (!sb) return;
+    let live = true;
+    void sb.auth.getSession().then(({ data }) => { if (live) setId(data.session?.user.id ?? null); });
+    return () => { live = false; };
+  }, [sb]);
+  return id;
+}
+
+export function ProfileActions({ profileId, initialFollow, name }: { profileId: string; initialFollow: boolean; name: string }) {
+  const viewer = useViewerId();
+  if (viewer === profileId) {
+    return (
+      <Link href="/record" className="btn btn-primary" style={{ width: '100%' }}>
+        <MicIcon size={18} /> Record a pod
+      </Link>
+    );
+  }
+  // Hidden (not removed) while checking, so the card doesn't jump.
+  return (
+    <div style={{ visibility: viewer === undefined ? 'hidden' : 'visible' }}>
+      <FollowButton profileId={profileId} initial={initialFollow} name={name} />
+    </div>
+  );
+}
+
+export function PendingPods({ profileId }: { profileId: string }) {
+  const viewer = useViewerId();
+  const router = useRouter();
+  const [rows, setRows] = useState<PendingPod[]>([]);
+  const [now, setNow] = useState(() => Date.now());
+  const processingIds = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const sb = clientIsDemo ? null : browserSupabase();
+    if (!sb || viewer !== profileId) return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = async () => {
+      const { data, error } = await sb.from('blurbs').select(PENDING_COLUMNS)
+        .eq('author_id', profileId).in('status', [...PENDING_STATUSES])
+        .order('created_at', { ascending: false }).limit(20);
+      if (!live || error) return;
+      const next = (data ?? []) as PendingPod[];
+      // A pod that was processing and has left this list went live: re-render the public tiles.
+      const stillHere = new Set(next.map((r) => r.id));
+      const wentLive = [...processingIds.current].some((id) => !stillHere.has(id));
+      processingIds.current = new Set(next.filter((r) => r.status === 'processing').map((r) => r.id));
+      setRows(next);
+      setNow(Date.now());
+      if (wentLive) router.refresh();
+      if (processingIds.current.size) timer = setTimeout(() => void load(), POLL_MS);
+    };
+    void load();
+    return () => { live = false; if (timer) clearTimeout(timer); };
+  }, [profileId, router, viewer]);
+
+  if (!rows.length) return null;
+  return (
+    <section className="glass pending-pods" aria-labelledby="pending-title">
+      <div className="pending-head">
+        <h2 id="pending-title">Not live yet</h2>
+        <span className="faint">Only you can see these</span>
+      </div>
+      <ul>
+        {rows.map((r) => {
+          const s = pendingStatus(r, now);
+          return (
+            <li key={r.id} className="pending-row">
+              <div className="pending-top">
+                <span className={`pending-chip ${s.tone}`}>{s.label}</span>
+                <span className="faint pending-meta">
+                  {[getTopic(r.topic)?.name, formatDuration(r.duration_ms), ago(r.created_at, now)].filter(Boolean).join(' · ')}
+                </span>
+              </div>
+              <p className="pending-caption">{r.caption?.trim() || 'Untitled pod'}</p>
+              <p className="faint pending-detail">{s.detail}</p>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

@@ -2,9 +2,9 @@ import { BRAND, brandHue, formatCount, formatDuration, getTopic } from '@poddn/c
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { FollowButton } from '@/components/FollowButton';
 import { VerifiedIcon } from '@/components/Icons';
 import { AppNav } from '@/components/AppNav';
+import { PendingPods, ProfileActions } from '@/components/profile/OwnerTools';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 import { Aurora, Avatar } from '@/components/Visuals';
 import { getReadStore } from '@/lib/store';
@@ -62,12 +62,13 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
               <span className="faint">@{p.handle}</span>
               {p.bio && <p className="bio">{p.bio}</p>}
             </div>
-            <FollowButton profileId={p.id} initial={!!p.viewer_follows} name={p.display_name} />
+            <ProfileActions profileId={p.id} initialFollow={!!p.viewer_follows} name={p.display_name} />
             <div className="profile-tabs">
               <Link href={`/@${p.handle}`} className={tab === 'blurbs' ? 'active' : ''}>Pods</Link>
               <Link href={`/@${p.handle}?tab=replies`} className={tab === 'replies' ? 'active' : ''}>Replies</Link>
             </div>
           </section>
+          {tab === 'blurbs' && <PendingPods profileId={p.id} />}
           {blurbs.length === 0 ? (
             <p className="muted" style={{ textAlign: 'center', padding: 40 }}>Nothing here yet.</p>
           ) : (
