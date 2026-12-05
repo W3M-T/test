@@ -33,36 +33,36 @@ update public.profiles set role = 'moderator' where id = '30000000-0000-0000-000
 
 select pg_temp.as_user('30000000-0000-0000-0000-000000000002');
 set role authenticated;
-select public.create_blurb('31000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000002/n1.m4a', 40000, null, 'technology');
-select public.create_blurb('31000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000002/a1.m4a', 40000, null, 'career', true);
+select public.create_blurb('31000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000002/n1.m4a', 40000, null, 'tips');
+select public.create_blurb('31000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000002/a1.m4a', 40000, null, 'venting', true);
 reset role;
 select pg_temp.as_user('30000000-0000-0000-0000-000000000004');
 set role authenticated;
-select public.create_blurb('31000000-0000-0000-0000-000000000003', '30000000-0000-0000-0000-000000000004/l1.m4a', 180000, null, 'science');
-select public.create_blurb('31000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000004/l2.m4a', 180000, null, 'science');
-select public.create_blurb('31000000-0000-0000-0000-000000000011', '30000000-0000-0000-0000-000000000004/l3.m4a', 180000, null, 'science');
-select public.create_blurb('31000000-0000-0000-0000-000000000012', '30000000-0000-0000-0000-000000000004/l4.m4a', 180000, null, 'science');
-select public.create_blurb('31000000-0000-0000-0000-000000000013', '30000000-0000-0000-0000-000000000004/l5.m4a', 180000, null, 'science');
-select public.create_blurb('31000000-0000-0000-0000-000000000015', '30000000-0000-0000-0000-000000000004/l6.m4a', 180000, null, 'science');
-select public.create_blurb('31000000-0000-0000-0000-000000000016', '30000000-0000-0000-0000-000000000004/l7.m4a', 180000, null, 'science');
-select public.create_blurb('31000000-0000-0000-0000-000000000017', '30000000-0000-0000-0000-000000000004/l8.m4a', 180000, null, 'science');
+select public.create_blurb('31000000-0000-0000-0000-000000000003', '30000000-0000-0000-0000-000000000004/l1.m4a', 180000, null, 'venting');
+select public.create_blurb('31000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000004/l2.m4a', 180000, null, 'venting');
+select public.create_blurb('31000000-0000-0000-0000-000000000011', '30000000-0000-0000-0000-000000000004/l3.m4a', 180000, null, 'venting');
+select public.create_blurb('31000000-0000-0000-0000-000000000012', '30000000-0000-0000-0000-000000000004/l4.m4a', 180000, null, 'venting');
+select public.create_blurb('31000000-0000-0000-0000-000000000013', '30000000-0000-0000-0000-000000000004/l5.m4a', 180000, null, 'venting');
+select public.create_blurb('31000000-0000-0000-0000-000000000015', '30000000-0000-0000-0000-000000000004/l6.m4a', 180000, null, 'venting');
+select public.create_blurb('31000000-0000-0000-0000-000000000016', '30000000-0000-0000-0000-000000000004/l7.m4a', 180000, null, 'venting');
+select public.create_blurb('31000000-0000-0000-0000-000000000017', '30000000-0000-0000-0000-000000000004/l8.m4a', 180000, null, 'venting');
 do $$ begin
   begin
-    perform public.create_blurb('31000000-0000-0000-0000-000000000014', '30000000-0000-0000-0000-000000000004/l9.m4a', 180001, null, 'science');
+    perform public.create_blurb('31000000-0000-0000-0000-000000000014', '30000000-0000-0000-0000-000000000004/l9.m4a', 180001, null, 'venting');
     assert false, 'pods over 3 minutes are refused';
   exception when sqlstate '22023' then null; end;
 end $$;
 reset role;
 select pg_temp.as_user('30000000-0000-0000-0000-000000000003');
 set role authenticated;
-select public.create_blurb('31000000-0000-0000-0000-000000000006', '30000000-0000-0000-0000-000000000003/b1.m4a', 30000, null, 'sports');
+select public.create_blurb('31000000-0000-0000-0000-000000000006', '30000000-0000-0000-0000-000000000003/b1.m4a', 30000, null, 'wins');
 reset role;
 update public.blurbs set status = 'ready', audio_url = 'https://cdn.example/' || id || '.m4a',
   audio_path = 'blurbs/' || id || '.m4a', transcript = 'fixture transcript', title = 'Fixture ' || right(id::text, 2)
 where id::text like '31000000-%';
 select pg_temp.as_user('30000000-0000-0000-0000-000000000004');
 set role authenticated;
-select public.create_blurb('31000000-0000-0000-0000-000000000005', '30000000-0000-0000-0000-000000000004/r1.m4a', 20000, null, 'technology', false, '31000000-0000-0000-0000-000000000001');
+select public.create_blurb('31000000-0000-0000-0000-000000000005', '30000000-0000-0000-0000-000000000004/r1.m4a', 20000, null, 'tips', false, '31000000-0000-0000-0000-000000000001');
 reset role;
 update public.blurbs set status = 'ready', audio_url = 'https://cdn.example/' || id || '.m4a',
   audio_path = 'blurbs/' || id || '.m4a', transcript = 'fixture transcript', title = 'Fixture ' || right(id::text, 2)
@@ -159,10 +159,10 @@ do $$ begin
     perform public.update_blurb('31000000-0000-0000-0000-000000000001', 'new caption');
     assert false, 'no caption edits after publish';
   exception when insufficient_privilege then null; end;
-  perform public.update_blurb('31000000-0000-0000-0000-000000000001', null, null, 'science');
+  perform public.update_blurb('31000000-0000-0000-0000-000000000001', null, null, 'wins');
 end $$;
 reset role;
-update public.blurbs set topic = 'technology' where id = '31000000-0000-0000-0000-000000000001';
+update public.blurbs set topic = 'tips' where id = '31000000-0000-0000-0000-000000000001';
 
 -- ---------------------------------------------------------------- forged listens / shares (B6)
 select pg_temp.as_anon();

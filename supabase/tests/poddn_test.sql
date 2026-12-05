@@ -65,8 +65,8 @@ end $$;
 -- ---------------------------------------------------------------- posting flow
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 set role authenticated;
-select public.create_blurb('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a/one.m4a', 48000, 'first!', 'technology');
-select public.create_blurb('10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000a/two.m4a', 20000, null, 'relationships', true);
+select public.create_blurb('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a/one.m4a', 48000, 'first!', 'tips');
+select public.create_blurb('10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000a/two.m4a', 20000, null, 'venting', true);
 
 do $$ begin
   begin
@@ -146,7 +146,7 @@ begin
   assert c.author ->> 'handle' = 'anonymous' and c.author ->> 'id' is null, 'anonymous author masked';
   assert (select count(*) from public.get_feed('following')) = 0, 'anon following feed empty';
   assert (select count(*) from public.search_blurbs('audience')) = 1, 'full-text search over transcripts';
-  assert (select count(*) from public.get_feed('topic', 'technology')) = 1, 'topic feed';
+  assert (select count(*) from public.get_feed('topic', 'tips')) = 1, 'category feed';
   begin
     perform public.create_blurb(gen_random_uuid(), 'x/y.m4a', 5000);
     assert false, 'anon cannot post';
@@ -185,7 +185,7 @@ begin
 end $$;
 
 -- Voice reply (duet) to Maya's blurb
-select public.create_blurb('10000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-00000000000b/reply.m4a', 30000, null, 'technology', false, '10000000-0000-0000-0000-000000000001', true);
+select public.create_blurb('10000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-00000000000b/reply.m4a', 30000, null, 'tips', false, '10000000-0000-0000-0000-000000000001', true);
 reset role;
 update public.blurbs set status = 'ready', audio_url = 'https://cdn.example/r.m4a' where id = '10000000-0000-0000-0000-000000000003';
 
