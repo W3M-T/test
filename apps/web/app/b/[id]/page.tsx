@@ -1,4 +1,4 @@
-import { BRAND, formatCount, formatDuration, getTopic, timeAgo } from '@poddn/core';
+import { BRAND, formatCount, formatDuration, getTopic, tagLabel, timeAgo } from '@poddn/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -80,8 +80,14 @@ export default async function BlurbPage({ params }: { params: Params }) {
                 <SafetyMenu blurb={b} />
               </div>
               <p className="transcript">{b.transcript ?? 'Transcript is being prepared…'}</p>
+              {(b.tags?.length ?? 0) > 0 && (
+                <nav className="pod-tags" aria-label="Tags" style={{ marginTop: 14 }}>
+                  {b.tags!.map((t) => <Link key={t} href={`/listen?tag=${encodeURIComponent(t)}`}>{tagLabel(t)}</Link>)}
+                </nav>
+              )}
               <p className="faint" style={{ margin: '14px 0 0', fontSize: 13.5 }}>
-                {topic ? `${topic.name} · ` : ''}{formatDuration(b.duration_ms)} · {formatCount(b.listen_count)} listens · {formatCount(b.like_count)} likes
+                {topic ? <Link href={`/listen?topic=${topic.slug}`} style={{ color: 'inherit' }}>{topic.name}</Link> : null}{topic ? ' · ' : ''}
+                {formatDuration(b.duration_ms)} · {formatCount(b.listen_count)} listens · {formatCount(b.like_count)} likes
               </p>
             </div>
             <div className="glass panel-block">

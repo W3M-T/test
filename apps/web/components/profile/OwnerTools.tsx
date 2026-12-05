@@ -2,7 +2,8 @@
 /**
  * The profile page is rendered for everyone (no viewer on the server), so "is this me?" is
  * decided here in the browser. On your own profile you get Record and Edit profile instead of
- * Follow, and a private list of your pods that aren't live yet, with what's happening to each.
+ * Follow, a private list of your pods that aren't live yet, with what's happening to each, and
+ * a private list of your live anonymous pods (they never show on your public profile).
  */
 import { formatDuration, getTopic } from '@poddn/core';
 import Link from 'next/link';
@@ -14,7 +15,7 @@ import { EditProfileButton } from '@/components/profile/EditProfile';
 import { SafetyMenu } from '@/components/safety/Safety';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
 import { isProfileBlocked, useBlocked, useViewerId } from '@/lib/use-viewer';
-import { ago, PENDING_COLUMNS, PENDING_STATUSES, pendingStatus, type PendingPod } from '@/lib/pending';
+import { ago, ANONYMOUS_COLUMNS, PENDING_COLUMNS, PENDING_STATUSES, pendingStatus, type AnonymousPod, type PendingPod } from '@/lib/pending';
 
 const POLL_MS = 15_000;
 
@@ -104,6 +105,7 @@ export function PendingPods({ profileId }: { profileId: string }) {
             <li key={r.id} className="pending-row">
               <div className="pending-top">
                 <span className={`pending-chip ${s.tone}`}>{s.label}</span>
+                {r.is_anonymous && <span className="anon-chip">Anonymous</span>}
                 <span className="faint pending-meta">
                   {[getTopic(r.topic)?.name, formatDuration(r.duration_ms), ago(r.created_at, now)].filter(Boolean).join(' · ')}
                 </span>
@@ -113,6 +115,47 @@ export function PendingPods({ profileId }: { profileId: string }) {
             </li>
           );
         })}
+      </ul>
+    </section>
+  );
+}
+
+export function AnonymousPods({ profileId }: { profileId: string }) {
+  const viewer = useViewerId();
+  const [rows, setRows] = useState<AnonymousPod[]>([]);
+  useEffect(() => {
+    const sb = clientIsDemo ? null : browserSupabase();
+    if (!sb || viewer !== profileId) return;
+    let live = true;
+    void sb.from('blurbs').select(ANONYMOUS_COLUMNS)
+      .eq('author_id', profileId).eq('is_anonymous', true).eq('status', 'ready')
+      .order('created_at', { ascending: false }).limit(20)
+      .then(({ data, error }) => { if (live && !error) setRows((data ?? []) as AnonymousPod[]); });
+    return () => { live = false; };
+  }, [profileId, viewer]);
+
+  if (!rows.length) return null;
+  const now = Date.now();
+  return (
+    <section className="glass pending-pods" aria-labelledby="anon-title">
+      <div className="pending-head">
+        <h2 id="anon-title">Your anonymous pods</h2>
+        <span className="faint">Only you can see these are yours</span>
+      </div>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.id} className="pending-row">
+            <Link href={`/b/${r.id}`} style={{ color: 'inherit', textDecoration: 'none', display: 'block' }}>
+              <div className="pending-top">
+                <span className="anon-chip">Anonymous</span>
+                <span className="faint pending-meta">
+                  {[getTopic(r.topic)?.name, formatDuration(r.duration_ms), ago(r.published_at ?? r.created_at, now)].filter(Boolean).join(' · ')}
+                </span>
+              </div>
+              <p className="pending-caption">{r.title?.trim() || r.caption?.trim() || 'Untitled pod'}</p>
+            </Link>
+          </li>
+        ))}
       </ul>
     </section>
   );

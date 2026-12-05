@@ -1,17 +1,17 @@
 'use client';
 /**
  * First-time profile setup after an account is confirmed: username (pre-filled with the one
- * picked at sign-up), display name, date of birth and topics. complete_onboarding() enforces
+ * picked at sign-up), display name, date of birth and interests (tags). complete_onboarding() enforces
  * the username rules and the 13+ age gate in the database.
  */
-import { HANDLE_RULES, handleFormatProblem, normalizeHandle, TOPICS, type HandleCheck } from '@poddn/core';
+import { HANDLE_RULES, handleFormatProblem, MAX_TAGS, normalizeHandle, TAGS, type HandleCheck } from '@poddn/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useRef, useState } from 'react';
 import { birthdateProblem } from '@/lib/auth';
 
 export interface OwnProfile { handle: string; display_name: string; onboarded_at: string | null; topics: string[] }
 
-const MAX_TOPICS = 5;
+const MAX_TOPICS = MAX_TAGS;
 
 export async function loadOwnProfile(sb: SupabaseClient, uid: string): Promise<OwnProfile | null> {
   const { data } = await sb.from('profiles').select('handle, display_name, onboarded_at, topics').eq('id', uid).maybeSingle();
@@ -29,6 +29,7 @@ export function ProfileSetup({ sb, profile, onDone, onBlocked, onSignOut }: {
   const [name, setName] = useState(profile.display_name);
   const [birthdate, setBirthdate] = useState('');
   const [topics, setTopics] = useState<string[]>(profile.topics ?? []);
+  const [moreTags, setMoreTags] = useState(false);
   const [check, setCheck] = useState<HandleCheck | null>(null);
   const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -113,12 +114,13 @@ export function ProfileSetup({ sb, profile, onDone, onBlocked, onSignOut }: {
         <fieldset className="field topics-field">
           <legend>What do you want to hear? <span className="faint">(optional, up to {MAX_TOPICS})</span></legend>
           <div className="chips">
-            {TOPICS.map((t) => (
+            {TAGS.filter((t) => moreTags || t.parent || topics.includes(t.slug)).map((t) => (
               <button key={t.slug} type="button" className={`pill${topics.includes(t.slug) ? ' active' : ''}`}
                 aria-pressed={topics.includes(t.slug)} onClick={() => toggleTopic(t.slug)}>
-                {t.name}
+                #{t.name}
               </button>
             ))}
+            {!moreTags && <button type="button" className="pill more-tags" onClick={() => setMoreTags(true)}>More</button>}
           </div>
         </fieldset>
         <button type="submit" className="btn btn-primary" disabled={!canSubmit}>{busy ? 'Saving…' : 'Finish'}</button>

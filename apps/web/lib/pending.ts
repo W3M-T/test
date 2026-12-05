@@ -16,9 +16,14 @@ export interface PendingPod {
   duration_ms: number;
   created_at: string;
   processing_error: string | null;
+  is_anonymous: boolean;
 }
 
-export const PENDING_COLUMNS = 'id, status, caption, topic, duration_ms, created_at, processing_error';
+export const PENDING_COLUMNS = 'id, status, caption, topic, duration_ms, created_at, processing_error, is_anonymous';
+
+/** Your live anonymous pods: nobody else can tell they're yours, so the profile lists them for you. */
+export interface AnonymousPod { id: string; title: string | null; caption: string | null; topic: string | null; duration_ms: number; published_at: string | null; created_at: string }
+export const ANONYMOUS_COLUMNS = 'id, title, caption, topic, duration_ms, published_at, created_at';
 
 /** Processing normally takes well under a minute; after this we say it's running late. */
 export const SLOW_AFTER_MS = 10 * 60_000;

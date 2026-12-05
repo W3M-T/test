@@ -7,7 +7,7 @@ function fakeClient(over: { uploadError?: string; rpcError?: string } = {}) {
   const sb: PodClient = { storage: { from: vi.fn(() => ({ upload })) }, rpc };
   return { sb, upload, rpc, from: sb.storage.from as ReturnType<typeof vi.fn> };
 }
-const draft = { uid: 'u1', id: 'p1', blob: new Blob(['x'], { type: 'audio/webm;codecs=opus' }), mime: 'audio/webm;codecs=opus', durationMs: 12_400, caption: '  hot take  ', topic: 'sports' };
+const draft = { uid: 'u1', id: 'p1', blob: new Blob(['x'], { type: 'audio/webm;codecs=opus' }), mime: 'audio/webm;codecs=opus', durationMs: 12_400, caption: '  hot take  ', topic: 'tips', tags: ['Toddlers', 'made-up', 'dads'], isAnonymous: true };
 
 describe('recorder format', () => {
   it('picks what the browser can record: webm (Chrome), mp4 (Safari), ogg (Firefox)', () => {
@@ -41,7 +41,10 @@ describe('publishPod (same path as the phone app)', () => {
     // the uploaded file itself carries the bare type the bucket allows
     const sent = (upload.mock.calls[0] as unknown as [string, Blob])[1];
     expect(sent.type).toBe('audio/webm');
-    expect(rpc).toHaveBeenCalledWith('create_blurb', { p_id: 'p1', p_raw_path: 'u1/p1.webm', p_duration_ms: 12_400, p_caption: 'hot take', p_topic: 'sports' });
+    expect(rpc).toHaveBeenCalledWith('create_blurb', {
+      p_id: 'p1', p_raw_path: 'u1/p1.webm', p_duration_ms: 12_400, p_caption: 'hot take', p_topic: 'tips',
+      p_is_anonymous: true, p_tags: ['toddlers', 'dads'], // known tags only, lower-cased
+    });
   });
   it('treats a repeated post (retry) as success', async () => {
     const { sb } = fakeClient({ rpcError: 'duplicate key value violates unique constraint' });

@@ -3,7 +3,7 @@
  * bucket under the author's folder, then create_blurb() queues it for the worker (clean-up,
  * captions, safety check, publish). Pure + injected, so it's unit-tested.
  */
-import { MAX_BLURB_MINUTES, MAX_BLURB_MS, MIN_BLURB_MS } from '@poddn/core';
+import { cleanTags, MAX_BLURB_MINUTES, MAX_BLURB_MS, MIN_BLURB_MS } from '@poddn/core';
 
 /** Preference order: Chrome/Edge/Android → webm/opus, Safari/iOS → mp4/aac, Firefox → ogg/opus. */
 export const RECORDER_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'] as const;
@@ -39,7 +39,15 @@ export interface PodClient {
   rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ error: Err }>;
 }
 
-export interface PodDraft { uid: string; id: string; blob: Blob; mime: string; durationMs: number; caption?: string | null; topic?: string | null }
+export interface PodDraft {
+  uid: string; id: string; blob: Blob; mime: string; durationMs: number;
+  caption?: string | null;
+  /** Category: venting | tips | wins (null: Poddn picks). */
+  topic?: string | null;
+  /** Up to 5 tag slugs (none: Poddn picks). */
+  tags?: string[];
+  isAnonymous?: boolean;
+}
 
 export function friendlyPostError(message: string): string {
   const m = message.toLowerCase();
@@ -69,6 +77,8 @@ export async function publishPod(sb: PodClient, d: PodDraft): Promise<{ ok: true
     p_duration_ms: Math.min(Math.round(d.durationMs), MAX_BLURB_MS),
     p_caption: d.caption?.trim() || null,
     p_topic: d.topic ?? null,
+    p_is_anonymous: !!d.isAnonymous,
+    p_tags: cleanTags(d.tags),
   });
   if (error && !/duplicate key|already exists/i.test(error.message)) return { ok: false, error: friendlyPostError(error.message) };
   return { ok: true };

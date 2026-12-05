@@ -55,9 +55,9 @@ export function demoFeed(req: FeedRequest, now: Date = new Date()): BlurbCard[] 
   }
   if (req.mode === 'trending') {
     const t = (b: BlurbCard) => trendingScore({ listens: b.listen_count, likes: b.like_count, shares: b.share_count, replies: b.reply_count });
-    return all.filter((b) => !req.topic || b.topic === req.topic).sort((a, b) => t(b) - t(a)).slice(0, limit);
+    return all.filter((b) => (!req.topic || b.topic === req.topic) && (!req.tag || (b.tags ?? []).includes(req.tag))).sort((a, b) => t(b) - t(a)).slice(0, limit);
   }
-  const pool = all.filter((b) => !req.topic || b.topic === req.topic);
+  const pool = all.filter((b) => (!req.topic || b.topic === req.topic) && (!req.tag || (b.tags ?? []).includes(req.tag)));
   if (req.mode === 'topic') return pool.sort(byScore).slice(0, limit);
 
   const ranked = [...pool].sort(byScore);
@@ -96,7 +96,7 @@ export function demoSearch(q: string, now?: Date): BlurbCard[] {
   const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
   if (terms.length === 0) return [];
   return demoBlurbs(now).filter((b) => {
-    const hay = `${b.title ?? ''} ${b.transcript ?? ''} ${b.topic ?? ''}`.toLowerCase();
+    const hay = `${b.title ?? ''} ${b.transcript ?? ''} ${b.topic ?? ''} ${(b.tags ?? []).join(' ')}`.toLowerCase();
     return terms.every((t) => hay.includes(t));
   });
 }

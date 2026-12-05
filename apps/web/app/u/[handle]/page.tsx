@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { VerifiedIcon } from '@/components/Icons';
 import { AppNav } from '@/components/AppNav';
-import { PendingPods, ProfileActions } from '@/components/profile/OwnerTools';
+import { AnonymousPods, PendingPods, ProfileActions } from '@/components/profile/OwnerTools';
 import { BlockGate } from '@/components/safety/Safety';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 import { Aurora, Avatar } from '@/components/Visuals';
@@ -70,6 +70,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
             </div>
           </section>
           {tab === 'blurbs' && <PendingPods profileId={p.id} />}
+          {tab === 'blurbs' && <AnonymousPods profileId={p.id} />}
           <BlockGate profile={{ id: p.id, handle: p.handle, display_name: p.display_name }}>
             {blurbs.length === 0 ? (
               <p className="muted" style={{ textAlign: 'center', padding: 40 }}>Nothing here yet.</p>

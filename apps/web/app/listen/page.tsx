@@ -1,4 +1,4 @@
-import { isTopicSlug, type BlurbCard, type FeedMode } from '@poddn/core';
+import { isTagSlug, isTopicSlug, type BlurbCard, type FeedMode } from '@poddn/core';
 import type { Metadata } from 'next';
 import Listener from '@/components/Listener';
 import { getReadStore } from '@/lib/store';
@@ -10,17 +10,18 @@ export const metadata: Metadata = {
   alternates: { canonical: '/listen' },
 };
 
-type Search = Promise<{ b?: string; mode?: string; topic?: string }>;
+type Search = Promise<{ b?: string; mode?: string; topic?: string; tag?: string }>;
 
 export default async function ListenPage({ searchParams }: { searchParams: Search }) {
   const sp = await searchParams;
   const topic = sp.topic && isTopicSlug(sp.topic) ? sp.topic : null;
+  const tag = sp.tag && isTagSlug(sp.tag) ? sp.tag : null;
   const mode: FeedMode = topic ? 'topic' : sp.mode === 'trending' || sp.mode === 'following' ? sp.mode : 'for_you';
   const store = getReadStore();
   let items: BlurbCard[] = [];
   let pinnedId: string | null = null;
   try {
-    items = await store.feed({ mode, topic, limit: 10 });
+    items = await store.feed({ mode, topic, tag, limit: 10 });
     if (sp.b) {
       const first = await store.blurb(sp.b);
       if (first) {
@@ -34,7 +35,7 @@ export default async function ListenPage({ searchParams }: { searchParams: Searc
   return (
     <>
       <h1 className="sr-only">Listen to Poddn: a feed of people talking</h1>
-      <Listener initial={items} initialMode={mode} initialTopic={topic} pinnedId={pinnedId} />
+      <Listener initial={items} initialMode={mode} initialTopic={topic} initialTag={tag} pinnedId={pinnedId} />
     </>
   );
 }

@@ -1,13 +1,15 @@
 'use client';
 /**
- * /record — tap the mic, say it, stop, listen back, add an optional caption and topic, post.
+ * /record — tap the mic, say it, stop, listen back, add an optional caption, category (Venting,
+ * Tips, Wins) and tags, optionally post anonymously, post.
  * Uses MediaRecorder (every current browser); uploads exactly like the phone app (lib/recording).
  */
-import { MAX_BLURB_MINUTES, MAX_BLURB_MS, TOPICS } from '@poddn/core';
+import { getTopic, MAX_BLURB_MINUTES, MAX_BLURB_MS, MAX_TAGS, TAGS, TOPICS } from '@poddn/core';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadOwnProfile } from '@/components/auth/ProfileSetup';
 import { MicIcon } from '@/components/Icons';
+import { anonNote, loadAnonStatus, type AnonStatus } from '@/lib/anonymous';
 import { loginHref, signupHref } from '@/lib/auth';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
 import { clock, durationProblem, pickMimeType, publishPod, type PodClient } from '@/lib/recording';
@@ -53,6 +55,12 @@ export function Recorder() {
   const [take, setTake] = useState<Take | null>(null);
   const [caption, setCaption] = useState('');
   const [topic, setTopic] = useState<string | null>(null);
+  const [tags, setTags] = useState<string[]>([]);
+  const [moreTags, setMoreTags] = useState(false);
+  const [anon, setAnon] = useState(false);
+  /** undefined: checking; null: the check failed. */
+  const [anonStatus, setAnonStatus] = useState<AnonStatus | null | undefined>(undefined);
+  const [postedAnon, setPostedAnon] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const rec = useRef<MediaRecorder | null>(null);
@@ -83,6 +91,22 @@ export function Recorder() {
   }, []);
 
   useEffect(() => () => { releaseMic(); }, [releaseMic]);
+
+  // Whether anonymous posting is open to this account, checked each time a take is ready.
+  useEffect(() => {
+    if (phase !== 'review' || !sb || !uid) return;
+    let live = true;
+    setAnonStatus(undefined);
+    void loadAnonStatus(sb).then((s) => {
+      if (!live) return;
+      setAnonStatus(s);
+      if (!s?.allowed) setAnon(false);
+    });
+    return () => { live = false; };
+  }, [phase, sb, uid]);
+
+  const toggleTag = (slug: string) =>
+    setTags((cur) => (cur.includes(slug) ? cur.filter((t) => t !== slug) : cur.length >= MAX_TAGS ? cur : [...cur, slug]));
   useEffect(() => () => { if (take) URL.revokeObjectURL(take.url); }, [take]);
 
   const stop = useCallback(() => {
@@ -154,13 +178,28 @@ export function Recorder() {
     setPhase('idle');
   };
 
+  /** After posting: start fresh. */
+  const another = () => {
+    setCaption('');
+    setTopic(null);
+    setTags([]);
+    setMoreTags(false);
+    setAnon(false);
+    setPostedAnon(false);
+    redo();
+  };
+
   const post = async () => {
     if (!take) return;
     if (!sb || !uid) { setError('This is a demo deployment, so posting is switched off.'); return; }
     setPhase('posting');
     setError(null);
-    const res = await publishPod(sb as unknown as PodClient, { uid, id: take.id, blob: take.blob, mime: take.mime, durationMs: take.durationMs, caption, topic });
+    const isAnonymous = anon && !!anonStatus?.allowed;
+    const res = await publishPod(sb as unknown as PodClient, {
+      uid, id: take.id, blob: take.blob, mime: take.mime, durationMs: take.durationMs, caption, topic, tags, isAnonymous,
+    });
     if (!res.ok) { setError(res.error); setPhase('review'); return; }
+    setPostedAnon(isAnonymous);
     setPhase('posted');
   };
 
@@ -192,14 +231,16 @@ export function Recorder() {
   if (phase === 'posted') {
     return (
       <div className="glass form-card rec-card">
-        <span className="eyebrow">Posted</span>
+        <span className="eyebrow">{postedAnon ? 'Posted anonymously' : 'Posted'}</span>
         <h1>Got it. Almost live.</h1>
         <p className="muted" style={{ margin: 0 }}>
           We’re cleaning up the audio and checking it against the community guidelines. It goes live as soon as that’s done.
-          {handle ? ' Your profile shows where it’s at.' : ''}
+          {postedAnon
+            ? ' It shows as Anonymous. Only you can see it’s yours, on your own profile.'
+            : handle ? ' Your profile shows where it’s at.' : ''}
         </p>
         {handle && <Link href={`/u/${handle}`} className="btn btn-primary">See its status</Link>}
-        <button className={handle ? 'btn btn-glass' : 'btn btn-primary'} onClick={redo}>Record another</button>
+        <button className={handle ? 'btn btn-glass' : 'btn btn-primary'} onClick={another}>Record another</button>
         <Link href="/listen" className="btn btn-glass">Back to listening</Link>
       </div>
     );
@@ -219,7 +260,7 @@ export function Recorder() {
           <span className="faint handle-note">{caption.length}/{CAPTION_MAX}</span>
         </div>
         <fieldset className="field topics-field">
-          <legend>Topic <span className="faint">(optional)</span></legend>
+          <legend>Category <span className="faint">(optional)</span></legend>
           <div className="chips">
             {TOPICS.map((t) => (
               <button key={t.slug} type="button" className={`pill${topic === t.slug ? ' active' : ''}`} aria-pressed={topic === t.slug}
@@ -228,7 +269,37 @@ export function Recorder() {
               </button>
             ))}
           </div>
+          <span className="faint handle-note">{getTopic(topic)?.hint ?? 'Pick one, or Poddn will pick for you.'}</span>
         </fieldset>
+        <fieldset className="field topics-field">
+          <legend>Tags <span className="faint">(optional, up to {MAX_TAGS})</span></legend>
+          <div className="chips">
+            {TAGS.filter((t) => moreTags || t.parent || tags.includes(t.slug)).map((t) => {
+              const on = tags.includes(t.slug);
+              return (
+                <button key={t.slug} type="button" className={`pill${on ? ' active' : ''}`} aria-pressed={on}
+                  disabled={posting || (!on && tags.length >= MAX_TAGS)} onClick={() => toggleTag(t.slug)}>
+                  #{t.name}
+                </button>
+              );
+            })}
+            {!moreTags && (
+              <button type="button" className="pill more-tags" onClick={() => setMoreTags(true)} disabled={posting}>More tags</button>
+            )}
+          </div>
+          <span className="faint handle-note" aria-live="polite">
+            {tags.length ? `${tags.length} of ${MAX_TAGS} picked` : 'None picked? Poddn adds a few that fit.'}
+          </span>
+        </fieldset>
+        <div className={`anon-row${anonStatus && anonStatus.allowed ? '' : ' locked'}`}>
+          <label className="anon-toggle">
+            <input type="checkbox" role="switch" checked={anon} aria-describedby="anon-note"
+              disabled={posting || !anonStatus?.allowed} onChange={(e) => setAnon(e.target.checked)} />
+            <span className="track" aria-hidden><span className="knob" /></span>
+            <span>Post anonymously</span>
+          </label>
+          <p className="anon-note" id="anon-note">{anonNote(anonStatus)}</p>
+        </div>
         <button className="btn btn-primary" onClick={() => void post()} disabled={posting}>{posting ? 'Posting…' : 'Post'}</button>
         <button className="btn btn-glass" onClick={redo} disabled={posting}>Record again</button>
         {error && <div className="notice err" role="alert">{error}</div>}

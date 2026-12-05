@@ -29,6 +29,7 @@ export async function fetchFeed(req: FeedRequest): Promise<BlurbCard[]> {
     p_limit: req.limit ?? 10,
     p_exclude: req.exclude ?? [],
     p_before: req.before ?? null,
+    ...(req.tag ? { p_tag: req.tag } : {}),
   });
   if (error) throw new Error(error.message);
   return publicBlurbs((data ?? []) as BlurbCard[]);

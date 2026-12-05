@@ -79,7 +79,7 @@ describe('Alexa skill', () => {
   it('answers "who is this" from the current token', async () => {
     const token = encodeToken({ mode: 'for_you', topic: null, current: MAYA, recent: [] });
     const res = await handleAlexa(envelope(intent('WhoIsThisIntent'), { token }), { store: fakeStore(), siteUrl: SITE });
-    expect(res.response.outputSpeech?.ssml).toContain('This is Maya Okafor, talking about technology.');
+    expect(res.response.outputSpeech?.ssml).toContain('This is Maya Okafor, with a tip.');
     expect(res.response.card?.content).toContain(`${SITE}/b/${MAYA}`);
   });
 
@@ -111,9 +111,9 @@ describe('Alexa skill', () => {
   });
 
   it('plays a topic from a resolved slot', async () => {
-    const res = await handleAlexa(envelope(intent('PlayTopicIntent', { topic: { value: 'tech', id: 'technology' } })), { store: fakeStore(), siteUrl: SITE });
+    const res = await handleAlexa(envelope(intent('PlayTopicIntent', { topic: { value: 'rants', id: 'venting' } })), { store: fakeStore(), siteUrl: SITE });
     const state = decodeToken(playDirective(res).audioItem.stream.token)!;
-    expect(state).toMatchObject({ mode: 'topic', topic: 'technology' });
+    expect(state).toMatchObject({ mode: 'topic', topic: 'venting' });
   });
 
   it('pauses with AudioPlayer.Stop and handles unsupported built-ins', async () => {
@@ -127,7 +127,7 @@ describe('Alexa skill', () => {
 
   it('keeps tokens under the 1024 character cap', () => {
     const ids = Array.from({ length: 60 }, (_, i) => `00000000-0000-4000-9000-${String(i).padStart(12, '0')}`);
-    const t = encodeToken({ mode: 'topic', topic: 'relationships', current: ids[0]!, recent: ids.slice(1) });
+    const t = encodeToken({ mode: 'topic', topic: 'venting', current: ids[0]!, recent: ids.slice(1) });
     expect(t.length).toBeLessThanOrEqual(TOKEN_MAX);
     expect(decodeToken(t)!.recent.length).toBeGreaterThan(5);
     expect(decodeToken('garbage')).toBeNull();

@@ -29,8 +29,8 @@ export function PrivacyContent() {
     >
       <H2 id="collect">What we collect</H2>
       <ul>
-        <li><b>Account:</b> your email address (for confirming your account and password resets), a securely hashed password, username, display name, optional photo, bio and the topics you pick, and your date of birth (used only to check you meet our minimum age; it is never shown to anyone).</li>
-        <li><b>What you post:</b> recordings (pods, voice replies, duets), the automatic transcript and captions, titles, captions and topics, and text comments.</li>
+        <li><b>Account:</b> your email address (for confirming your account and password resets), a securely hashed password, username, display name, optional photo, bio and the interests (tags) you pick, and your date of birth (used only to check you meet our minimum age; it is never shown to anyone).</li>
+        <li><b>What you post:</b> recordings (pods, voice replies, duets), the automatic transcript and captions, titles, captions, the category and tags, whether you posted anonymously, and text comments.</li>
         <li><b>How you use {N}:</b> what you listen to and for how long, skips, likes, saves, shares, follows, searches, reports and blocks. These signals power your feed.</li>
         <li><b>Devices:</b> when you pair glasses, a speaker or a headset we store a hashed device token and, for Alexa, the Alexa account identifier Amazon gives us. We store push-notification tokens for your phone.</li>
         <li><b>Technical:</b> app version, device type, crash reports and server logs (IP address, request time) used for security and debugging.</li>
@@ -40,7 +40,7 @@ export function PrivacyContent() {
       <H2 id="use">How we use it</H2>
       <ul>
         <li>To run the service: store and play your pods, show them to listeners, deliver notifications, and let paired devices act for you.</li>
-        <li>To rank the feed. Ranking uses how people listen (completion, replays, replies, follows), topic interests and freshness. Follower count is not a ranking input.</li>
+        <li>To rank the feed. Ranking uses how people listen (completion, replays, replies, follows), the categories and tags you’re interested in, and freshness. Follower count is not a ranking input.</li>
         <li>To keep people safe: automated screening of transcripts, titles, captions, comments and profile text, plus human review of reports.</li>
         <li>To understand and improve {N} with first-party analytics stored in our own database. We don’t use third-party advertising trackers and we don’t sell or rent your personal information.</li>
       </ul>

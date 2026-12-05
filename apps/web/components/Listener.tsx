@@ -8,7 +8,7 @@
  *  - Optional narrator that announces each speaker, plus earcons for actions (button on headsets, N anywhere)
  */
 import {
-  brandHue, confirmationFor, narratorIntro, parseVoiceCommand, TOPICS, whoIsThis,
+  brandHue, confirmationFor, narratorIntro, parseVoiceCommand, tagLabel, TOPICS, whoIsThis,
   type BlurbCard, type FeedMode, type VoiceCommand,
 } from '@poddn/core';
 import Link from 'next/link';
@@ -95,15 +95,18 @@ const FeedPage = memo(function FeedPage(p: PageProps) {
   );
 });
 
-export default function Listener({ initial, initialMode = 'for_you', initialTopic = null, pinnedId = null }: {
+export default function Listener({ initial, initialMode = 'for_you', initialTopic = null, initialTag = null, pinnedId = null }: {
   initial: BlurbCard[];
   initialMode?: FeedMode;
   initialTopic?: string | null;
+  /** #tag filter (?tag=), combinable with a category. */
+  initialTag?: string | null;
   /** A pod opened by link (?b=), kept first. */
   pinnedId?: string | null;
 }) {
   const [mode, setMode] = useState<FeedMode>(initialMode);
   const [topic, setTopic] = useState<string | null>(initialTopic);
+  const [tag, setTag] = useState<string | null>(initialTag);
   const [items, setItems] = useState<BlurbCard[]>(initial);
   const [active, setActive] = useState(0);
   const [started, setStarted] = useState(false);
@@ -216,7 +219,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
     let live = true;
     void sb.auth.getSession().then(async ({ data }) => {
       if (!live || !data.session) return;
-      const fresh = await fetchFeed({ mode: initialMode, topic: initialTopic, limit: 10 }).catch(() => null);
+      const fresh = await fetchFeed({ mode: initialMode, topic: initialTopic, tag: initialTag, limit: 10 }).catch(() => null);
       if (!live || !fresh || startedRef.current) return;
       setItems((cur) => {
         const pin = pinnedId ? cur.find((b) => b.id === pinnedId) : undefined;
@@ -233,23 +236,25 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   useEffect(() => {
     if (exhausted || loadingMore.current || active < items.length - 3) return;
     loadingMore.current = true;
-    fetchFeed({ mode, topic, limit: 10, exclude: items.map((b) => b.id) })
+    fetchFeed({ mode, topic, tag, limit: 10, exclude: items.map((b) => b.id) })
       .then((more) => {
         if (more.length === 0) setExhausted(true);
         else setItems((cur) => [...cur, ...more.filter((m) => !cur.some((c) => c.id === m.id))]);
       })
       .catch(() => setExhausted(true))
       .finally(() => { loadingMore.current = false; });
-  }, [active, items, mode, topic, exhausted]);
+  }, [active, items, mode, topic, tag, exhausted]);
 
-  const switchFeed = useCallback(async (nextMode: FeedMode, nextTopic: string | null) => {
+  /** Switch feeds; a tag filter stays unless `nextTag` says otherwise (null clears it). */
+  const switchFeed = useCallback(async (nextMode: FeedMode, nextTopic: string | null, nextTag: string | null = null) => {
     stopSpeaking();
     pause();
     setMode(nextMode);
     setTopic(nextTopic);
+    setTag(nextTag);
     setExhausted(false);
     try {
-      const fresh = await fetchFeed({ mode: nextMode, topic: nextTopic, limit: 10 });
+      const fresh = await fetchFeed({ mode: nextMode, topic: nextTopic, tag: nextTag, limit: 10 });
       setItems(fresh);
       setActive(0);
       lastPlayed.current = null;
@@ -493,9 +498,15 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
             <AuthNav variant="listener" />
           </div>
         </div>
-        <div className="topics" role="toolbar" aria-label="Topics">
+        <div className="topics" role="toolbar" aria-label="Categories">
+          {tag && (
+            <button className="pill tag-filter" onClick={() => void switchFeed(topic ? 'topic' : 'for_you', topic, null)} aria-label={`Remove the ${tagLabel(tag)} filter`}>
+              {tagLabel(tag)} <span aria-hidden>×</span>
+            </button>
+          )}
           {TOPICS.map((t) => (
-            <button key={t.slug} className={`pill${topic === t.slug ? ' active' : ''}`} onClick={() => void switchFeed(topic === t.slug ? 'for_you' : 'topic', topic === t.slug ? null : t.slug)}>
+            <button key={t.slug} className={`pill${topic === t.slug ? ' active' : ''}`} aria-pressed={topic === t.slug}
+              onClick={() => void switchFeed(topic === t.slug ? 'for_you' : 'topic', topic === t.slug ? null : t.slug, tag)}>
               {t.name}
             </button>
           ))}
