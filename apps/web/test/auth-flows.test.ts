@@ -103,7 +103,7 @@ describe('signup', () => {
   it('never lets ?next= leave the site', async () => {
     const { d, sent } = fakeDeps();
     await signup({ ...good, next: 'https://evil.example' }, null, d);
-    expect(sent[0]!.text).toContain('next=%2Flisten');
+    expect(sent[0]!.text).toContain('next=%2Frecord');
     expect(sent[0]!.text).not.toContain('evil');
   });
 });
@@ -220,7 +220,7 @@ describe('auth helpers', () => {
     expect(passwordProblem('good enough')).toBeNull();
   });
   it('never sends people back into an auth page after logging in', () => {
-    for (const p of ['/signup', '/forgot-password', '/reset-password?next=/x', '/login#top']) expect(safeNext(p)).toBe('/listen');
+    for (const p of ['/signup', '/forgot-password', '/reset-password?next=/x', '/login#top']) expect(safeNext(p)).toBe('/record');
     expect(safeNext('/signups-are-open')).toBe('/signups-are-open');
     expect(signupHref('/b/1')).toBe('/signup?next=%2Fb%2F1');
     expect(forgotHref(null)).toBe('/forgot-password');
