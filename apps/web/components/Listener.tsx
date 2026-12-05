@@ -66,7 +66,7 @@ const FeedPage = memo(function FeedPage(p: PageProps) {
       <Aurora hue={hue} />
       <div className="stage">
         <div className="orb-wrap" onClick={() => p.onAction('toggle', p.index)}>
-          <VoiceOrb amp={p.active ? ampAt(b.waveform, progress, p.playing) : 0} hue={hue} label={anonymous ? '' : b.author.display_name} size={220} anonymous={anonymous} />
+          <VoiceOrb amp={p.active ? ampAt(b.waveform, progress, p.playing) : 0} hue={hue} label={anonymous ? '' : b.author.display_name} size={220} anonymous={anonymous} photo={b.author.avatar_url} />
         </div>
         <GlassCard
           blurb={b}

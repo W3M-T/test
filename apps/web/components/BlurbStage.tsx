@@ -34,7 +34,7 @@ export function BlurbStage({ blurb, badge, orbSize = 220 }: { blurb: BlurbCard; 
       )}
       <div className="stage-inner">
         <div className="orb-wrap">
-          <VoiceOrb amp={ampAt(blurb.waveform, progress, state.playing)} hue={hue} label={anonymous ? '' : blurb.author.display_name} size={orbSize} anonymous={anonymous} />
+          <VoiceOrb amp={ampAt(blurb.waveform, progress, state.playing)} hue={hue} label={anonymous ? '' : blurb.author.display_name} size={orbSize} anonymous={anonymous} photo={blurb.author.avatar_url} />
         </div>
         <GlassCard
           blurb={blurb}

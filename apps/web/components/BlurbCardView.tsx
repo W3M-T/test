@@ -44,7 +44,7 @@ export function GlassCard({ blurb: b, timeMs, playing, following, onFollow, onTo
   const anonymous = b.is_anonymous && !b.viewer.is_author;
   const authorInner = (
     <>
-      <Avatar name={b.author.display_name} seed={b.author.handle} anonymous={anonymous} />
+      <Avatar name={b.author.display_name} seed={b.author.handle} anonymous={anonymous} src={b.author.avatar_url} />
       <span className="who">
         <span className="name">
           <span>{b.author.display_name}</span>

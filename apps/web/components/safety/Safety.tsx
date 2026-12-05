@@ -6,45 +6,18 @@
  */
 import { REPORT_REASONS, type BlurbCard, type ReportReason, type ReportTarget } from '@poddn/core';
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { loginHref } from '@/lib/auth';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
 import { block, blockExplainer, REPORT_DETAILS_MAX, submitReport, unblock, type BlockTarget, type SafetyResult } from '@/lib/safety';
 import { isProfileBlocked, refreshBlocked, useBlocked, useViewerId } from '@/lib/use-viewer';
 import { MoreIcon } from '../Icons';
+import { Sheet } from '../Sheet';
 
 type ProfileRef = { id: string; handle: string; display_name: string };
 type BlurbRef = Pick<BlurbCard, 'id' | 'is_anonymous' | 'author' | 'viewer'>;
 
 const here = () => (typeof window === 'undefined' ? null : window.location.pathname + window.location.search);
-
-// ------------------------------------------------------------------ modal shell
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const titleId = useId();
-  const ref = useRef<HTMLDivElement | null>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
-  // Once per opening: focus inside, Escape closes, focus goes back where it was on close.
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    ref.current?.querySelector<HTMLElement>('input, textarea, button:not([data-close]), a')?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close.current(); } };
-    window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); before?.focus?.(); };
-  }, []);
-  // Portalled to <body>: cards and rails use backdrop-filter and z-index, which would trap a
-  // fixed overlay inside them (and put the phone's bottom nav on top of it).
-  return createPortal(
-    <div className="sheet-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="glass sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={ref}>
-        <h2 id={titleId}>{title}</h2>
-        {children}
-      </div>
-    </div>,
-    document.body,
-  );
-}
 
 function SignInSheet({ what, onClose }: { what: string; onClose: () => void }) {
   return (

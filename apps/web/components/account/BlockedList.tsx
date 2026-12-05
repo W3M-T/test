@@ -34,7 +34,7 @@ function Rows({ sb }: { sb: Parameters<typeof unblock>[0] }) {
           const p = e.profile;
           return (
             <div key={`${e.kind}:${e.id}`} className="blocked-row" data-blocked-row={e.kind}>
-              <Avatar name={p?.display_name ?? 'Anonymous'} seed={p?.handle ?? e.id} size={40} anonymous={!p} />
+              <Avatar name={p?.display_name ?? 'Anonymous'} seed={p?.handle ?? e.id} size={40} anonymous={!p} src={p?.avatar_url} />
               <span className="who">
                 {p ? (
                   <><b>{p.display_name}</b><Link href={`/@${p.handle}`} className="faint" style={{ fontSize: 13.5 }}>@{p.handle}</Link></>

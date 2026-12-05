@@ -51,7 +51,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
         <div className="container" style={{ position: 'relative', zIndex: 1, maxWidth: 760, padding: '32px 0 80px' }}>
           <section className="glass profile-head">
             <div className="profile-top">
-              <Avatar name={p.display_name} seed={p.handle} size={92} />
+              <Avatar name={p.display_name} seed={p.handle} size={92} src={p.avatar_url} />
               <div className="stats">
                 <div><b>{formatCount(p.blurb_count)}</b><span>Pods</span></div>
                 <div><b>{formatCount(p.follower_count)}</b><span>Followers</span></div>
@@ -63,7 +63,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
               <span className="faint">@{p.handle}</span>
               {p.bio && <p className="bio">{p.bio}</p>}
             </div>
-            <ProfileActions profileId={p.id} handle={p.handle} initialFollow={!!p.viewer_follows} name={p.display_name} />
+            <ProfileActions profileId={p.id} handle={p.handle} initialFollow={!!p.viewer_follows} name={p.display_name} bio={p.bio} avatarUrl={p.avatar_url} />
             <div className="profile-tabs">
               <Link href={`/@${p.handle}`} className={tab === 'blurbs' ? 'active' : ''}>Pods</Link>
               <Link href={`/@${p.handle}?tab=replies`} className={tab === 'replies' ? 'active' : ''}>Replies</Link>

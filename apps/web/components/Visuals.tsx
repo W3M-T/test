@@ -24,7 +24,8 @@ export function avatarGradient(seed: string): string {
   return `linear-gradient(135deg, hsl(${h} 80% 62%), hsl(${(h + 40) % 360} 85% 48%))`;
 }
 
-export function Avatar({ name, seed, size = 40, anonymous }: { name: string; seed: string; size?: number; anonymous?: boolean }) {
+export function Avatar({ name, seed, size = 40, anonymous, src }: { name: string; seed: string; size?: number; anonymous?: boolean; src?: string | null }) {
+  const photo = !anonymous && src ? src : null;
   return (
     <span
       className="avatar"
@@ -37,12 +38,14 @@ export function Avatar({ name, seed, size = 40, anonymous }: { name: string; see
       aria-hidden
     >
       {anonymous ? '?' : initials(name)}
+      {/* Over the initials, so a photo that fails to load still leaves the initials. */}
+      {photo && <img src={photo} alt="" width={size} height={size} loading="lazy" decoding="async" />}
     </span>
   );
 }
 
 /** The voice orb: concentric rings that breathe with the speaker's loudness. */
-export function VoiceOrb({ amp, hue, label, size = 240, anonymous }: { amp: number; hue: number; label: string; size?: number; anonymous?: boolean }) {
+export function VoiceOrb({ amp, hue, label, size = 240, anonymous, photo }: { amp: number; hue: number; label: string; size?: number; anonymous?: boolean; photo?: string | null }) {
   const style = { '--amp': amp.toFixed(3), '--orb': `${size}px` } as CSSProperties;
   return (
     <div className="orb" style={style} aria-hidden>
@@ -60,6 +63,7 @@ export function VoiceOrb({ amp, hue, label, size = 240, anonymous }: { amp: numb
         }}
       >
         {label ? initials(label) : <Logo size={48} />}
+        {photo && !anonymous && <img src={photo} alt="" loading="lazy" decoding="async" />}
       </div>
     </div>
   );

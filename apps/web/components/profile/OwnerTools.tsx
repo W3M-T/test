@@ -1,8 +1,8 @@
 'use client';
 /**
  * The profile page is rendered for everyone (no viewer on the server), so "is this me?" is
- * decided here in the browser. On your own profile you get a Record button instead of Follow,
- * and a private list of your pods that aren't live yet, with what's happening to each.
+ * decided here in the browser. On your own profile you get Record and Edit profile instead of
+ * Follow, and a private list of your pods that aren't live yet, with what's happening to each.
  */
 import { formatDuration, getTopic } from '@poddn/core';
 import Link from 'next/link';
@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { FollowButton } from '@/components/FollowButton';
 import { MicIcon } from '@/components/Icons';
+import { EditProfileButton } from '@/components/profile/EditProfile';
 import { SafetyMenu } from '@/components/safety/Safety';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
 import { isProfileBlocked, useBlocked, useViewerId } from '@/lib/use-viewer';
@@ -17,14 +18,33 @@ import { ago, PENDING_COLUMNS, PENDING_STATUSES, pendingStatus, type PendingPod 
 
 const POLL_MS = 15_000;
 
-export function ProfileActions({ profileId, handle, initialFollow, name }: { profileId: string; handle: string; initialFollow: boolean; name: string }) {
+export function ProfileActions({ profileId, handle, initialFollow, name, bio, avatarUrl }: {
+  profileId: string;
+  handle: string;
+  initialFollow: boolean;
+  name: string;
+  bio: string | null;
+  avatarUrl: string | null;
+}) {
   const viewer = useViewerId();
   const blocked = isProfileBlocked(useBlocked(), profileId);
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(() => {
+    if (!saved) return;
+    const t = setTimeout(() => setSaved(null), 5000);
+    return () => clearTimeout(t);
+  }, [saved]);
   if (viewer === profileId) {
     return (
-      <Link href="/record" className="btn btn-primary" style={{ width: '100%' }}>
-        <MicIcon size={18} /> Record a pod
-      </Link>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <Link href="/record" className="btn btn-primary" style={{ flex: 1 }}>
+            <MicIcon size={18} /> Record a pod
+          </Link>
+          <EditProfileButton userId={profileId} handle={handle} name={name} bio={bio} avatarUrl={avatarUrl} onSaved={setSaved} />
+        </div>
+        {saved && <span className="faint" role="status" style={{ fontSize: 13, textAlign: 'center' }}>{saved}</span>}
+      </div>
     );
   }
   // Hidden (not removed) while checking, so the card doesn't jump.

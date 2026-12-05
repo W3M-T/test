@@ -97,7 +97,7 @@ export default async function BlurbPage({ params }: { params: Params }) {
               {replies.length === 0 && <p className="muted" style={{ margin: 0 }}>No voice replies yet. Be the first.</p>}
               {replies.map((r) => (
                 <Link key={r.id} href={`/b/${r.id}`} className="reply-row">
-                  <Avatar name={r.author.display_name} seed={r.author.handle} size={36} anonymous={r.is_anonymous} />
+                  <Avatar name={r.author.display_name} seed={r.author.handle} size={36} anonymous={r.is_anonymous} src={r.author.avatar_url} />
                   <div className="body">
                     <div><b>{r.author.display_name}</b> {r.author.is_verified && <VerifiedIcon size={14} />} <span className="t">· {formatDuration(r.duration_ms)} · <time dateTime={r.created_at} suppressHydrationWarning>{timeAgo(r.created_at)}</time></span></div>
                     <p>{r.title ?? r.transcript?.slice(0, 120)}</p>
@@ -110,7 +110,7 @@ export default async function BlurbPage({ params }: { params: Params }) {
                 <h2>Comments</h2>
                 {comments.map((c) => (
                   <div key={c.id} className="reply-row">
-                    <Avatar name={c.author.display_name} seed={c.author.handle} size={32} />
+                    <Avatar name={c.author.display_name} seed={c.author.handle} size={32} src={c.author.avatar_url} />
                     <div className="body">
                       <div><b>{c.author.display_name}</b> <span className="t">· <time dateTime={c.created_at} suppressHydrationWarning>{timeAgo(c.created_at)}</time>{c.source === 'alexa' ? ' · via Alexa' : ''}</span></div>
                       <p>{c.body}</p>
