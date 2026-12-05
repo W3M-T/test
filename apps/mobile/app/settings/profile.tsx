@@ -2,7 +2,7 @@
  * Edit profile: photo, display name, username (live availability, weekly change limit),
  * bio and interests. Saved in one request; the database enforces every username rule.
  */
-import { BRAND, HANDLE_CHANGE_COOLDOWN_DAYS, TOPICS } from '@poddn/core';
+import { BRAND, HANDLE_CHANGE_COOLDOWN_DAYS, TAGS } from '@poddn/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
@@ -120,7 +120,7 @@ export default function EditProfile() {
 
         <Text style={styles.label}>Interests</Text>
         <View style={styles.topics}>
-          {TOPICS.map((t) => {
+          {TAGS.map((t) => {
             const on = topics.includes(t.slug);
             return (
               <Pressable
@@ -130,7 +130,7 @@ export default function EditProfile() {
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: on }}
               >
-                <Text style={styles.topicText}>{t.name}</Text>
+                <Text style={styles.topicText}>#{t.name}</Text>
               </Pressable>
             );
           })}

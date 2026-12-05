@@ -1,4 +1,4 @@
-import { ageOn, BRAND, MIN_AGE, TOPICS } from '@poddn/core';
+import { ageOn, BRAND, MIN_AGE, TAGS } from '@poddn/core';
 import { track } from '@/lib/analytics';
 import { HandleField, type HandleState } from '@/components/handle-field';
 import { useRouter } from 'expo-router';
@@ -110,7 +110,7 @@ export default function Onboarding() {
             <Text style={type.hero}>What do you want to hear about?</Text>
             <Text style={styles.sub}>Pick at least three. Your feed learns the rest from what you finish listening to.</Text>
             <View style={styles.topics}>
-              {TOPICS.map((t) => {
+              {TAGS.map((t) => {
                 const on = topics.includes(t.slug);
                 return (
                   <Pressable
@@ -121,7 +121,7 @@ export default function Onboarding() {
                     accessibilityState={{ checked: on }}
                   >
                     {on && <Icon name="check" size={14} color="#fff" />}
-                    <Text style={styles.topicText}>{t.name}</Text>
+                    <Text style={styles.topicText}>#{t.name}</Text>
                   </Pressable>
                 );
               })}

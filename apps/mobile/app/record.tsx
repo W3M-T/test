@@ -313,7 +313,7 @@ export default function Record() {
             />
           </Glass>
 
-          <Text style={styles.label}>Topic</Text>
+          <Text style={styles.label}>Category</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             <Pressable onPress={() => setTopic(null)} style={[styles.topicChip, topic === null && styles.topicChipActive]}>
               <Icon name="sparkles" size={14} color={topic === null ? colors.onAccent : colors.textSecondary} />
