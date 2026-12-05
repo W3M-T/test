@@ -2,7 +2,7 @@
  * Poddn legal + trust documents (drafts pending counsel review). Every number comes from
  * @poddn/core or lib/legal.ts so the policies can't drift from the product.
  */
-import { formatDuration, KINDS } from '@poddn/core';
+import { formatDuration, MAX_BLURB_MS } from '@poddn/core';
 import {
   ANON_DAILY_LIMIT, ANON_MIN_ACCOUNT_DAYS, ANON_MIN_AGE, BRAND, HANDLE_CHANGE_COOLDOWN_DAYS, LEGAL, MIN_AGE,
   MODERATION_SLA_HOURS, PAIRING_TTL_MINUTES, PROCESSORS, REPORT_REASONS, SAFETY_EMAIL, SUPPORT_EMAIL,
@@ -13,7 +13,7 @@ const N = BRAND.name;
 const mail = (addr: string, subject?: string) => (
   <a href={`mailto:${addr}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`}>{addr}</a>
 );
-const maxLength = formatDuration(KINDS.deep_dive.recordCapMs).replace(/:00$/, ' minutes');
+const maxLength = formatDuration(MAX_BLURB_MS).replace(/:00$/, ' minutes');
 
 // ------------------------------------------------------------------ privacy
 export function PrivacyContent() {

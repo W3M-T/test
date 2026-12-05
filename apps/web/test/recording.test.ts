@@ -23,10 +23,11 @@ describe('recorder format', () => {
     expect(uploadPath('u1', 'p1', 'audio/mp4')).toBe('u1/p1.m4a');
     expect(uploadPath('u1', 'p1', 'audio/ogg;codecs=opus')).toBe('u1/p1.ogg');
   });
-  it('enforces 3 seconds to 15 minutes and formats the clock', () => {
+  it('enforces 3 seconds to 5 minutes and formats the clock', () => {
     expect(durationProblem(2_000)).toMatch(/3 seconds/);
     expect(durationProblem(3_000)).toBeNull();
-    expect(durationProblem(16 * 60_000)).toMatch(/15 minutes/);
+    expect(durationProblem(5 * 60_000)).toBeNull();
+    expect(durationProblem(6 * 60_000)).toBe('Pods can be up to 5 minutes.');
     expect(clock(64_900)).toBe('1:04');
   });
 });

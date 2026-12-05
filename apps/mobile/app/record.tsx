@@ -4,7 +4,7 @@
  * Prefers a Bluetooth mic (your glasses) when one is connected.
  */
 import {
-  DEFAULT_RECORD_KIND, KINDS, MIN_BLURB_MS, TOPICS, formatDuration, formatRecordClock, meteringToLevel, type BlurbKind,
+  DEFAULT_RECORD_KIND, KINDS, MIN_BLURB_MS, RECORDABLE_KINDS, TOPICS, formatDuration, formatRecordClock, meteringToLevel, type BlurbKind,
 } from '@poddn/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -261,7 +261,7 @@ export default function Record() {
           </View>
           {phase === 'idle' && (
             <View style={styles.kinds}>
-              {(Object.keys(KINDS) as BlurbKind[]).map((k) => (
+              {RECORDABLE_KINDS.map((k) => (
                 <Pressable key={k} onPress={() => setKind(k)} style={[styles.kind, k === kind && styles.kindActive]} accessibilityRole="radio" accessibilityState={{ checked: k === kind }}>
                   <Text style={[styles.kindText, k === kind && styles.kindTextActive]}>{KINDS[k].label}</Text>
                   <Text style={styles.kindCap}>{formatDuration(KINDS[k].recordCapMs)}</Text>

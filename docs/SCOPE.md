@@ -38,7 +38,7 @@ So every core action has to work **without looking at a screen**.
 | Quick thought | 15–30 s | — |
 | Blurb (default) | 30–90 s | 90 s |
 | Extended thought | 2–5 min | 5 min |
-| Deep dive | 5–15 min | 15 min |
+| Deep dive | 5–15 min | not recordable yet (memberships later); pods max out at 5 min |
 
 The kind is set automatically from the final duration (`kindForDuration` in core).
 

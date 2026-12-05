@@ -4,6 +4,7 @@ import {
   freshness, isCompletedListen, kindForDuration, matchTopic, mixFeed, narratorIntro, normalizePeaks,
   parseVoiceCommand, qualityScore, resamplePeaks, slotFor, synthesizeSegments, tierFor, timeAgo, toGlanceCard,
   topicAffinity, pairingCodeSSML, spokenPairingCode, meteringToLevel, GLANCE_LINE_MAX,
+  MAX_BLURB_MINUTES, MAX_BLURB_MS, RECORDABLE_KINDS,
 } from '../src';
 import { buildDemoBlurbs, DEMO_BLURB_SEEDS, DEMO_PROFILES } from '../src/demo';
 
@@ -14,6 +15,11 @@ describe('formats', () => {
     expect(kindForDuration(48_000)).toBe('blurb');
     expect(kindForDuration(4 * 60_000)).toBe('extended');
     expect(kindForDuration(12 * 60_000)).toBe('deep_dive');
+  });
+  it('caps pods at 5 minutes; Deep dive waits for memberships', () => {
+    expect(MAX_BLURB_MS).toBe(300_000);
+    expect(MAX_BLURB_MINUTES).toBe(5);
+    expect(RECORDABLE_KINDS).toEqual(['thought', 'blurb', 'extended']);
   });
   it('formats durations and counts', () => {
     expect(formatDuration(48_200)).toBe('0:48');

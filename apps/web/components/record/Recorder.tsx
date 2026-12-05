@@ -3,7 +3,7 @@
  * /record — tap the mic, say it, stop, listen back, add an optional caption and topic, post.
  * Uses MediaRecorder (every current browser); uploads exactly like the phone app (lib/recording).
  */
-import { MAX_BLURB_MS, TOPICS } from '@poddn/core';
+import { MAX_BLURB_MINUTES, MAX_BLURB_MS, TOPICS } from '@poddn/core';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadOwnProfile } from '@/components/auth/ProfileSetup';
@@ -119,7 +119,7 @@ export function Recorder() {
     };
     rec.current = r;
 
-    // Live level for the ring around the button + the clock + the 15-minute cap.
+    // Live level for the ring around the button + the clock + the length cap.
     try {
       const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new Ctx();
@@ -251,7 +251,7 @@ export function Recorder() {
         {recording ? <span className="rec-stop" aria-hidden /> : <MicIcon size={40} />}
       </button>
       <p className="rec-clock" aria-live="off">{clock(elapsed)}<span className="faint"> / {clock(MAX_BLURB_MS)}</span></p>
-      <p className="muted rec-hint">{recording ? 'Tap to stop. You’ll hear it back before it posts.' : 'Tap the mic and talk. A quick thought or a full take, up to 15 minutes.'}</p>
+      <p className="muted rec-hint">{recording ? 'Tap to stop. You’ll hear it back before it posts.' : `Tap the mic and talk. A quick thought or a full take, up to ${MAX_BLURB_MINUTES} minutes.`}</p>
       {error && <div className="notice err" role="alert">{error}</div>}
       {clientIsDemo && <div className="notice">Demo deployment: you can try the recorder, but posting is switched off.</div>}
     </div>

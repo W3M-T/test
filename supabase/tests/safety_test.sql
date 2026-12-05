@@ -38,8 +38,17 @@ select public.create_blurb('31000000-0000-0000-0000-000000000002', '30000000-000
 reset role;
 select pg_temp.as_user('30000000-0000-0000-0000-000000000004');
 set role authenticated;
-select public.create_blurb('31000000-0000-0000-0000-000000000003', '30000000-0000-0000-0000-000000000004/l1.m4a', 900000, null, 'science');
-select public.create_blurb('31000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000004/l2.m4a', 900000, null, 'science');
+select public.create_blurb('31000000-0000-0000-0000-000000000003', '30000000-0000-0000-0000-000000000004/l1.m4a', 300000, null, 'science');
+select public.create_blurb('31000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000004/l2.m4a', 300000, null, 'science');
+select public.create_blurb('31000000-0000-0000-0000-000000000011', '30000000-0000-0000-0000-000000000004/l3.m4a', 300000, null, 'science');
+select public.create_blurb('31000000-0000-0000-0000-000000000012', '30000000-0000-0000-0000-000000000004/l4.m4a', 300000, null, 'science');
+select public.create_blurb('31000000-0000-0000-0000-000000000013', '30000000-0000-0000-0000-000000000004/l5.m4a', 300000, null, 'science');
+do $$ begin
+  begin
+    perform public.create_blurb('31000000-0000-0000-0000-000000000014', '30000000-0000-0000-0000-000000000004/l6.m4a', 300001, null, 'science');
+    assert false, 'pods over 5 minutes are refused';
+  exception when sqlstate '22023' then null; end;
+end $$;
 reset role;
 select pg_temp.as_user('30000000-0000-0000-0000-000000000003');
 set role authenticated;
@@ -171,16 +180,20 @@ begin
   assert b.anon_play_count = 101, 'anon plays still shown: ' || b.anon_play_count;
 end $$;
 
--- Plausibility: one person can't report 30 minutes of listening in 10 minutes.
+-- Plausibility: one person can't report more than 22 minutes of listening in 10 minutes.
+-- Four full 5-minute pods (20 min) count; a fifth (25 min) is ignored.
 select pg_temp.as_user('30000000-0000-0000-0000-000000000003');
 set role authenticated;
-select public.record_listen('31000000-0000-0000-0000-000000000003', 900000, true, false, 'feed');
-select public.record_listen('31000000-0000-0000-0000-000000000004', 900000, true, false, 'feed');
+select public.record_listen('31000000-0000-0000-0000-000000000011', 300000, true, false, 'feed');
+select public.record_listen('31000000-0000-0000-0000-000000000012', 300000, true, false, 'feed');
+select public.record_listen('31000000-0000-0000-0000-000000000013', 300000, true, false, 'feed');
+select public.record_listen('31000000-0000-0000-0000-000000000003', 300000, true, false, 'feed');
+select public.record_listen('31000000-0000-0000-0000-000000000004', 300000, true, false, 'feed');
 select public.record_share('31000000-0000-0000-0000-000000000003', 'link');
 select public.record_share('31000000-0000-0000-0000-000000000003', 'link');
 reset role;
 do $$ begin
-  assert (select listen_count from public.blurbs where id = '31000000-0000-0000-0000-000000000003') = 1, 'first long listen counted';
+  assert (select listen_count from public.blurbs where id = '31000000-0000-0000-0000-000000000003') = 1, 'long listens counted up to the limit';
   assert (select listen_count from public.blurbs where id = '31000000-0000-0000-0000-000000000004') = 0, 'implausible listen ignored';
   assert (select share_count from public.blurbs where id = '31000000-0000-0000-0000-000000000003') = 1, 'one share per person per hour';
 end $$;

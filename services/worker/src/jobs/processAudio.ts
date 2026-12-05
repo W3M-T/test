@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
-import { MAX_BLURB_MS, MIN_BLURB_MS, SAFETY_EMAIL } from '@poddn/core';
+import { MAX_BLURB_MINUTES, MAX_BLURB_MS, MIN_BLURB_MS, SAFETY_EMAIL } from '@poddn/core';
 import { type Budget, PRICES, unlimitedBudget } from '../ai/budget';
 import { type Enricher, heuristicEnricher } from '../ai/enrich';
 import type { ModerationResult, Moderator } from '../ai/moderate';
@@ -73,7 +73,7 @@ export async function processAudioJob(job: JobRow, deps: ProcessAudioDeps): Prom
       throw new PermanentError(`Could not read the recording (${errorMessage(err)})`);
     }
     if (audio.durationMs < Math.min(MIN_BLURB_MS, 1000)) throw new PermanentError('The recording was silent');
-    if (audio.durationMs > MAX_BLURB_MS + 5_000) throw new PermanentError('The recording is longer than 15 minutes');
+    if (audio.durationMs > MAX_BLURB_MS + 5_000) throw new PermanentError(`The recording is longer than ${MAX_BLURB_MINUTES} minutes`);
     log.info('audio processed', { ms: Date.now() - t0, duration_ms: audio.durationMs, input_lufs: audio.inputLufs });
 
     const withinBudget = await budget.allow();

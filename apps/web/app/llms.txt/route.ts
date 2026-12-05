@@ -1,4 +1,4 @@
-import { BRAND, KINDS } from '@poddn/core';
+import { BRAND, KINDS, RECORDABLE_KINDS } from '@poddn/core';
 import { GROUP_LABELS, HUB_PATH, pagesIn, type Group } from '@/lib/marketing';
 import { absoluteUrl, SITE_DESCRIPTION } from '@/lib/seo';
 
@@ -10,7 +10,7 @@ export function GET() {
   const groups = (['vs', 'why', 'for'] as Group[]).map((g) =>
     [`## ${GROUP_LABELS[g]}`, '', ...pagesIn(g).map((p) => link(p.title, p.path, p.description)), ''].join('\n'),
   );
-  const lengths = Object.values(KINDS).map((k) => `${k.label.toLowerCase()} (up to ${k.maxMs < 120_000 ? `${k.maxMs / 1000} seconds` : `${k.maxMs / 60_000} minutes`})`).join(', ');
+  const lengths = RECORDABLE_KINDS.map((kind) => KINDS[kind]).map((k) => `${k.label.toLowerCase()} (up to ${k.maxMs < 120_000 ? `${k.maxMs / 1000} seconds` : `${k.maxMs / 60_000} minutes`})`).join(', ');
   const body = [
     `# ${BRAND.name}`,
     '',

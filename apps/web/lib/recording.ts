@@ -3,7 +3,7 @@
  * bucket under the author's folder, then create_blurb() queues it for the worker (clean-up,
  * captions, safety check, publish). Pure + injected, so it's unit-tested.
  */
-import { MAX_BLURB_MS, MIN_BLURB_MS } from '@poddn/core';
+import { MAX_BLURB_MINUTES, MAX_BLURB_MS, MIN_BLURB_MS } from '@poddn/core';
 
 /** Preference order: Chrome/Edge/Android → webm/opus, Safari/iOS → mp4/aac, Firefox → ogg/opus. */
 export const RECORDER_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'] as const;
@@ -23,7 +23,7 @@ export const uploadPath = (uid: string, id: string, mime: string) => `${uid}/${i
 
 export function durationProblem(ms: number): string | null {
   if (ms < MIN_BLURB_MS) return `That was under ${MIN_BLURB_MS / 1000} seconds. Hold on a little longer.`;
-  if (ms > MAX_BLURB_MS + 1500) return 'Pods can be up to 15 minutes.';
+  if (ms > MAX_BLURB_MS + 1500) return `Pods can be up to ${MAX_BLURB_MINUTES} minutes.`;
   return null;
 }
 
