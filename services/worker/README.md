@@ -37,7 +37,7 @@ One long-running Node 22 process that:
 | --- | --- | --- |
 | Transcription | OpenAI `whisper-1` (`verbose_json`, word + segment timestamps) | retried; on the last attempt the blurb is held |
 | Moderation | OpenAI `omni-moderation-latest` | retried; then **held** (never published unscreened) |
-| Title + topic | Claude (`CLAUDE_MODEL`, default `claude-haiku-5-5`), structured JSON output | keyword heuristics |
+| Title + topic | OpenAI GPT Luna (`ENRICH_MODEL`, default `gpt-6-luna`), Responses API with strict JSON output | keyword heuristics |
 
 `whisper-1` is used because it's the transcription model that returns **word-level**
 timestamps; the newer `gpt-*-transcribe` models only return text or coarse diarized
@@ -67,8 +67,8 @@ Requires `ffmpeg` + `ffprobe` on `PATH` (the Docker image installs them).
    That selects `services/worker/Dockerfile`, the `/health` healthcheck, restart-on-failure,
    and watch paths so only worker/core changes redeploy it.
 3. **Variables**: at least `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`; add
-   `OPENAI_API_KEY` (required in practice: without it every blurb is held) and
-   `ANTHROPIC_API_KEY` for titles; optionally `AI_DAILY_BUDGET_USD` and `SENTRY_DSN`
+   `OPENAI_API_KEY` (required in practice: without it every blurb is held; it also writes
+   titles); optionally `ENRICH_MODEL`, `AI_DAILY_BUDGET_USD` and `SENTRY_DSN`
    (full list in `.env.example`). Railway provides `PORT`.
 4. Scale with replicas or `WORKER_CONCURRENCY`; jobs never double-process.
 

@@ -6,10 +6,9 @@
  *   - optionally sends push notifications (claim-based, safe with replicas),
  *   - serves /health.
  */
-import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
 import { createBudget } from './ai/budget';
-import { createClaudeEnricher, heuristicEnricher } from './ai/enrich';
+import { createOpenAIEnricher, heuristicEnricher } from './ai/enrich';
 import { createOpenAIModerator } from './ai/moderate';
 import { createOpenAITranscriber } from './ai/transcribe';
 import { loadConfig } from './config';
@@ -48,13 +47,21 @@ async function main() {
   const openai = config.openaiApiKey ? new OpenAI({ apiKey: config.openaiApiKey }) : null;
   const transcriber = openai ? createOpenAITranscriber(openai, config.transcribeModel) : null;
   const moderator = openai ? createOpenAIModerator(openai, config.moderationModel) : null;
-  const enricher = config.anthropicApiKey
-    ? createClaudeEnricher(new Anthropic({ apiKey: config.anthropicApiKey }), config.claudeModel, log.child({ component: 'enrich' }))
-    : heuristicEnricher();
+  const enricher = openai ? createOpenAIEnricher(openai, config.enrichModel, log.child({ component: 'enrich' })) : heuristicEnricher();
   if (!openai) {
     log.warn('OPENAI_API_KEY not set: moderation is unavailable, so every new blurb is HELD for human review (fail closed)');
   }
-  if (!config.anthropicApiKey) log.info('ANTHROPIC_API_KEY not set: using heuristic titles/topics');
+  if (openai) {
+    // Say at boot whether this key can use the title model, instead of finding out on the first pod.
+    void openai.models.retrieve(config.enrichModel).then(
+      () => log.info('title model available', { model: config.enrichModel }),
+      (err) => log.warn('title model unavailable: titles fall back to heuristics', {
+        model: config.enrichModel,
+        status: err instanceof OpenAI.APIError ? err.status : null,
+        error: errorMessage(err),
+      }),
+    );
+  }
 
   const runner = new JobRunner({
     queue: createJobQueue(db),
@@ -84,7 +91,7 @@ async function main() {
     scoring: scoring.status,
     transcription: !!transcriber,
     moderation: moderator ? 'openai' : 'unavailable (holding all blurbs)',
-    enrichment: config.anthropicApiKey ? 'claude' : 'heuristic',
+    enrichment: openai ? `openai (${config.enrichModel})` : 'heuristic',
     ai_daily_budget_usd: config.aiDailyBudgetUsd,
     push: !!push,
     sentry: !!config.sentryDsn,

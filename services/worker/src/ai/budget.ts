@@ -9,13 +9,14 @@ import { errorMessage, type Logger, silentLogger } from '../log';
 export const PRICES = {
   whisperPerMinute: 0.006,
   moderationPerCall: 0,
-  claudePerCall: 0.002,
+  /** One title/topic call: a short transcript in, ~50 tokens out (estimate). */
+  enrichPerCall: 0.002,
 } as const;
 
 export interface Budget {
   /** True while today's estimated spend is under the cap. */
   allow(): Promise<boolean>;
-  record(provider: 'openai' | 'anthropic', kind: string, units: number, costUsd: number): Promise<void>;
+  record(provider: 'openai', kind: string, units: number, costUsd: number): Promise<void>;
 }
 
 type Rpc = <T>(name: string, args?: Record<string, unknown>) => Promise<T>;

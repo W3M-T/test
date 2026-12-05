@@ -1,11 +1,12 @@
 import { hostname } from 'node:os';
+import { DEFAULT_ENRICH_MODEL } from './ai/enrich';
 
 export interface WorkerConfig {
   supabaseUrl: string;
   supabaseServiceRoleKey: string;
   openaiApiKey: string | null;
-  anthropicApiKey: string | null;
-  claudeModel: string;
+  /** Titles + topics (OpenAI Responses API, same key). */
+  enrichModel: string;
   transcribeModel: string;
   moderationModel: string;
   concurrency: number;
@@ -17,7 +18,7 @@ export interface WorkerConfig {
   port: number;
   workerId: string;
   audioBitrate: string;
-  /** Estimated USD per day across OpenAI + Anthropic; 0 = no cap. */
+  /** Estimated USD per day of OpenAI spend; 0 = no cap. */
   aiDailyBudgetUsd: number;
   sentryDsn: string | null;
 }
@@ -52,8 +53,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     supabaseUrl: env.SUPABASE_URL!.trim(),
     supabaseServiceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY!.trim(),
     openaiApiKey: opt('OPENAI_API_KEY'),
-    anthropicApiKey: opt('ANTHROPIC_API_KEY'),
-    claudeModel: opt('CLAUDE_MODEL') ?? 'claude-haiku-5-5',
+    enrichModel: opt('ENRICH_MODEL') ?? DEFAULT_ENRICH_MODEL,
     transcribeModel: opt('TRANSCRIBE_MODEL') ?? 'whisper-1',
     moderationModel: opt('MODERATION_MODEL') ?? 'omni-moderation-latest',
     concurrency: int('WORKER_CONCURRENCY', 2, 1),

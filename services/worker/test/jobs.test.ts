@@ -49,7 +49,7 @@ const removingModerator: Moderator = {
   async moderate() { return { model: 'fake', flagged: true, remove: true, categories: ['harassment/threatening'], top_scores: { 'harassment/threatening': 0.97 } }; },
 };
 const brokenModerator: Moderator = { async moderate() { throw new Error('moderation 503'); } };
-const enricher: Enricher = { async enrich() { return { title: 'Start boring', topic: 'business', source: 'claude' }; } };
+const enricher: Enricher = { async enrich() { return { title: 'Start boring', topic: 'business', source: 'openai' }; } };
 const overBudget: Budget = { async allow() { return false; }, async record() {} };
 const job = (over: Partial<JobRow> = {}): JobRow => ({
   id: 1, type: 'process_audio', blurb_id: BLURB, payload: {}, status: 'running', attempts: 1, max_attempts: 3, ...over,

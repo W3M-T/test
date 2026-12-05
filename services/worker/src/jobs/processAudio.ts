@@ -105,7 +105,7 @@ export async function processAudioJob(job: JobRow, deps: ProcessAudioDeps): Prom
     if (transcript && (!title || !topic)) {
       const enricher = withinBudget ? deps.enricher : heuristicEnricher();
       const e = await enricher.enrich({ transcript, caption: blurb.caption });
-      if (e.source === 'claude') await budget.record('anthropic', 'enrich', 1, PRICES.claudePerCall);
+      if (e.source === 'openai') await budget.record('openai', 'enrich', 1, PRICES.enrichPerCall);
       title = title ?? e.title;
       topic = topic ?? e.topic;
     }
