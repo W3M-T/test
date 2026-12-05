@@ -5,6 +5,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { VerifiedIcon } from '@/components/Icons';
 import { AppNav } from '@/components/AppNav';
 import { PendingPods, ProfileActions } from '@/components/profile/OwnerTools';
+import { BlockGate } from '@/components/safety/Safety';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 import { Aurora, Avatar } from '@/components/Visuals';
 import { getReadStore } from '@/lib/store';
@@ -62,30 +63,32 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
               <span className="faint">@{p.handle}</span>
               {p.bio && <p className="bio">{p.bio}</p>}
             </div>
-            <ProfileActions profileId={p.id} initialFollow={!!p.viewer_follows} name={p.display_name} />
+            <ProfileActions profileId={p.id} handle={p.handle} initialFollow={!!p.viewer_follows} name={p.display_name} />
             <div className="profile-tabs">
               <Link href={`/@${p.handle}`} className={tab === 'blurbs' ? 'active' : ''}>Pods</Link>
               <Link href={`/@${p.handle}?tab=replies`} className={tab === 'replies' ? 'active' : ''}>Replies</Link>
             </div>
           </section>
           {tab === 'blurbs' && <PendingPods profileId={p.id} />}
-          {blurbs.length === 0 ? (
-            <p className="muted" style={{ textAlign: 'center', padding: 40 }}>Nothing here yet.</p>
-          ) : (
-            <div className="tiles">
-              {blurbs.map((b) => {
-                const h = getTopic(b.topic)?.hue ?? brandHue;
-                return (
-                  <Link key={b.id} href={`/b/${b.id}`} className="tile" style={{ ['--tile-bg' as string]: `radial-gradient(circle at 50% 30%, hsl(${h} 70% 35% / 0.22), #0C0C0E 75%)` }}>
-                    <span className="rings" aria-hidden />
-                    <span className="pill" style={{ alignSelf: 'flex-start', background: 'rgba(0,0,0,0.5)' }}>{getTopic(b.topic)?.name ?? 'Pod'}</span>
-                    <span className="tt">{b.title ?? b.transcript?.slice(0, 90)}</span>
-                    <span className="tm"><span>{formatDuration(b.duration_ms)}</span><span>♥ {formatCount(b.like_count)}</span></span>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
+          <BlockGate profile={{ id: p.id, handle: p.handle, display_name: p.display_name }}>
+            {blurbs.length === 0 ? (
+              <p className="muted" style={{ textAlign: 'center', padding: 40 }}>Nothing here yet.</p>
+            ) : (
+              <div className="tiles">
+                {blurbs.map((b) => {
+                  const h = getTopic(b.topic)?.hue ?? brandHue;
+                  return (
+                    <Link key={b.id} href={`/b/${b.id}`} className="tile" style={{ ['--tile-bg' as string]: `radial-gradient(circle at 50% 30%, hsl(${h} 70% 35% / 0.22), #0C0C0E 75%)` }}>
+                      <span className="rings" aria-hidden />
+                      <span className="pill" style={{ alignSelf: 'flex-start', background: 'rgba(0,0,0,0.5)' }}>{getTopic(b.topic)?.name ?? 'Pod'}</span>
+                      <span className="tt">{b.title ?? b.transcript?.slice(0, 90)}</span>
+                      <span className="tm"><span>{formatDuration(b.duration_ms)}</span><span>♥ {formatCount(b.like_count)}</span></span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </BlockGate>
         </div>
       </main>
       <SiteFooter />

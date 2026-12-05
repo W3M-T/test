@@ -10,26 +10,16 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { FollowButton } from '@/components/FollowButton';
 import { MicIcon } from '@/components/Icons';
+import { SafetyMenu } from '@/components/safety/Safety';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
+import { isProfileBlocked, useBlocked, useViewerId } from '@/lib/use-viewer';
 import { ago, PENDING_COLUMNS, PENDING_STATUSES, pendingStatus, type PendingPod } from '@/lib/pending';
 
 const POLL_MS = 15_000;
 
-/** The signed-in user's id; undefined while checking. */
-function useViewerId(): string | null | undefined {
-  const sb = clientIsDemo ? null : browserSupabase();
-  const [id, setId] = useState<string | null | undefined>(sb ? undefined : null);
-  useEffect(() => {
-    if (!sb) return;
-    let live = true;
-    void sb.auth.getSession().then(({ data }) => { if (live) setId(data.session?.user.id ?? null); });
-    return () => { live = false; };
-  }, [sb]);
-  return id;
-}
-
-export function ProfileActions({ profileId, initialFollow, name }: { profileId: string; initialFollow: boolean; name: string }) {
+export function ProfileActions({ profileId, handle, initialFollow, name }: { profileId: string; handle: string; initialFollow: boolean; name: string }) {
   const viewer = useViewerId();
+  const blocked = isProfileBlocked(useBlocked(), profileId);
   if (viewer === profileId) {
     return (
       <Link href="/record" className="btn btn-primary" style={{ width: '100%' }}>
@@ -39,8 +29,12 @@ export function ProfileActions({ profileId, initialFollow, name }: { profileId: 
   }
   // Hidden (not removed) while checking, so the card doesn't jump.
   return (
-    <div style={{ visibility: viewer === undefined ? 'hidden' : 'visible' }}>
-      <FollowButton profileId={profileId} initial={initialFollow} name={name} />
+    <div style={{ visibility: viewer === undefined ? 'hidden' : 'visible', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+      {/* Following someone you've blocked isn't possible, so don't offer it. */}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        {!blocked && <FollowButton profileId={profileId} initial={initialFollow} name={name} />}
+      </div>
+      <SafetyMenu profile={{ id: profileId, handle, display_name: name }} />
     </div>
   );
 }

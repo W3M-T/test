@@ -2,6 +2,7 @@ import {
   activeSegmentIndex, formatCount, formatDuration, getTopic, timeAgo, topicColor, type BlurbCard,
 } from '@poddn/core';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { BookmarkIcon, ChatIcon, HeartIcon, PauseIcon, PlayIcon, ReplyIcon, ShareIcon, VerifiedIcon } from './Icons';
 import { Avatar } from './Visuals';
 import { Waveform } from './Waveform';
@@ -116,9 +117,11 @@ export interface RailProps {
   onShare: () => void;
   onReply: () => void;
   onComments: () => void;
+  /** Report / block menu, last in the rail. */
+  more?: ReactNode;
 }
 
-export function ActionRail({ blurb, liked, saved, likeCount, onLike, onSave, onShare, onReply, onComments }: RailProps) {
+export function ActionRail({ blurb, liked, saved, likeCount, onLike, onSave, onShare, onReply, onComments, more }: RailProps) {
   return (
     <div className="rail" aria-label="Actions">
       <button className={liked ? 'on' : ''} onClick={onLike} aria-pressed={liked} aria-label="Like">
@@ -141,6 +144,7 @@ export function ActionRail({ blurb, liked, saved, likeCount, onLike, onSave, onS
         <span className="bubble"><BookmarkIcon filled={saved} /></span>
         <span className="count">{saved ? 'Saved' : 'Save'}</span>
       </button>
+      {more}
     </div>
   );
 }

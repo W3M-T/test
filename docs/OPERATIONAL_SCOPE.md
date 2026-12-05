@@ -342,7 +342,7 @@ tests; CI that runs typecheck, unit, DB tests and both builds.
 | --- | --- | --- | --- | --- | --- | --- |
 | WEB-1 | Landing, `/listen`, `/b/[id]`, `/u/[handle]`, `/link` | ✅ | `apps/web/app/**` | Cache strategy (PI-9). | — | — |
 | WEB-2 | Support, guidelines, DMCA, contact, deletion pages | ❌ | Only `/privacy`, `/terms` | Published pages + working mailboxes. | P0 | S |
-| WEB-3 | Report from the share page | ❌ | None | Logged-out reporting (CAPTCHA) for blurbs and profiles. | P1 | S |
+| WEB-3 | Report from the share page | 🟡 | Signed-in people can report pods and profiles, and block named or anonymous posters, from the ⋯ menu on the feed, pod pages and profiles; `/account/blocked` lists and undoes blocks. Logged-out visitors are asked to log in. | Logged-out reporting (CAPTCHA) for blurbs and profiles. | P1 | S |
 | WEB-4 | Store badges / app-open smart banner | ❌ | `poddn://` link only | Banner + links once listings exist. | P1 | S |
 | WEB-5 | Avatars on web | ❌ | `Visuals.Avatar` renders initials only | Render `avatar_url`. | P1 | S |
 | WEB-6 | Web account management | ❌ | Sign-in only inside `/link` | Delete-account / export page reachable without the app. | P1 | M |

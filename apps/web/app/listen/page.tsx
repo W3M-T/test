@@ -18,11 +18,15 @@ export default async function ListenPage({ searchParams }: { searchParams: Searc
   const mode: FeedMode = topic ? 'topic' : sp.mode === 'trending' || sp.mode === 'following' ? sp.mode : 'for_you';
   const store = getReadStore();
   let items: BlurbCard[] = [];
+  let pinnedId: string | null = null;
   try {
     items = await store.feed({ mode, topic, limit: 10 });
     if (sp.b) {
       const first = await store.blurb(sp.b);
-      if (first) items = [first, ...items.filter((x) => x.id !== first.id)];
+      if (first) {
+        items = [first, ...items.filter((x) => x.id !== first.id)];
+        pinnedId = first.id;
+      }
     }
   } catch (e) {
     console.error('[listen] feed failed', e);
@@ -30,7 +34,7 @@ export default async function ListenPage({ searchParams }: { searchParams: Searc
   return (
     <>
       <h1 className="sr-only">Listen to Poddn: a feed of people talking</h1>
-      <Listener initial={items} initialMode={mode} initialTopic={topic} />
+      <Listener initial={items} initialMode={mode} initialTopic={topic} pinnedId={pinnedId} />
     </>
   );
 }

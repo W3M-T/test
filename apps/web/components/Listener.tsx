@@ -14,15 +14,17 @@ import {
 import Link from 'next/link';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resolveAudioUrl } from '@/lib/audio';
-import { clientIsDemo, fetchFeed, recordListen, recordShare, setFollow, setLike, setSave, type WriteResult } from '@/lib/client-data';
+import { browserSupabase, clientIsDemo, fetchFeed, recordListen, recordShare, setFollow, setLike, setSave, type WriteResult } from '@/lib/client-data';
 import { useHandsFreeDevice } from '@/lib/device';
 import { earcon, say, stopSpeaking } from '@/lib/sound';
 import { usePlayback } from '@/lib/use-playback';
 import { useSpeechCommands } from '@/lib/use-speech';
+import type { BlockTarget } from '@/lib/safety';
 import { AppNav } from './AppNav';
 import { AuthNav } from './auth/AuthNav';
 import { ActionRail, GlassCard } from './BlurbCardView';
 import { Logo, MicIcon, NarratorIcon, PlayIcon } from './Icons';
+import { SafetyMenu } from './safety/Safety';
 import { ampAt, Aurora, topicHue, VoiceOrb } from './Visuals';
 
 type Tab = Exclude<FeedMode, 'topic'>;
@@ -49,6 +51,8 @@ interface PageProps {
   onAction: (action: Action, index: number) => void;
   onSeek: (fraction: number) => void;
   register: (index: number, el: HTMLElement | null) => void;
+  onToast: (message: string) => void;
+  onBlocked: (target: BlockTarget) => void;
 }
 
 const FeedPage = memo(function FeedPage(p: PageProps) {
@@ -85,12 +89,19 @@ const FeedPage = memo(function FeedPage(p: PageProps) {
         onShare={() => p.onAction('share', p.index)}
         onReply={() => p.onAction('reply', p.index)}
         onComments={() => p.onAction('comments', p.index)}
+        more={<SafetyMenu blurb={b} variant="rail" onToast={p.onToast} onBlocked={p.onBlocked} />}
       />
     </section>
   );
 });
 
-export default function Listener({ initial, initialMode = 'for_you', initialTopic = null }: { initial: BlurbCard[]; initialMode?: FeedMode; initialTopic?: string | null }) {
+export default function Listener({ initial, initialMode = 'for_you', initialTopic = null, pinnedId = null }: {
+  initial: BlurbCard[];
+  initialMode?: FeedMode;
+  initialTopic?: string | null;
+  /** A pod opened by link (?b=), kept first. */
+  pinnedId?: string | null;
+}) {
   const [mode, setMode] = useState<FeedMode>(initialMode);
   const [topic, setTopic] = useState<string | null>(initialTopic);
   const [items, setItems] = useState<BlurbCard[]>(initial);
@@ -193,6 +204,31 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, started, items[active]?.id]);
 
+  // ---------------------------------------------------------------- the viewer's own first page
+  // The server renders the first page without the viewer's session. Once we know someone is signed
+  // in, load it again as them, so their blocks, likes, saves and Following feed apply. Only before
+  // they press play, so nothing changes under them.
+  const startedRef = useRef(started);
+  startedRef.current = started;
+  useEffect(() => {
+    const sb = clientIsDemo ? null : browserSupabase();
+    if (!sb) return;
+    let live = true;
+    void sb.auth.getSession().then(async ({ data }) => {
+      if (!live || !data.session) return;
+      const fresh = await fetchFeed({ mode: initialMode, topic: initialTopic, limit: 10 }).catch(() => null);
+      if (!live || !fresh || startedRef.current) return;
+      setItems((cur) => {
+        const pin = pinnedId ? cur.find((b) => b.id === pinnedId) : undefined;
+        return pin ? [pin, ...fresh.filter((b) => b.id !== pin.id)] : fresh;
+      });
+      setExhausted(fresh.length === 0);
+    });
+    return () => { live = false; };
+    // Once, on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // ---------------------------------------------------------------- infinite feed
   useEffect(() => {
     if (exhausted || loadingMore.current || active < items.length - 3) return;
@@ -225,6 +261,11 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   }, [pause, showToast]);
 
   // ---------------------------------------------------------------- actions
+  /** After a block, drop what the database will now hide too, so the next pod plays. */
+  const removeBlocked = useCallback((t: BlockTarget) => {
+    setItems((cur) => cur.filter((b) => (t.kind === 'profile' ? b.is_anonymous || b.author.id !== t.profileId : b.id !== t.blurbId)));
+  }, []);
+
   const handleWrite = useCallback((res: WriteResult, revert: () => void) => {
     if (res === 'signin') { revert(); showToast('Sign in (top right) to like, save and follow.'); earcon('error'); }
     if (res === 'error') { revert(); showToast('That didn’t save. Try again.'); earcon('error'); }
@@ -353,6 +394,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (t?.closest?.('[role="dialog"], [role="menu"]')) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const i = activeRef.current;
       switch (e.key) {
@@ -476,6 +518,8 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
             onAction={act}
             onSeek={seekActive}
             register={register}
+            onToast={showToast}
+            onBlocked={removeBlocked}
           />
         ))}
         <section className="page end-page" ref={(el) => register(items.length, el)} data-index={items.length}>

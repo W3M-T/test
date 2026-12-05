@@ -7,6 +7,7 @@ import { VerifiedIcon } from '@/components/Icons';
 import { AppNav } from '@/components/AppNav';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 import { JsonLd } from '@/components/JsonLd';
+import { SafetyMenu } from '@/components/safety/Safety';
 import { Aurora, Avatar, topicHue } from '@/components/Visuals';
 import { resolveAudioUrl } from '@/lib/audio';
 import { publicEnv } from '@/lib/env';
@@ -74,7 +75,10 @@ export default async function BlurbPage({ params }: { params: Params }) {
           <BlurbStage blurb={b} orbSize={200} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div className="glass panel-block">
-              <h2>Transcript</h2>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+                <h2>Transcript</h2>
+                <SafetyMenu blurb={b} />
+              </div>
               <p className="transcript">{b.transcript ?? 'Transcript is being prepared…'}</p>
               <p className="faint" style={{ margin: '14px 0 0', fontSize: 13.5 }}>
                 {topic ? `${topic.name} · ` : ''}{formatDuration(b.duration_ms)} · {formatCount(b.listen_count)} listens · {formatCount(b.like_count)} likes
