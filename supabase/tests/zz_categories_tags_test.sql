@@ -20,7 +20,7 @@ update public.profiles set created_at = now() - interval '10 days'
   where id in ('a8000000-0000-0000-0000-000000000001', 'a8000000-0000-0000-0000-000000000003');
 
 do $$ begin
-  assert (select array_agg(slug order by sort) from public.topics) = array['venting', 'tips', 'wins'], 'only three categories';
+  assert (select array_agg(slug order by sort) from public.topics) = array['venting', 'tips', 'wins', 'questions'], 'four categories';
   assert (select count(*) from public.tags) = 25, '25 tags';
   assert exists (select 1 from public.tags where slug = 'technology'), 'old topics live on as tags';
 end $$;

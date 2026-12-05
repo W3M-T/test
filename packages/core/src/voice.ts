@@ -122,7 +122,7 @@ export const VOICE_HELP: { say: string; does: string }[] = [
   { say: 'who is this', does: 'hear who is talking' },
   { say: 'reply', does: 'record a voice reply' },
   { say: 'record', does: 'post your own pod' },
-  { say: 'play wins', does: 'switch to Venting, Tips or Wins' },
+  { say: 'play wins', does: 'switch to Venting, Tips, Wins or Questions' },
 ];
 
 /** Short spoken confirmations (used when earcons are off or on Alexa). */

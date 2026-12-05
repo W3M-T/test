@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   activeSegmentIndex, clip, completionRate, displayPairingCode, formatCount, formatDuration, formatRecordClock,
-  freshness, isCompletedListen, kindForDuration, matchTopic, matchTag, cleanTags, tagLabel, getTag, TAGS, TOPICS, MAX_TAGS, whoIsThis, confirmationFor, mixFeed, narratorIntro, normalizePeaks,
+  freshness, isCompletedListen, kindForDuration, matchTopic, matchTag, cleanTags, tagLabel, getTag, getTopic, TAGS, TOPICS, MAX_TAGS, whoIsThis, confirmationFor, mixFeed, narratorIntro, normalizePeaks,
   parseVoiceCommand, qualityScore, resamplePeaks, slotFor, synthesizeSegments, tierFor, timeAgo, toGlanceCard,
   topicAffinity, pairingCodeSSML, spokenPairingCode, meteringToLevel, GLANCE_LINE_MAX,
   MAX_BLURB_MINUTES, MAX_BLURB_MS, RECORDABLE_KINDS, recordCapFor,
@@ -135,8 +135,14 @@ describe('voice grammar', () => {
 });
 
 describe('categories + tags', () => {
-  it('has exactly three categories', () => {
-    expect(TOPICS.map((t) => t.slug)).toEqual(['venting', 'tips', 'wins']);
+  it('has four categories', () => {
+    expect(TOPICS.map((t) => t.slug)).toEqual(['venting', 'tips', 'wins', 'questions']);
+  });
+  it('questions: voice, narration', () => {
+    expect(matchTopic('question')?.slug).toBe('questions');
+    expect(matchTopic('Questions')?.slug).toBe('questions');
+    expect(parseVoiceCommand('play questions')).toEqual({ type: 'topic', topic: 'questions' });
+    expect(getTopic('questions')?.spoken).toBe('with a question');
   });
   it('lists parent tags first and keeps the old topics as tags', () => {
     expect(TAGS.filter((t) => t.parent).map((t) => t.slug)).toEqual(['newborns', 'toddlers', 'teens', 'dads', 'moms']);

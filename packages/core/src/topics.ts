@@ -1,5 +1,5 @@
 /**
- * What a pod is about. Every pod has one main category (Venting, Tips or Wins), shown on cards and
+ * What a pod is about. Every pod has one main category (Venting, Tips, Wins or Questions), shown on cards and
  * used for feeds, tints and voice commands ("play wins"), and up to 5 tags (#Toddlers, #Dads, …),
  * shown on the pod page and used to filter the feed. The category is stored in `blurbs.topic`;
  * the code keeps the name "topic" for it. Both lists are mirrored in the database (public.topics,
@@ -22,6 +22,7 @@ export const TOPICS = [
   { slug: 'venting', name: 'Venting', hue: 345, spoken: 'venting', hint: 'Get it off your chest', aliases: ['vent', 'vents', 'rant', 'rants', 'ranting'] },
   { slug: 'tips', name: 'Tips', hue: 175, spoken: 'with a tip', hint: 'What worked for you', aliases: ['tip', 'advice', 'hack', 'hacks', 'parenting tips'] },
   { slug: 'wins', name: 'Wins', hue: 42, spoken: 'with a win', hint: 'Something to celebrate', aliases: ['win', 'good news', 'celebrations', 'milestones'] },
+  { slug: 'questions', name: 'Questions', hue: 265, spoken: 'with a question', hint: 'Ask other parents', aliases: ['question', 'ask', 'asking', 'q and a'] },
 ] as const satisfies readonly Topic[];
 
 export type TopicSlug = (typeof TOPICS)[number]['slug'];

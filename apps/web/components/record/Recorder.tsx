@@ -1,7 +1,7 @@
 'use client';
 /**
  * /record — tap the mic, say it, stop, listen back, add an optional caption, category (Venting,
- * Tips, Wins) and tags, optionally post anonymously, post.
+ * Tips, Wins, Questions) and tags, optionally post anonymously, post.
  * Uses MediaRecorder (every current browser); uploads exactly like the phone app (lib/recording).
  */
 import { getTopic, MAX_BLURB_MINUTES, MAX_BLURB_MS, MAX_TAGS, TAGS, TOPICS } from '@poddn/core';

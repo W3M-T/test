@@ -259,6 +259,18 @@
                   "milestones"
                 ]
               }
+            },
+            {
+              "id": "questions",
+              "name": {
+                "value": "questions",
+                "synonyms": [
+                  "question",
+                  "ask",
+                  "asking",
+                  "q and a"
+                ]
+              }
             }
           ]
         }
