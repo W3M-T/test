@@ -27,6 +27,22 @@ function micError(e: unknown): string {
   return 'We couldn’t start the microphone. Try again.';
 }
 
+/**
+ * Chrome's MediaRecorder writes WebM without a duration, so the player shows "Infinity" and its
+ * timeline doesn't work until the end has been reached. Seeking far past the end makes the
+ * browser scan the file and learn the real length; then we jump back to the start.
+ */
+function fixStreamDuration(a: HTMLAudioElement) {
+  if (Number.isFinite(a.duration)) return;
+  const done = () => {
+    if (!Number.isFinite(a.duration)) return;
+    a.removeEventListener('durationchange', done);
+    a.currentTime = 0;
+  };
+  a.addEventListener('durationchange', done);
+  a.currentTime = Number.MAX_SAFE_INTEGER;
+}
+
 export function Recorder() {
   const sb = clientIsDemo ? null : browserSupabase();
   const [phase, setPhase] = useState<Phase>(sb ? 'checking' : 'idle');
@@ -177,10 +193,13 @@ export function Recorder() {
     return (
       <div className="glass form-card rec-card">
         <span className="eyebrow">Posted</span>
-        <h1>You’re on the air.</h1>
-        <p className="muted" style={{ margin: 0 }}>We’re cleaning up the audio and adding captions. It shows up in the feed in about a minute.</p>
-        <button className="btn btn-primary" onClick={redo}>Record another</button>
-        {handle && <Link href={`/u/${handle}`} className="btn btn-glass">See your profile</Link>}
+        <h1>Got it. Almost live.</h1>
+        <p className="muted" style={{ margin: 0 }}>
+          We’re cleaning up the audio and checking it against the community guidelines. It goes live as soon as that’s done.
+          {handle ? ' Your profile shows where it’s at.' : ''}
+        </p>
+        {handle && <Link href={`/u/${handle}`} className="btn btn-primary">See its status</Link>}
+        <button className={handle ? 'btn btn-glass' : 'btn btn-primary'} onClick={redo}>Record another</button>
         <Link href="/listen" className="btn btn-glass">Back to listening</Link>
       </div>
     );
@@ -192,7 +211,7 @@ export function Recorder() {
       <div className="glass form-card rec-card">
         <span className="eyebrow">Listen back · {clock(take.durationMs)}</span>
         <h1>Sound good?</h1>
-        <audio className="rec-audio" src={take.url} controls preload="metadata" />
+        <audio className="rec-audio" src={take.url} controls preload="metadata" onLoadedMetadata={(e) => fixStreamDuration(e.currentTarget)} />
         <div className="field">
           <label htmlFor="rec-caption">Caption <span className="faint">(optional)</span></label>
           <textarea id="rec-caption" className="input rec-caption" maxLength={CAPTION_MAX} rows={2} value={caption}
