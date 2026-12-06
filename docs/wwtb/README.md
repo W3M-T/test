@@ -21,20 +21,16 @@ the team signs in with their Poddn accounts.
 Who is who: the WWTB **admin** is any Poddn admin (`profiles.role = 'admin'`). The roster (Jonathan,
 Jason, Jayce, Darris, Jay J) is seeded by name with no accounts linked.
 
-## Owner setup steps (in order)
+## Shipping it
 
-1. **Database.** Apply the new migration to the Poddn Supabase project the usual way (it is in
-   `supabase/migrations`, after the existing ones). No new project.
-2. **Worker.** Deploy the worker on Railway as usual (same service; it now also handles
-   `wwtb_summary` jobs). No new variables are required. Optionally set `WWTB_SUMMARY_MODEL`.
-3. **Web.** Deploy apps/web as usual. In the existing Vercel project, add the domain
-   **wwtb.poddn.com**.
-4. **DNS.** At GoDaddy, add a **CNAME** record named **wwtb** pointing to the target Vercel shows for
-   that domain (normally `cname.vercel-dns.com`).
-   Nothing to change in Supabase Auth: Poddn's sign-in emails link to poddn.com, and the same
-   account works on both hosts (each host keeps its own sign-in session).
-5. **Sign in** at https://wwtb.poddn.com with your Poddn admin account. Open Admin and use
-   **Link account** on your own row (Jonathan) with your Poddn email or @username.
-6. **Team accounts.** Ask Jason, Jayce and Darris to sign up on poddn.com (if they haven't), then link
-   each row to their Poddn email or @username. Jay J stays unlinked until it's settled whether he is
-   "Jay Henry". They sign in at wwtb.poddn.com with their usual Poddn login.
+It ships like any other Poddn update: merge, and the migration, the worker and the web app go out
+the usual way (`docs/DEPLOY.md`). No new projects, keys or settings.
+
+The one new thing is the address:
+
+1. In the existing Vercel project, add the domain **wwtb.poddn.com**.
+2. At GoDaddy, add a **CNAME** record named **wwtb** pointing to the target Vercel shows (normally
+   `cname.vercel-dns.com`).
+
+Then, in the app: sign in at wwtb.poddn.com with your Poddn admin account and use **Link account** in
+Admin to put people on the team (your own row first). That replaces sending access codes.
