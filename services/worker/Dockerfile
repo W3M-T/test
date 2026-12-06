@@ -34,6 +34,8 @@ WORKDIR /app
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/services/worker/dist ./dist
 COPY services/worker/package.json ./package.json
+# Fonts for share videos (frame text and burned-in captions).
+COPY services/worker/assets ./assets
 USER node
 EXPOSE 8080
 CMD ["node", "--enable-source-maps", "dist/index.js"]

@@ -18,6 +18,7 @@ import { deleteAudioJob } from './jobs/deleteAudio';
 import { moderateCommentJob, moderateProfileJob } from './jobs/moderateText';
 import { publishAudioJob, quarantineAudioJob } from './jobs/moveAudio';
 import { processAudioJob } from './jobs/processAudio';
+import { renderVideoJob } from './jobs/renderVideo';
 import { JobRunner } from './jobs/runner';
 import { createLogger, errorMessage } from './log';
 import { startPushSender } from './push';
@@ -78,6 +79,7 @@ async function main() {
       publish_audio: (job) => publishAudioJob(job, { store, log }),
       delete_audio: (job) => deleteAudioJob(job, { store, log }),
       delete_account: (job) => deleteAccountJob(job, { store, log }),
+      render_video: (job) => renderVideoJob(job, { store, log }),
     },
   });
   const scoring = startScoring(db, config.scoreIntervalMs, log.child({ component: 'scoring' }));

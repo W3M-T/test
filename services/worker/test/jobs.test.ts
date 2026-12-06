@@ -273,13 +273,14 @@ describe('quarantine / publish audio', () => {
   const path = `blurbs/${BLURB}.m4a`;
   it('moves removed audio out of the public bucket', async () => {
     const fake = fakeSupabase({
-      blurbs: [{ ...baseBlurb, status: 'removed', audio_bucket: 'audio', audio_path: path, audio_url: 'x' }],
-      files: { [`audio/${path}`]: Buffer.from('a') },
+      blurbs: [{ ...baseBlurb, status: 'removed', audio_bucket: 'audio', audio_path: path, audio_url: 'x', video_path: `blurbs/${BLURB}/k1.mp4`, video_url: 'v', video_key: 'k1' }],
+      files: { [`audio/${path}`]: Buffer.from('a'), [`videos/blurbs/${BLURB}/k1.mp4`]: Buffer.from('v') },
     });
     expect(await quarantineAudioJob(job({ type: 'quarantine_audio' }), { store: createBlurbStore(fake.db) })).toBe('moved');
     expect(fake.files.has(`audio/${path}`)).toBe(false);
     expect(fake.files.has(`quarantine/${path}`)).toBe(true);
-    expect(fake.blurbs.get(BLURB)).toMatchObject({ audio_bucket: 'quarantine', audio_url: null });
+    expect(fake.files.has(`videos/blurbs/${BLURB}/k1.mp4`)).toBe(false);
+    expect(fake.blurbs.get(BLURB)).toMatchObject({ audio_bucket: 'quarantine', audio_url: null, video_path: null, video_url: null, video_key: null });
   });
 
   it('publishes approved audio and flips the blurb to ready', async () => {
@@ -308,6 +309,7 @@ describe('delete_account job', () => {
         [`quarantine/blurbs/b2.m4a`]: Buffer.from('q'),
         [`uploads/${AUTHOR}/leftover.m4a`]: Buffer.from('u'),
         [`avatars/${AUTHOR}/avatar-1.jpg`]: Buffer.from('i'),
+        [`videos/blurbs/${BLURB}/k1.mp4`]: Buffer.from('v'),
         'audio/blurbs/someone-else.m4a': Buffer.from('keep'),
       },
       rpc: {
@@ -315,6 +317,7 @@ describe('delete_account job', () => {
           audio: [`blurbs/${BLURB}.m4a`, 'blurbs/b2.m4a'],
           uploads: [`${AUTHOR}/leftover.m4a`],
           avatars: [`${AUTHOR}/avatar-1.jpg`],
+          videos: [`blurbs/${BLURB}/k1.mp4`],
         }),
         finish_account_deletion: () => true,
       },
@@ -406,13 +409,15 @@ describe('job runner', () => {
 });
 
 describe('delete_audio job', () => {
-  it('removes processed audio from both buckets and the raw upload', async () => {
+  it('removes processed audio from both buckets, the raw upload and every share video', async () => {
     const fake = fakeSupabase({
       blurbs: [{ ...baseBlurb, status: 'removed', audio_path: `blurbs/${BLURB}.m4a` }],
       files: {
         [`audio/blurbs/${BLURB}.m4a`]: Buffer.from('x'),
         [`quarantine/blurbs/${BLURB}.m4a`]: Buffer.from('q'),
         [`uploads/${RAW}`]: Buffer.from('y'),
+        [`videos/blurbs/${BLURB}/k1.mp4`]: Buffer.from('v1'),
+        [`videos/blurbs/${BLURB}/k2.mp4`]: Buffer.from('v2'),
       },
     });
     await deleteAudioJob(job({ type: 'delete_audio' }), { store: createBlurbStore(fake.db) });

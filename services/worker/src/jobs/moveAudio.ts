@@ -6,6 +6,7 @@
 import { type Logger, silentLogger } from '../log';
 import type { BlurbStore, JobRow } from '../supabase';
 import { AUDIO_BUCKET, AUDIO_CONTENT_TYPE, processedPath, QUARANTINE_BUCKET } from './processAudio';
+import { removeVideos } from './renderVideo';
 
 export async function quarantineAudioJob(job: JobRow, deps: { store: BlurbStore; log?: Logger }): Promise<'moved' | 'skipped'> {
   const log = (deps.log ?? silentLogger).child({ job: job.id, blurb: job.blurb_id });
@@ -14,7 +15,9 @@ export async function quarantineAudioJob(job: JobRow, deps: { store: BlurbStore;
   if (!blurb || blurb.audio_bucket === QUARANTINE_BUCKET || blurb.status === 'ready') return 'skipped';
   const path = blurb.audio_path ?? processedPath(blurb.id);
   await deps.store.move(AUDIO_BUCKET, QUARANTINE_BUCKET, path, AUDIO_CONTENT_TYPE);
-  await deps.store.updateBlurb(blurb.id, { audio_bucket: QUARANTINE_BUCKET, audio_url: null });
+  // The share video is public too: it goes (it's re-rendered if the pod is restored).
+  await removeVideos(deps.store, blurb.id);
+  await deps.store.updateBlurb(blurb.id, { audio_bucket: QUARANTINE_BUCKET, audio_url: null, video_path: null, video_url: null, video_key: null });
   log.info('audio quarantined');
   return 'moved';
 }

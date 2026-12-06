@@ -31,7 +31,7 @@ export interface BlurbRow {
   audio_bucket: AudioBucket;
   title: string | null;
   caption: string | null;
-  /** Category: venting | tips | wins. */
+  /** Category: venting | tips | wins | questions. */
   topic: string | null;
   tags: string[];
   status: BlurbStatus;
@@ -75,6 +75,8 @@ export interface BlurbStore {
   move(fromBucket: string, toBucket: string, path: string, contentType: string): Promise<void>;
   publicUrl(bucket: string, path: string): string;
   remove(bucket: string, paths: string[]): Promise<void>;
+  /** Full paths of the objects directly inside `prefix` (a folder, no trailing slash). */
+  list(bucket: string, prefix: string): Promise<string[]>;
   rpc<T = unknown>(name: string, args?: Record<string, unknown>): Promise<T>;
 }
 
@@ -138,6 +140,12 @@ export function createBlurbStore(db: Db): BlurbStore {
       if (!paths.length) return;
       const { error } = await db.storage.from(bucket).remove(paths);
       if (error) throw new Error(`remove ${bucket}/${paths.join(',')}: ${error.message}`);
+    },
+    async list(bucket, prefix) {
+      const { data, error } = await db.storage.from(bucket).list(prefix, { limit: 1000 });
+      if (error) throw new Error(`list ${bucket}/${prefix}: ${error.message}`);
+      // Folders come back as entries without an id; only files are returned.
+      return (data ?? []).filter((o) => o.id).map((o) => `${prefix}/${o.name}`);
     },
     async rpc<T>(name: string, args: Record<string, unknown> = {}) {
       const { data, error } = await db.rpc(name, args);

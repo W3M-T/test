@@ -83,6 +83,11 @@ export function fakeSupabase(init: {
             for (const p of paths) files.delete(`${bucket}/${p}`);
             return { error: null };
           },
+          list: async (prefix: string) => {
+            const dir = `${bucket}/${prefix}/`;
+            const names = [...files.keys()].filter((k) => k.startsWith(dir) && !k.slice(dir.length).includes('/'));
+            return { data: names.map((k) => ({ id: k, name: k.slice(dir.length) })), error: null };
+          },
         };
       },
     },

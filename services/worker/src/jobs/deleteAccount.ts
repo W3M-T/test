@@ -5,11 +5,13 @@
 import { type Logger, silentLogger } from '../log';
 import type { BlurbStore, JobRow } from '../supabase';
 import { AUDIO_BUCKET, QUARANTINE_BUCKET, RAW_BUCKET } from './processAudio';
+import { VIDEO_BUCKET } from './renderVideo';
 
 interface StoragePaths {
   audio: string[];
   uploads: string[];
   avatars: string[];
+  videos?: string[];
 }
 
 async function removeAll(store: BlurbStore, bucket: string, paths: string[]) {
@@ -26,9 +28,10 @@ export async function deleteAccountJob(job: JobRow, deps: { store: BlurbStore; l
   await removeAll(deps.store, QUARANTINE_BUCKET, paths.audio ?? []);
   await removeAll(deps.store, RAW_BUCKET, paths.uploads ?? []);
   await removeAll(deps.store, 'avatars', paths.avatars ?? []);
+  await removeAll(deps.store, VIDEO_BUCKET, paths.videos ?? []);
   await deps.store.rpc('finish_account_deletion', { p_user_id: userId });
   log.info('account deleted', {
-    audio: paths.audio?.length ?? 0, uploads: paths.uploads?.length ?? 0, avatars: paths.avatars?.length ?? 0,
+    audio: paths.audio?.length ?? 0, uploads: paths.uploads?.length ?? 0, avatars: paths.avatars?.length ?? 0, videos: paths.videos?.length ?? 0,
   });
   return 'deleted';
 }

@@ -11,5 +11,5 @@ export default defineConfig({
   splitting: false,
   // @poddn/core ships TypeScript source, so it is bundled in; runtime deps stay external.
   noExternal: ['@poddn/core'],
-  external: ['@supabase/supabase-js', 'openai', '@sentry/node'],
+  external: ['@supabase/supabase-js', 'openai', '@sentry/node', 'satori', '@resvg/resvg-js'],
 });
