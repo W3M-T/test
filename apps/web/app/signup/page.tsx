@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { AUTH_ROBOTS, AuthPage, type AuthSearchParams } from '@/components/auth/AuthPage';
 
 export const metadata: Metadata = {
-  title: 'Sign up',
-  description: 'Create your Poddn account and claim your @name.',
+  title: 'Join free',
+  description: 'Join Poddn free: the voice network for every kind of parent. Moms, dads, grandparents, step-parents, foster parents and guardians welcome.',
   alternates: { canonical: '/signup' },
   robots: AUTH_ROBOTS,
 };

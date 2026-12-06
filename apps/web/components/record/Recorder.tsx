@@ -209,9 +209,9 @@ export function Recorder() {
     return (
       <div className="glass form-card rec-card">
         <span className="eyebrow">Record a pod</span>
-        <h1>Say what you think.</h1>
-        <p className="muted" style={{ margin: 0 }}>Create a free account to post. It takes a minute.</p>
-        <Link href={signupHref('/record')} className="btn btn-primary">Claim your @name</Link>
+        <h1>Say what’s on your mind.</h1>
+        <p className="muted" style={{ margin: 0 }}>Create a free account to post. It takes a minute, and only your @username is shown.</p>
+        <Link href={signupHref('/record')} className="btn btn-primary">Join free</Link>
         <Link href={loginHref('/record')} className="btn btn-glass">Log in</Link>
       </div>
     );
@@ -311,7 +311,7 @@ export function Recorder() {
   return (
     <div className="glass form-card rec-card rec-stage">
       <span className="eyebrow">{recording ? 'Recording' : 'Record a pod'}</span>
-      <h1>{recording ? 'Go on, say it.' : 'Say what you think.'}</h1>
+      <h1>{recording ? 'Go on, say it.' : 'Say what’s on your mind.'}</h1>
       <button
         type="button"
         className={`rec-button${recording ? ' live' : ''}`}

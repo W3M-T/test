@@ -108,7 +108,8 @@ export function ProfileSetup({ sb, profile, onDone, onBlocked, onSignOut }: {
           </span>
         </div>
         <fieldset className="field topics-field">
-          <legend>What do you want to hear? <span className="faint">(optional, up to {MAX_TOPICS})</span></legend>
+          <legend>Who do you want to hear from? <span className="faint">(optional, up to {MAX_TOPICS})</span></legend>
+          <p className="faint topics-note">Every kind of parent is here. Pick the ones you relate to, or the ages of your kids.</p>
           <div className="chips">
             {TAGS.filter((t) => moreTags || t.parent || topics.includes(t.slug)).map((t) => (
               <button key={t.slug} type="button" className={`pill${topics.includes(t.slug) ? ' active' : ''}`}

@@ -247,7 +247,10 @@ function SignupForm({ sb, next, onAuthed, initialNote }: { sb: SupabaseClient; n
   }
 
   return (
-    <AuthCard eyebrow="Sign up" title="Claim your @name">
+    <AuthCard eyebrow="Sign up · free" title="Every kind of parent, welcome">
+      <p className="muted auth-welcome">
+        Moms, dads, grandparents, step-parents, single parents, foster and adoptive parents, guardians, and anyone helping raise a kid. Only your @username is shown, and there’s no camera, ever.
+      </p>
       <form className="login-form" onSubmit={(e) => { e.preventDefault(); if (ready) void send(); }}>
         <div className="field">
           <label htmlFor="signup-email">Email</label>
