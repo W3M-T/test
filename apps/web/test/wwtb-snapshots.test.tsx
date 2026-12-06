@@ -28,7 +28,7 @@ function page(name: string, el: ReactElement) {
 
 const noop = async () => {};
 const actions = { select: noop, deselect: noop, withdraw: noop, retry: noop, remove: noop };
-const rosterActions = { update: async () => ({ ok: true as const }), add: async () => ({ ok: true as const }), setActive: async () => ({ ok: true as const }) };
+const rosterActions = { update: async () => ({ ok: true as const }), add: async () => ({ ok: true as const }), setActive: async () => ({ ok: true as const }), createCode: async () => ({ ok: true as const, code: 'ABCD-EFGH' }) };
 
 const shell = (b: ReturnType<typeof boardFixture>, active: 'board' | 'rundown' | 'past' | 'admin', el: ReactElement, wide = false) => (
   <Shell base="" name={b.me.name} hue={b.me.hue} isAdmin={b.me.is_admin} active={active} wide={wide}>

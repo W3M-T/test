@@ -39,6 +39,74 @@ export interface RosterActions {
   update(id: number, name: string, note: string, account: string): Promise<Result>;
   add(name: string, account: string): Promise<Result>;
   setActive(id: number, active: boolean): Promise<Result>;
+  /** A new one-time team code for an unlinked row. */
+  createCode(id: number): Promise<{ ok: true; code: string } | { ok: false; error: string }>;
+}
+
+/** The link that carries a team code: opening it saves the code, then sign in or sign up. */
+export function codeLink(code: string, origin = 'https://wwtb.poddn.com'): string {
+  return `${origin}/?code=${encodeURIComponent(code)}`;
+}
+
+function CodePanel({ shown, onDone }: { shown: { name: string; code: string } | null; onDone: () => void }) {
+  const [copied, setCopied] = useState<'code' | 'link' | null>(null);
+  if (!shown) return null;
+  const copy = async (what: 'code' | 'link') => {
+    try {
+      await navigator.clipboard.writeText(what === 'code' ? shown.code : codeLink(shown.code, window.location.origin));
+      setCopied(what);
+    } catch {
+      setCopied(null);
+    }
+  };
+  return (
+    <div className="nt ok" role="status" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <b style={{ fontSize: 14 }}>Team code for {shown.name}</b>
+      <span data-code style={{ fontSize: 26, fontWeight: 800, letterSpacing: '.14em', fontVariantNumeric: 'tabular-nums' }}>
+        {shown.code}
+      </span>
+      <span style={{ fontSize: 13 }}>Shown once. Send it to {shown.name}: they sign in or create a Poddn account at wwtb.poddn.com and enter it, or just open the link. It works once.</span>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button type="button" className="btn bq sm" style={{ padding: '0 12px' }} onClick={() => void copy('code')}>
+          {copied === 'code' ? 'Copied' : 'Copy code'}
+        </button>
+        <button type="button" className="btn bq sm" style={{ padding: '0 12px' }} onClick={() => void copy('link')}>
+          {copied === 'link' ? 'Copied' : 'Copy link'}
+        </button>
+        <button type="button" className="btn bg sm" style={{ padding: '0 12px' }} onClick={onDone}>
+          Done
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function CodeButton({ m, actions, onCode }: { m: RosterRow; actions?: RosterActions; onCode: (name: string, code: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | undefined>();
+  if (m.linked || !m.active) return null;
+  return (
+    <button
+      type="button"
+      className="btn bq sm"
+      style={{ padding: '0 12px' }}
+      disabled={busy || !actions}
+      title={err}
+      onClick={async () => {
+        if (!actions) return;
+        if (m.code_pending && !window.confirm(`Make a new code for ${m.name}? The old one stops working.`)) return;
+        setBusy(true);
+        const r = await actions.createCode(m.id);
+        setBusy(false);
+        if (r.ok) {
+          setErr(undefined);
+          onCode(m.name, r.code);
+        } else setErr(r.error);
+      }}
+    >
+      {m.code_pending ? 'New code' : 'Create code'}
+    </button>
+  );
 }
 
 function accountLabel(m: RosterRow): string | null {
@@ -186,6 +254,8 @@ function ActiveToggle({ m, actions }: { m: RosterRow; actions?: RosterActions })
 
 export function RosterView({ roster, tz, actions }: { roster: RosterRow[]; tz: string; actions?: RosterActions }) {
   const [editing, setEditing] = useState<number | null>(null);
+  const [shown, setShown] = useState<{ name: string; code: string } | null>(null);
+  const day = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: tz, month: 'short', day: 'numeric' }).format(new Date(iso));
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 24 }}>
       <section className="gl" style={{ flex: '999 1 720px', minWidth: 0, overflow: 'hidden' }} aria-labelledby="roster-h">
@@ -194,7 +264,7 @@ export function RosterView({ roster, tz, actions }: { roster: RosterRow[]; tz: s
             Roster
           </h2>
           <p className="t2" style={{ fontSize: 14 }}>
-            Each row is linked to a Poddn account. Linked people sign in at wwtb.poddn.com with their usual Poddn login.
+            Each row is linked to a Poddn account. Give someone a team code and their account links itself when they use it.
           </p>
         </div>
         <div style={{ overflowX: 'auto' }}>
@@ -238,12 +308,12 @@ export function RosterView({ roster, tz, actions }: { roster: RosterRow[]; tz: s
                         ) : m.linked ? (
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                             <span className="dot" style={{ background: '#3ddc97' }} />
-                            Active{m.linked_at ? ` · ${new Intl.DateTimeFormat('en-US', { timeZone: tz, month: 'short', day: 'numeric' }).format(new Date(m.linked_at))}` : ''}
+                            Active{m.linked_at ? ` · ${day(m.linked_at)}` : ''}
                           </span>
                         ) : (
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                             <span className="dot" style={{ background: '#ffc145' }} />
-                            Not linked · can’t sign in
+                            {m.code_pending ? `Code sent${m.code_created_at ? ` · ${day(m.code_created_at)}` : ''} · not used yet` : 'Not linked · can’t sign in'}
                           </span>
                         )}
                       </td>
@@ -252,6 +322,7 @@ export function RosterView({ roster, tz, actions }: { roster: RosterRow[]; tz: s
                           <button type="button" className="btn bg sm" style={{ padding: '0 16px' }} onClick={() => setEditing(editing === m.id ? null : m.id)} aria-expanded={editing === m.id}>
                             {m.linked ? 'Edit' : 'Link account'}
                           </button>
+                          <CodeButton m={m} actions={actions} onCode={(name, code) => setShown({ name, code })} />
                           <ActiveToggle m={m} actions={actions} />
                         </div>
                       </td>
@@ -268,10 +339,14 @@ export function RosterView({ roster, tz, actions }: { roster: RosterRow[]; tz: s
       <aside className="gl" style={{ flex: '1 1 260px', minWidth: 0, padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span className="eb">Access</span>
-          <h2 style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-.02em' }}>Poddn accounts</h2>
+          <h2 style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-.02em' }}>Team codes</h2>
         </div>
+        <CodePanel key={shown?.code ?? "none"} shown={shown} onDone={() => setShown(null)} />
         <p className="t2" style={{ fontSize: 14 }}>
-          There are no separate codes. Each person signs up on poddn.com, then you link that account to their row with Link account. Unlinking or deactivating removes access on their next click.
+          Create a code for each person and send it to them. They sign in, or create a Poddn account, at wwtb.poddn.com and enter the code, and their account is linked to their row. Each code works once; a new code replaces the old one.
+        </p>
+        <p className="t2" style={{ fontSize: 14 }}>
+          You can also link an account yourself by email or username with Link account. Unlinking or deactivating removes access on their next click.
         </p>
       </aside>
     </div>
@@ -510,6 +585,15 @@ export function AdminScreen() {
     update: (id, name, note, account) => after(() => api.updateMember(id, name, note, account), 'Saved.'),
     add: (name, account) => after(() => api.addMember(name, account), `Added ${name.trim()}.`),
     setActive: (id, active) => after(() => api.setActive(id, active)),
+    createCode: async (id) => {
+      try {
+        const code = await api.createCode(id);
+        await load();
+        return { ok: true, code };
+      } catch (e) {
+        return { ok: false, error: errorText(e) };
+      }
+    },
   };
   const weekActions: WeekActions | undefined = data
     ? {

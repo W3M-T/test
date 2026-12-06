@@ -27,6 +27,10 @@ export interface WwtbApi {
   closeWeek(weekId: number): Promise<void>;
   removeTopic(topicId: number, reason: string): Promise<void>;
   events(limit: number, offset: number): Promise<{ total: number; rows: EventRow[] }>;
+  /** Admin: a new one-time team code for an unlinked roster row. Shown once. */
+  createCode(id: number): Promise<string>;
+  /** Links the signed-in account to the roster row the code was made for. */
+  redeemCode(code: string): Promise<{ ok: boolean; name?: string; error?: string }>;
 }
 
 export class WwtbError extends Error {
@@ -60,6 +64,8 @@ export function createWwtbApi(sb: SupabaseClient): WwtbApi {
     roster: async () => (await call<RosterRow[] | null>('wwtb_admin_roster')) ?? [],
     addMember: (name, account) => call<number>('wwtb_admin_add_member', { p_name: name, p_account: account }),
     updateMember: (id, name, note, account) => call<void>('wwtb_admin_update_member', { p_id: id, p_name: name, p_note: note, p_account: account }),
+    createCode: (id) => call<string>('wwtb_admin_create_code', { p_id: id }),
+    redeemCode: async (code) => (await call<{ ok: boolean; name?: string; error?: string } | null>('wwtb_redeem_code', { p_code: code })) ?? { ok: false },
     setActive: (id, active) => call<void>('wwtb_admin_set_active', { p_id: id, p_active: active }),
     moveShow: (weekId, showDate, time) => call<Week>('wwtb_admin_move_show', { p_week: weekId, p_show: showDate, p_time: time }),
     reopen: (weekId, untilIso) => call<Week>('wwtb_admin_reopen', { p_week: weekId, p_until: untilIso }),
