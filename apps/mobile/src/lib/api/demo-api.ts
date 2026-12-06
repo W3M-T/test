@@ -324,6 +324,9 @@ export function createDemoApi(): PoddnApi {
       const b = state.blurbs.get(blurbId);
       if (b) b.share_count += 1;
     },
+    async podVideo() {
+      return { status: 'unavailable' as const };
+    },
     async publish(input: PublishInput) {
       await wait(700);
       const me = state.me;

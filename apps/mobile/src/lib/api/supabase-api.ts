@@ -198,6 +198,13 @@ export function createSupabaseApi(sb: SupabaseClient): PoddnApi {
     async recordShare(blurbId, channel) {
       await sb.rpc('record_share', { p_blurb_id: blurbId, p_channel: channel });
     },
+    async podVideo(blurbId) {
+      const { data, error } = await sb.rpc('pod_video', { p_id: blurbId });
+      const d = (error ? null : data) as { status?: string; url?: string } | null;
+      if (d?.status === 'ready' && d.url) return { status: 'ready', url: d.url };
+      if (d?.status === 'rendering') return { status: 'rendering' };
+      return { status: 'unavailable' };
+    },
     async publish(input: PublishInput) {
       const userId = await requireUid();
       // The id comes from the recorder and is reused on every retry, so uploads are idempotent:

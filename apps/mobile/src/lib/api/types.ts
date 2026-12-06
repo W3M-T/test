@@ -78,6 +78,8 @@ export interface PoddnApi {
   addComment(blurbId: string, body: string): Promise<Comment>;
   recordListen(ev: ListenEvent): Promise<void>;
   recordShare(blurbId: string, channel: string): Promise<void>;
+  /** The pod's captioned share video, or 'rendering' (poll again) / 'unavailable'. */
+  podVideo(blurbId: string): Promise<PodVideo>;
   publish(input: PublishInput): Promise<BlurbCard>;
   deleteBlurb(id: string): Promise<void>;
   report(target: ReportTarget, targetId: string, reason: ReportReason, details?: string | null): Promise<ReportResult>;
@@ -99,3 +101,5 @@ export interface PoddnApi {
   registerPushToken(token: string, platform: string): Promise<void>;
   unregisterPushToken(token: string): Promise<void>;
 }
+
+export type PodVideo = { status: 'ready'; url: string } | { status: 'rendering' } | { status: 'unavailable' };

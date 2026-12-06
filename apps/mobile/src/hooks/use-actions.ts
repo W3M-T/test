@@ -5,12 +5,13 @@
 import { type BlurbCard, BRAND, toGlanceCard } from '@poddn/core';
 import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { Share } from 'react-native';
+import { Alert, Platform, Share } from 'react-native';
 import { getApi } from '@/lib/api';
 import { track } from '@/lib/analytics';
 import { getFollowOverride, mergeCard, patchCard, setFollowOverride } from '@/lib/card-store';
 import { shareUrlFor } from '@/lib/config';
 import { confirm, earcon } from '@/lib/feedback';
+import { shareVideo } from '@/lib/share-video';
 import { useSession } from '@/providers/session';
 import { useToast } from '@/providers/toast';
 
@@ -92,7 +93,7 @@ export function useActions() {
     }
   }, [api, requireAuth, toast]);
 
-  const share = useCallback(async (card: BlurbCard) => {
+  const shareLink = useCallback(async (card: BlurbCard) => {
     const url = shareUrlFor(card.id);
     const glance = toGlanceCard(card);
     try {
@@ -107,6 +108,27 @@ export function useActions() {
       toast('Couldn’t open the share sheet.', 'error');
     }
   }, [api, toast]);
+
+  const shareAsVideo = useCallback(async (card: BlurbCard) => {
+    try {
+      const ok = await shareVideo(api, card.id, () => toast('Making a captioned video of this pod…'));
+      if (!ok) { toast('A video isn’t available for this pod right now. Sharing the link instead.'); await shareLink(card); return; }
+      api.recordShare(card.id, 'video').catch(() => {});
+      track('share');
+    } catch {
+      toast('Couldn’t share the video.', 'error');
+    }
+  }, [api, shareLink, toast]);
+
+  // Video (captioned, for Instagram/TikTok/the family group chat) or link.
+  const share = useCallback(async (card: BlurbCard) => {
+    if (Platform.OS === 'web') { await shareLink(card); return; }
+    Alert.alert('Share this pod', 'The video has captions, so it works with the sound off.', [
+      { text: 'Share video', onPress: () => void shareAsVideo(card) },
+      { text: 'Share link', onPress: () => void shareLink(card) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  }, [shareAsVideo, shareLink]);
 
   const reply = useCallback((card: BlurbCard, duet = false) => {
     if (!requireAuth()) return;
