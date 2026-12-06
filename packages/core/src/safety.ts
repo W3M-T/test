@@ -7,7 +7,8 @@ import type { AuthorSummary } from './types';
 
 // ---------------------------------------------------------------- policy defaults
 // Open product questions (docs/OPERATIONAL_SCOPE.md §5) answered with conservative defaults.
-export const MIN_AGE = 13;
+/** Poddn is for parents; like Snapchat's public features, it's 16 and up. */
+export const MIN_AGE = 16;
 /** Anonymous posting has a higher bar: adults, accounts at least a few days old, capped per day. */
 export const ANON_MIN_AGE = 18;
 export const ANON_MIN_ACCOUNT_DAYS = 3;

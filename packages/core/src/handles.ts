@@ -8,6 +8,19 @@ export const HANDLE_RULES = '3–24 letters, numbers, underscores or periods.';
 /** After onboarding, a username can be changed this often. */
 export const HANDLE_CHANGE_COOLDOWN_DAYS = 7;
 
+/**
+ * How Poddn names people: by username only ("@maya.talks"), never a real name. Anonymous pods (and
+ * anything without a username) say "Anonymous". The database keeps display_name equal to the handle.
+ */
+export function nameOf(author: { handle?: string | null } | null | undefined, anonymous = false): string {
+  return anonymous || !author?.handle || author.handle === 'anonymous' ? 'Anonymous' : `@${author.handle}`;
+}
+
+/** A username read aloud: "maya.talks" → "maya talks". */
+export function spokenName(handle: string): string {
+  return handle.replace(/[._]+/g, ' ').trim();
+}
+
 const RESERVED = new Set([
   'admin', 'administrator', 'root', 'system', 'support', 'help', 'official', 'staff', 'team', 'moderator', 'mod',
   'security', 'safety', 'legal', 'privacy', 'terms', 'api', 'www', 'app', 'login', 'signup', 'settings', 'account',

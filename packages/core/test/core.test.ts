@@ -4,7 +4,7 @@ import {
   freshness, isCompletedListen, kindForDuration, matchTopic, matchTag, cleanTags, tagLabel, getTag, getTopic, TAGS, TOPICS, MAX_TAGS, whoIsThis, confirmationFor, mixFeed, narratorIntro, normalizePeaks,
   parseVoiceCommand, qualityScore, resamplePeaks, slotFor, synthesizeSegments, tierFor, timeAgo, toGlanceCard,
   topicAffinity, pairingCodeSSML, spokenPairingCode, meteringToLevel, GLANCE_LINE_MAX,
-  MAX_BLURB_MINUTES, MAX_BLURB_MS, RECORDABLE_KINDS, recordCapFor,
+  MAX_BLURB_MINUTES, MAX_BLURB_MS, RECORDABLE_KINDS, recordCapFor, nameOf, spokenName, MIN_AGE,
 } from '../src';
 import { buildDemoBlurbs, DEMO_BLURB_SEEDS, DEMO_PROFILES } from '../src/demo';
 
@@ -168,22 +168,32 @@ describe('glance + narrator', () => {
   const b = {
     title: 'I think we are entering an era where having an opinion is more valuable 🎤',
     transcript: null, topic: 'venting', duration_ms: 48_000,
+    // A real name, if one ever reached a card, is never used: people are named by username.
     author: { display_name: 'Maya Okafor', handle: 'maya.talks' },
   };
   it('fits HUD constraints', () => {
     const g = toGlanceCard(b);
-    expect(g.line1).toBe('Maya Okafor · Venting');
+    expect(g.line1).toBe('@maya.talks · Venting');
     expect(g.line2.length).toBeLessThanOrEqual(GLANCE_LINE_MAX);
     expect(g.line2.endsWith('…')).toBe(true);
     expect(g.line2).not.toMatch(/🎤/u);
     expect(clip('short')).toBe('short');
   });
   it('announces blurbs', () => {
-    expect(narratorIntro(b)).toBe('Maya Okafor, venting. 48 seconds.');
-    expect(narratorIntro({ ...b, topic: 'tips' })).toBe('Maya Okafor, with a tip. 48 seconds.');
+    expect(narratorIntro(b)).toBe('maya talks, venting. 48 seconds.');
+    expect(narratorIntro({ ...b, topic: 'tips' })).toBe('maya talks, with a tip. 48 seconds.');
     expect(narratorIntro({ ...b, is_anonymous: true })).toBe('Someone anonymous, venting. 48 seconds.');
-    expect(narratorIntro({ ...b, topic: null })).toBe('Maya Okafor. 48 seconds.');
-    expect(whoIsThis({ ...b, topic: 'wins' })).toBe('This is Maya Okafor, with a win.');
+    expect(narratorIntro({ ...b, topic: null })).toBe('maya talks. 48 seconds.');
+    expect(whoIsThis({ ...b, topic: 'wins' })).toBe('This is maya talks, with a win.');
+  });
+  it('names people by username only', () => {
+    expect(nameOf({ handle: 'maya.talks' })).toBe('@maya.talks');
+    expect(nameOf({ handle: 'maya.talks' }, true)).toBe('Anonymous');
+    expect(nameOf({ handle: 'anonymous' })).toBe('Anonymous');
+    expect(nameOf(null)).toBe('Anonymous');
+    expect(spokenName('maya.talks')).toBe('maya talks');
+    expect(spokenName('dad__of_3')).toBe('dad of 3');
+    expect(MIN_AGE).toBe(16);
   });
 });
 

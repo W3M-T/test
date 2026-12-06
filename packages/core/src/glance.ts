@@ -5,6 +5,7 @@
  */
 import { spokenDuration } from './formats';
 import { getTopic } from './topics';
+import { nameOf, spokenName } from './handles';
 import type { BlurbCard } from './types';
 
 export const GLANCE_LINE_MAX = 32;
@@ -25,12 +26,12 @@ export function clip(text: string, max = GLANCE_LINE_MAX): string {
 }
 
 type GlanceSource = Pick<BlurbCard, 'title' | 'transcript' | 'topic' | 'duration_ms'> & {
-  author: Pick<BlurbCard['author'], 'display_name' | 'handle'>;
+  author: Pick<BlurbCard['author'], 'handle'>;
 };
 
 export function toGlanceCard(b: GlanceSource): GlanceCard {
   const topic = getTopic(b.topic)?.name;
-  const who = b.author.display_name || `@${b.author.handle}`;
+  const who = nameOf(b.author);
   const line1 = clip(topic ? `${who} · ${topic}` : who);
   const body = b.title || firstSentence(b.transcript) || 'New pod';
   return { line1, line2: clip(body) };
@@ -42,9 +43,9 @@ export function firstSentence(text: string | null | undefined): string {
   return (m ? m[1]! : text).trim();
 }
 
-/** What the hands-free narrator says before a pod plays: "Maya, venting. 48 seconds." */
+/** What the hands-free narrator says before a pod plays: "maya talks, venting. 48 seconds." */
 export function narratorIntro(b: GlanceSource & { is_anonymous?: boolean }): string {
-  const who = b.is_anonymous ? 'Someone anonymous' : b.author.display_name || b.author.handle;
+  const who = b.is_anonymous ? 'Someone anonymous' : spokenName(b.author.handle);
   const spoken = getTopic(b.topic)?.spoken;
   return `${who}${spoken ? `, ${spoken}` : ''}. ${spokenDuration(b.duration_ms)}.`;
 }
@@ -53,6 +54,6 @@ export function narratorIntro(b: GlanceSource & { is_anonymous?: boolean }): str
 export function whoIsThis(b: GlanceSource & { is_anonymous?: boolean; created_at?: string }): string {
   if (b.is_anonymous) return 'This one was posted anonymously.';
   const spoken = getTopic(b.topic)?.spoken;
-  const name = b.author.display_name || b.author.handle.replace(/[_.]/g, ' ');
+  const name = spokenName(b.author.handle);
   return `This is ${name}${spoken ? `, ${spoken}` : ''}.`;
 }
