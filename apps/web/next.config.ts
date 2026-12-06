@@ -1,6 +1,20 @@
 import path from 'node:path';
 import type { NextConfig } from 'next';
 
+/**
+ * Marketing pages that were retired when Poddn became a network for parents, and where their old
+ * URLs go now (test/marketing.test.ts checks every target exists).
+ */
+export const RETIRED_PAGES: [source: string, destination: string][] = [
+  ['/vs/x', '/vs/facebook-groups'],
+  ['/vs/clubhouse', '/vs/podcasts'],
+  ['/micro-podcasting', '/vs/podcasts'],
+  ['/why-micro-podcasting-now', '/why-poddn'],
+  ['/for/founders', '/why-poddn'],
+  ['/for/experts', '/not-an-influencer'],
+  ['/for/sports-fans', '/for/dads'],
+];
+
 const nextConfig: NextConfig = {
   // packages/core ships TypeScript source; Turbopack transpiles workspace packages,
   // listing it keeps webpack builds (and older tooling) working too.
@@ -11,6 +25,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   async rewrites() {
     return [{ source: '/@:handle', destination: '/u/:handle' }];
+  },
+  async redirects() {
+    return RETIRED_PAGES.map(([source, destination]) => ({ source, destination, permanent: true }));
   },
   async headers() {
     return [

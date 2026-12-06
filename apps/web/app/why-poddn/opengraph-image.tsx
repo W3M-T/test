@@ -6,5 +6,5 @@ export const contentType = 'image/png';
 export const alt = `Why ${BRAND.name}`;
 
 export default function Image() {
-  return brandOg({ eyebrow: `Why ${BRAND.name}`, lines: ['The case for', 'speaking your mind.'] });
+  return brandOg({ eyebrow: `Why ${BRAND.name}`, lines: ['Every kind of parent.', 'One place to talk.'] });
 }

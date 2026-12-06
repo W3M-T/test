@@ -6,12 +6,14 @@ import { getReadStore } from '@/lib/store';
 export const revalidate = 3600;
 
 const LAUNCH = '2026-12-04';
+/** Home and hub were rewritten for parents. */
+const PARENTS = '2026-12-06';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const fixed: MetadataRoute.Sitemap = [
-    { url: absoluteUrl('/'), lastModified: LAUNCH, changeFrequency: 'daily', priority: 1 },
+    { url: absoluteUrl('/'), lastModified: PARENTS, changeFrequency: 'daily', priority: 1 },
     { url: absoluteUrl('/listen'), lastModified: LAUNCH, changeFrequency: 'hourly', priority: 0.9 },
-    { url: absoluteUrl(HUB_PATH), lastModified: LAUNCH, changeFrequency: 'weekly', priority: 0.9 },
+    { url: absoluteUrl(HUB_PATH), lastModified: PARENTS, changeFrequency: 'weekly', priority: 0.9 },
     ...MARKETING_PAGES.map((p) => ({ url: absoluteUrl(p.path), lastModified: p.updated, changeFrequency: 'monthly' as const, priority: 0.8 })),
     ...['/guidelines', '/safety', '/support', '/privacy', '/terms'].map((path) => ({
       url: absoluteUrl(path), lastModified: LAUNCH, changeFrequency: 'yearly' as const, priority: 0.3,

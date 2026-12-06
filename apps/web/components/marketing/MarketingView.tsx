@@ -1,33 +1,32 @@
-import { BRAND, brandHue } from '@poddn/core';
-import Image, { type StaticImageData } from 'next/image';
+import { BRAND, brandHue, tagLabel } from '@poddn/core';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRightIcon } from '@/components/Icons';
 import { JsonLd } from '@/components/JsonLd';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 import { Aurora } from '@/components/Visuals';
-import { HUB_PATH, marketingPage, type Block, type MarketingPage, type PhotoKey } from '@/lib/marketing';
+import { HUB_PATH, marketingPage, type Block, type MarketingPage } from '@/lib/marketing';
 import { marketingJsonLd } from '@/lib/seo';
-import heard from '@/public/landing/heard.jpg';
-import take from '@/public/landing/take.jpg';
-import thoughts from '@/public/landing/thoughts.jpg';
-import carpenter from '@/public/pages/carpenter.jpg';
-import fan from '@/public/pages/fan.jpg';
-import founder from '@/public/pages/founder.jpg';
-import glasses from '@/public/pages/glasses.jpg';
-import hoodie from '@/public/pages/hoodie.jpg';
-import kitchen from '@/public/pages/kitchen.jpg';
-import nurse from '@/public/pages/nurse.jpg';
-
-const PHOTOS: Record<PhotoKey, StaticImageData> = { heard, take, thoughts, carpenter, fan, founder, glasses, hoodie, kitchen, nurse };
+import { PHOTOS } from './photos';
 
 export const HUB_NAME = `Why ${BRAND.name}`;
 
-export function MarketingCtas({ primary = 'Claim your @name' }: { primary?: string }) {
+export function MarketingCtas({ primary = 'Join free' }: { primary?: string }) {
   return (
     <div className="ctas">
       <Link href="/signup" className="btn btn-primary">{primary} <ArrowRightIcon size={18} /></Link>
-      <Link href="/listen" className="btn btn-glass">Hear it first</Link>
+      <Link href="/listen" className="btn btn-glass">Start listening</Link>
     </div>
+  );
+}
+
+/** "Hear #Moms" links into the feed, filtered to the page's parent tags. */
+function TagLinks({ tags }: { tags: string[] }) {
+  return (
+    <nav className="l-compare m-tags" aria-label="Hear pods">
+      <span>Hear it now:</span>
+      {tags.map((t) => <Link key={t} href={`/listen?tag=${t}`} className="pill">{tagLabel(t)}</Link>)}
+    </nav>
   );
 }
 
@@ -105,6 +104,7 @@ export function MarketingView({ page }: { page: MarketingPage }) {
               <h1>{page.h1[0]} <em>{page.h1[1]}</em></h1>
               <p className="lead">{page.lead}</p>
               <MarketingCtas />
+              {page.tags?.length ? <TagLinks tags={page.tags} /> : null}
             </div>
             {photo && page.photo && (
               <div className="l-photo">
@@ -150,7 +150,7 @@ export function MarketingView({ page }: { page: MarketingPage }) {
             <div className="copy">
               <span className="eyebrow">Your turn</span>
               <h2><em>{BRAND.tagline}</em></h2>
-              <p className="sub">Claim your @name before someone else does.</p>
+              <p className="sub">Free to join. Only your @username is shown, and there’s no camera, ever.</p>
               <MarketingCtas />
             </div>
           </div>

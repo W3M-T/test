@@ -1,4 +1,4 @@
-import { brandHue } from '@poddn/core';
+import { BRAND, brandHue } from '@poddn/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRightIcon } from '@/components/Icons';
@@ -6,11 +6,11 @@ import { JsonLd } from '@/components/JsonLd';
 import { HUB_NAME, MarketingCtas } from '@/components/marketing/MarketingView';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 import { Aurora } from '@/components/Visuals';
-import { GROUP_LABELS, HUB_PATH, MARKETING_PAGES, pagesIn, type Group } from '@/lib/marketing';
+import { GROUP_LABELS, GROUPS, HUB_PATH, MARKETING_PAGES, pagesIn } from '@/lib/marketing';
 import { breadcrumbs, itemListJsonLd, SITE_DESCRIPTION } from '@/lib/seo';
 
-const TITLE = 'Why Poddn: vs. Podcasts, TikTok, X and Clubhouse';
-const DESCRIPTION = 'The case for Poddn, voice-first social for people with opinions. Head-to-head comparisons, who it’s for, and why micro-podcasting works now.';
+const TITLE = 'Why Poddn: The Voice Network for Every Kind of Parent';
+const DESCRIPTION = 'Moms, dads, grandparents, step-parents, single parents, foster and adoptive parents and guardians: find your page, and see how Poddn compares.';
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -19,8 +19,6 @@ export const metadata: Metadata = {
   openGraph: { type: 'website', url: HUB_PATH, title: TITLE, description: DESCRIPTION },
   twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION },
 };
-
-const GROUPS: Group[] = ['vs', 'why', 'for'];
 
 export default function WhyPoddn() {
   return (
@@ -34,8 +32,8 @@ export default function WhyPoddn() {
           <div className="container m-hero-grid solo">
             <div>
               <span className="eyebrow">{HUB_NAME}</span>
-              <h1>The case for <em>speaking your mind.</em></h1>
-              <p className="lead">Why voice beats video and text. Why short beats long. Why now. Pick your angle.</p>
+              <h1>Every kind of parent. <em>One place to talk it out.</em></h1>
+              <p className="lead">Moms, dads, grandparents, step-parents, single parents, foster and adoptive parents, guardians. Find your page, or see how {BRAND.name} compares.</p>
               <MarketingCtas />
             </div>
           </div>
@@ -43,7 +41,7 @@ export default function WhyPoddn() {
         <div className="container m-body">
           <aside className="m-answer" aria-label="The short answer">
             <span className="eyebrow">The short answer</span>
-            <p>{SITE_DESCRIPTION} No camera, no editing, and reach is earned per pod, not per follower.</p>
+            <p>{SITE_DESCRIPTION} Pods run from a few seconds to 3 minutes, only your @username is shown, and reach is earned per pod, not per follower.</p>
           </aside>
           {GROUPS.map((g) => (
             <section className="m-block" key={g}>
