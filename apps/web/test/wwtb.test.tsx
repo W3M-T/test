@@ -10,7 +10,7 @@ import { GET as robotsGet } from '@/app/wwtb/robots.txt/route';
 import { metadata as wwtbMeta } from '@/app/wwtb/layout';
 import { AdminView } from '@/components/wwtb/Admin';
 import { BoardView } from '@/components/wwtb/Board';
-import { CodeForm, formatCode, SignInCard } from '@/components/wwtb/Gate';
+import { CodeForm, formatCode, JoinForm, SignInCard } from '@/components/wwtb/Gate';
 import { codeLink } from '@/components/wwtb/Admin';
 import { PastListView, PastWeekView, RundownView } from '@/components/wwtb/Rundown';
 import { TopicForm } from '@/components/wwtb/TopicForm';
@@ -45,7 +45,8 @@ describe('WWTB host routing', () => {
     expect(wwtbRewritePath('/admin')).toBe('/wwtb/admin');
     expect(wwtbRewritePath('/robots.txt')).toBe('/wwtb/robots.txt');
     expect(wwtbRewritePath('/record')).toBe('/wwtb/record'); // Poddn pages don't show on the WWTB host
-    for (const p of ['/_next/static/x.js', '/api/auth/login', '/api/auth/signup', '/auth/callback', '/forgot-password', '/reset-password', '/login', '/signup', '/terms', '/privacy', '/guidelines']) expect(wwtbRewritePath(p)).toBeNull();
+    expect(wwtbRewritePath('/signup')).toBe('/wwtb/signup'); // no open sign-up there: join with a code
+    for (const p of ['/_next/static/x.js', '/api/auth/login', '/api/auth/wwtb-join', '/auth/callback', '/forgot-password', '/reset-password']) expect(wwtbRewritePath(p)).toBeNull();
   });
 
   it('proxy: rewrites with noindex, no-referrer, no-store and a nonce CSP on wwtb.poddn.com', () => {
@@ -198,10 +199,21 @@ describe('WWTB screens', () => {
     expect(html).not.toContain('Team only');
   });
 
-  it('sign-in card: offers sign-up and shows a saved team code', () => {
+  it('sign-in card: joining is by team code only, not open sign-up', () => {
     const html = renderToStaticMarkup(<SignInCard sb={{} as never} onSignedIn={() => {}} code="ABCD-EFGH" onCreate={() => {}} />);
-    expect(html).toContain('Create an account');
+    expect(html).toContain('Have a team code?');
+    expect(html).toContain('Join here');
+    expect(html).not.toContain('Create an account');
     expect(html).toContain('Team code <b>ABCD-EFGH</b> is saved');
+  });
+
+  it('join form: starts with the code', () => {
+    const html = renderToStaticMarkup(<JoinForm sb={{} as never} initialCode="ABCD-EFGH" onJoined={() => {}} onBack={() => {}} />);
+    expect(html).toContain('Join with your team code');
+    expect(html).toContain('value="ABCD-EFGH"');
+    expect(html).toContain('Continue');
+    expect(html).toContain('I already have a Poddn account');
+    expect(html).not.toContain('type="password"'); // email and password come after the code checks out
   });
 
   it('signed in but not on the roster: asks for the team code', () => {
