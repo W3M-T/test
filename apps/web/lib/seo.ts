@@ -5,7 +5,10 @@ import { HUB_PATH, type MarketingPage } from '@/lib/marketing';
 
 /** One-sentence definition used for the homepage, JSON-LD and llms.txt. */
 export const SITE_DESCRIPTION =
-  'Poddn is micro-podcasting for everyone: record a pod in seconds, say what you think, and get heard by real people on your phone, earbuds, smart glasses or Alexa.';
+  'Poddn is a voice network for every kind of parent. Moms, dads, grandparents, step-parents, foster parents and guardians share short pods. No camera, ever.';
+
+/** Who Poddn is for (schema.org audience). */
+export const AUDIENCE = 'Parents of every kind: moms, dads, grandparents, step-parents, single parents, foster and adoptive parents, guardians and kinship carers';
 
 export function absoluteUrl(path = '/'): string {
   return `${publicEnv().siteUrl}${path === '/' ? '' : path}`;
@@ -60,6 +63,7 @@ export function homeJsonLd() {
     applicationCategory: 'SocialNetworkingApplication',
     operatingSystem: 'Web',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    audience: { '@type': 'Audience', audienceType: AUDIENCE },
     publisher: publisher(),
   };
 }
