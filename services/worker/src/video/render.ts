@@ -8,9 +8,9 @@ import { join } from 'node:path';
 import type { TranscriptSegment } from '@poddn/core';
 import { run } from '../audio/ffmpeg';
 import { chunkCaptions, toAss } from './captions';
-import { fontsDir, type FrameInput, LAYOUT, renderFrames, VIDEO_HEIGHT, VIDEO_WIDTH } from './frame';
+import { fontsDir, type FrameInput, LAYOUT, OUTPUT_SCALE, renderFrames, VIDEO_HEIGHT, VIDEO_WIDTH } from './frame';
 
-export const VIDEO_FPS = 30;
+export const VIDEO_FPS = 24;
 
 export interface VideoArgsInput {
   base: string;
@@ -31,7 +31,10 @@ function filterPath(p: string): string {
 
 /** The ffmpeg argument list (pure, so it can be tested without running ffmpeg). */
 export function videoArgs(i: VideoArgsInput): string[] {
-  const { wave } = LAYOUT;
+  // Waveform position in output pixels (the captions' .ass file scales itself from 1080x1920).
+  const wave = Object.fromEntries(
+    (['x', 'y', 'w', 'h'] as const).map((k) => [k, Math.round(LAYOUT.wave[k] * OUTPUT_SCALE)]),
+  ) as { x: number; y: number; w: number; h: number };
   const d = Math.max(0.5, i.durationMs / 1000).toFixed(3);
   // Both frames are decoded once and repeated in memory (loop filter), not re-read per frame.
   // Converted to yuv420p before looping, so the per-frame work (overlay, captions) never touches RGB.

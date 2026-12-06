@@ -9,13 +9,21 @@ import { Resvg } from '@resvg/resvg-js';
 import { accentGradient, BRAND, brandHue, LOGO, logoSvg } from '@poddn/core';
 import satori from 'satori';
 
+/** The frame is laid out at 1080x1920… */
 export const VIDEO_WIDTH = 1080;
 export const VIDEO_HEIGHT = 1920;
+/** …and output at 720x1280 (HD; what Reels/TikTok show anyway), which renders ~2.5x faster. */
+export const OUTPUT_WIDTH = 720;
+export const OUTPUT_HEIGHT = 1280;
+export const OUTPUT_SCALE = OUTPUT_WIDTH / VIDEO_WIDTH;
 
-/** Where things sit on the frame (px). Kept clear of the top/bottom bands TikTok/Reels cover. */
+/**
+ * Where things sit on the 1080x1920 layout (px). Kept clear of the top/bottom bands TikTok/Reels
+ * cover. Waveform numbers are multiples of 3, so they stay whole and even at 720x1280.
+ */
 export const LAYOUT = {
   padX: 84,
-  wave: { x: 84, y: 1010, w: 912, h: 170, bars: 48 },
+  wave: { x: 84, y: 1008, w: 912, h: 168, bars: 48 },
   captionTop: 1250,
   captionSize: 72,
 } as const;
@@ -163,7 +171,7 @@ function tree(input: FrameInput, played: boolean): Node {
 
 async function renderPng(input: FrameInput, played: boolean): Promise<Buffer> {
   const svg = await satori(tree(input, played) as never, { width: VIDEO_WIDTH, height: VIDEO_HEIGHT, fonts: fonts() });
-  return Buffer.from(new Resvg(svg, { fitTo: { mode: 'original' }, font: { loadSystemFonts: false } }).render().asPng());
+  return Buffer.from(new Resvg(svg, { fitTo: { mode: 'width', value: OUTPUT_WIDTH }, font: { loadSystemFonts: false } }).render().asPng());
 }
 
 export async function renderFrames(input: FrameInput): Promise<Frames> {

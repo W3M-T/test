@@ -67,7 +67,8 @@ describe('ffmpeg arguments', () => {
   it('wipes the waveform with the playhead, burns captions, copies AAC, streams from the start', () => {
     const args = videoArgs({ base: '/t/base.png', played: '/t/played.png', audio: '/t/a.m4a', ass: '/t/c.ass', fonts: '/f', out: '/t/o.mp4', durationMs: 48_000 });
     const graph = args[args.indexOf('-filter_complex') + 1]!;
-    expect(graph).toContain("x='84+912*min(t/48.000\\,1)'");
+    expect(graph).toContain("x='56+608*min(t/48.000\\,1)'"); // 720x1280 output
+    expect(graph).toContain('crop=608:112:');
     expect(graph).toContain("subtitles='/t/c.ass':fontsdir='/f'");
     expect(graph).toContain('format=yuv420p,loop=loop=-1:size=1:start=0');
     expect(args.join(' ')).toContain('-c:v libx264');
@@ -133,7 +134,7 @@ describe('render_video job', () => {
 });
 
 describe('renderVideo (real ffmpeg)', () => {
-  it('makes a 1080x1920 H.264/AAC MP4 as long as the pod, with captions', async () => {
+  it('makes a 720x1280 H.264/AAC MP4 as long as the pod, with captions', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'poddn-video-test-'));
     const audioPath = join(dir, 'a.m4a');
     await run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=f=220:r=48000:d=2.5', '-ac', '1', '-c:a', 'aac', '-b:a', '64k', audioPath]);
@@ -145,7 +146,7 @@ describe('renderVideo (real ffmpeg)', () => {
     await writeFile(out, mp4);
     const { stdout } = await run('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name,width,height,pix_fmt:format=duration', '-of', 'json', out]);
     const info = JSON.parse(stdout.toString()) as { streams: Record<string, unknown>[]; format: { duration: string } };
-    expect(info.streams.find((s) => s.codec_type === 'video')).toMatchObject({ codec_name: 'h264', width: 1080, height: 1920, pix_fmt: 'yuv420p' });
+    expect(info.streams.find((s) => s.codec_type === 'video')).toMatchObject({ codec_name: 'h264', width: 720, height: 1280, pix_fmt: 'yuv420p' });
     expect(info.streams.find((s) => s.codec_type === 'audio')).toMatchObject({ codec_name: 'aac' });
     expect(Math.abs(Number(info.format.duration) - 2.5)).toBeLessThan(0.15);
     // faststart: the moov atom comes before the media data, so it plays while downloading.
