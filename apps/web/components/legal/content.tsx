@@ -1,12 +1,14 @@
 /**
- * Poddn legal + trust documents (drafts pending counsel review). Every number comes from
- * @poddn/core or lib/legal.ts so the policies can't drift from the product.
+ * Poddn legal + trust documents. Every number comes from @poddn/core or lib/legal.ts so the
+ * policies can't drift from the product. Kids' privacy and getting help live in Care.tsx and
+ * appear only in the Terms, the Privacy Policy and the window on your own profile.
  */
 import { formatDuration, MAX_BLURB_MS } from '@poddn/core';
 import {
   ANON_DAILY_LIMIT, ANON_MIN_ACCOUNT_DAYS, ANON_MIN_AGE, BRAND, HANDLE_CHANGE_COOLDOWN_DAYS, LEGAL, MIN_AGE,
   MODERATION_SLA_HOURS, PAIRING_TTL_MINUTES, PROCESSORS, REPORT_REASONS, SAFETY_EMAIL, SUPPORT_EMAIL,
 } from '@/lib/legal';
+import { GettingHelp, KidsPrivacy } from './Care';
 import { H2, LegalDoc } from './LegalDoc';
 
 const N = BRAND.name;
@@ -20,11 +22,12 @@ export function PrivacyContent() {
   return (
     <LegalDoc
       title="Privacy Policy"
-      intro={<p>{N} is a social network for the spoken word. Your voice is personal, so this policy explains exactly what we collect, why, who helps us process it, how long we keep it, and the controls you have.</p>}
+      intro={<p>{N} is a voice network for parents and caregivers. Your voice is personal, so this policy explains exactly what we collect, why, who helps us process it, how long we keep it, and the controls you have.</p>}
       sections={[
         { id: 'collect', label: 'What we collect' }, { id: 'use', label: 'How we use it' }, { id: 'voice', label: 'Your voice' },
         { id: 'anonymous', label: 'Anonymous posts' }, { id: 'devices', label: 'Devices & Alexa' }, { id: 'processors', label: 'Who processes it' },
-        { id: 'retention', label: 'How long we keep it' }, { id: 'rights', label: 'Your rights' }, { id: 'children', label: 'Children' }, { id: 'contact', label: 'Contact' },
+        { id: 'retention', label: 'How long we keep it' }, { id: 'rights', label: 'Your rights' }, { id: 'kids', label: 'Kids’ privacy' },
+        { id: 'help', label: 'Getting help' }, { id: 'contact', label: 'Contact' },
       ]}
     >
       <H2 id="collect">What we collect</H2>
@@ -43,6 +46,7 @@ export function PrivacyContent() {
         <li>To rank the feed. Ranking uses how people listen (completion, replays, replies, follows), the categories and tags you’re interested in, and freshness. Follower count is not a ranking input.</li>
         <li>To keep people safe: automated screening of transcripts, titles, captions, comments and profile text, plus human review of reports.</li>
         <li>To understand and improve {N} with first-party analytics stored in our own database. We don’t use third-party advertising trackers and we don’t sell or rent your personal information.</li>
+        <li>Authorized {N} staff can see account details (including your email address) and activity in internal tools, only to support you, keep people safe and run the service. Staff never see your password, and your date of birth is never shown.</li>
       </ul>
 
       <H2 id="voice">Your voice</H2>
@@ -89,11 +93,14 @@ export function PrivacyContent() {
         <li>Depending on where you live (for example under GDPR or CCPA/CPRA) you may also have the right to object, restrict processing, and complain to a data protection authority. Email {mail(SUPPORT_EMAIL, 'Privacy request')} and we’ll respond within 30 days.</li>
       </ul>
 
-      <H2 id="children">Children</H2>
-      <p>You must be at least {MIN_AGE} to use {N} (older where local law requires), and {ANON_MIN_AGE}+ to post anonymously. We don’t knowingly collect data from children under {MIN_AGE}; if we learn we have, we delete the account. Parents can contact {mail(SAFETY_EMAIL, 'Underage account')}.</p>
+      <H2 id="kids">Kids’ privacy</H2>
+      <KidsPrivacy />
+
+      <H2 id="help">Getting help</H2>
+      <GettingHelp />
 
       <H2 id="contact">Contact</H2>
-      <p>{LEGAL.entity}. Privacy questions: {mail(SUPPORT_EMAIL, 'Privacy question')}. We’ll post changes here and notify you in the app before material changes take effect.</p>
+      <p>{N} is operated by {LEGAL.entity}, {LEGAL.address}. Privacy questions: {mail(SUPPORT_EMAIL, 'Privacy question')}. We’ll post changes here and notify you in the app before material changes take effect.</p>
     </LegalDoc>
   );
 }
@@ -106,8 +113,9 @@ export function TermsContent() {
       intro={<p>These terms are an agreement between you and {LEGAL.entity} (“{N}”, “we”). By creating an account or using {N} — in the app, on the web, through Alexa, glasses or a headset — you agree to them.</p>}
       sections={[
         { id: 'eligibility', label: 'Who can use Poddn' }, { id: 'account', label: 'Your account' }, { id: 'content', label: 'Your content' },
-        { id: 'rules', label: 'Rules' }, { id: 'voices', label: 'Voices & AI' }, { id: 'anonymous', label: 'Anonymous posting' },
-        { id: 'moderation', label: 'Moderation & appeals' }, { id: 'ip', label: 'Copyright' }, { id: 'ending', label: 'Ending' }, { id: 'legal', label: 'Legal terms' },
+        { id: 'rules', label: 'Rules' }, { id: 'kids', label: 'Kids’ privacy' }, { id: 'voices', label: 'Voices & AI' }, { id: 'anonymous', label: 'Anonymous posting' },
+        { id: 'moderation', label: 'Moderation & appeals' }, { id: 'help', label: 'Getting help' }, { id: 'ip', label: 'Copyright' }, { id: 'ending', label: 'Ending' },
+        { id: 'legal', label: 'Legal terms' },
       ]}
     >
       <H2 id="eligibility">Who can use {N}</H2>
@@ -127,6 +135,9 @@ export function TermsContent() {
       <H2 id="rules">Rules</H2>
       <p>Follow the <a href="/guidelines">Community Guidelines</a>. In short: no harassment, hate, threats, sexual content involving minors, sexual content without consent, promotion of self-harm, illegal activity, spam, impersonation, or infringing content. Don’t interfere with the service, scrape it, manipulate the feed (for example fake listens or coordinated accounts), or access accounts that aren’t yours.</p>
 
+      <H2 id="kids">Your kids’ privacy</H2>
+      <KidsPrivacy />
+
       <H2 id="voices">Voices and AI</H2>
       <ul>
         <li><b>No voice cloning or impersonation.</b> Don’t post audio that uses an AI-synthesized, cloned or edited voice of a real person, or that imitates someone to mislead listeners.</li>
@@ -135,10 +146,13 @@ export function TermsContent() {
       </ul>
 
       <H2 id="anonymous">Anonymous posting</H2>
-      <p>Anonymous posting is a privilege for adults ({ANON_MIN_AGE}+) with accounts at least {ANON_MIN_ACCOUNT_DAYS} days old, limited to {ANON_DAILY_LIMIT} anonymous pods per day. Anonymous is not a shield: our moderators can see who posted, abuse in anonymous posts counts against your account, and we may lose the ability to post anonymously.</p>
+      <p>Anonymous posting is a privilege for adults ({ANON_MIN_AGE}+) with accounts at least {ANON_MIN_ACCOUNT_DAYS} days old, limited to {ANON_DAILY_LIMIT} anonymous pods per day. Anonymous is not a shield: our moderators can see who posted, abuse in anonymous posts counts against your account, and you may lose the ability to post anonymously.</p>
 
       <H2 id="moderation">Moderation, enforcement and appeals</H2>
       <p>We use automated screening and human review. We may remove content, limit its distribution, issue warnings, suspend or ban accounts, and preserve or report content to authorities when the law requires. We aim to review reports within {MODERATION_SLA_HOURS} hours. If we take action you’ll be told why in the app; you can appeal by emailing {mail(SAFETY_EMAIL, 'Appeal')} within 30 days, and a different person will review it.</p>
+
+      <H2 id="help">Getting help</H2>
+      <GettingHelp />
 
       <H2 id="ip">Copyright</H2>
       <p>We respond to copyright complaints and remove infringing content. See <a href="/safety#copyright">how to send a complaint</a>. Repeat infringers lose their accounts.</p>
@@ -150,11 +164,11 @@ export function TermsContent() {
       <ul>
         <li>{N} is provided “as is”. To the extent the law allows, we disclaim implied warranties and aren’t liable for indirect or consequential damages; our total liability is limited to the greater of $100 or what you paid us in the last 12 months.</li>
         <li>You’ll indemnify us for claims arising from content you post or your violation of these terms.</li>
-        <li>Governing law and venue: {LEGAL.governingLaw}.</li>
+        <li>These terms are governed by the laws of the State of {LEGAL.governingState}, without regard to its conflict-of-law rules. Any dispute will be resolved only in the state or federal courts located in {LEGAL.venue}, and you and we consent to their jurisdiction. If the law where you live gives you the right to bring a claim in your local courts, these terms don’t take that away.</li>
         <li>We’ll give notice in the app before material changes. Continuing to use {N} after they take effect means you accept them.</li>
         <li>Apple, Google and Amazon aren’t parties to these terms and have no responsibility for {N}.</li>
       </ul>
-      <p>Questions: {mail(SUPPORT_EMAIL, 'Terms question')}.</p>
+      <p>Questions: {mail(SUPPORT_EMAIL, 'Terms question')}. Legal notices: {LEGAL.entity}, {LEGAL.address}.</p>
     </LegalDoc>
   );
 }
@@ -181,7 +195,7 @@ export function GuidelinesContent() {
       <ul>
         <li><b>No threats or incitement to violence,</b> and no glorifying violent extremists or attacks.</li>
         <li><b>Zero tolerance for child sexual exploitation.</b> Any sexualization of minors is removed, the account is banned, and we report it to the National Center for Missing &amp; Exploited Children (NCMEC).</li>
-        <li><b>No promotion of suicide, self-harm or eating disorders.</b> Talking about your own struggles is allowed and matters; we may add support resources.</li>
+        <li><b>No promotion of suicide, self-harm or eating disorders.</b> Talking about your own struggles is allowed and matters.</li>
         <li><b>No illegal activity</b> or sale of regulated goods (drugs, weapons, counterfeit items).</li>
       </ul>
 
@@ -210,17 +224,12 @@ export function SafetyContent() {
   return (
     <LegalDoc
       title="Safety on Poddn"
-      intro={<p>How to report, block, get help, and how we handle the most serious cases.</p>}
+      intro={<p>How to report and block, and how we handle the most serious cases.</p>}
       sections={[
-        { id: 'crisis', label: 'In crisis?' }, { id: 'report', label: 'Report' }, { id: 'block', label: 'Block' },
+        { id: 'report', label: 'Report' }, { id: 'block', label: 'Block' },
         { id: 'anonymous', label: 'Anonymous posts' }, { id: 'csam', label: 'Child safety' }, { id: 'law', label: 'Law enforcement' }, { id: 'copyright', label: 'Copyright' },
       ]}
     >
-      <H2 id="crisis">If you or someone else is in danger</H2>
-      <div className="callout urgent">
-        <p style={{ margin: 0 }}>If someone is in immediate danger, call your local emergency number (911 in the US). In the US you can call or text <b>988</b> (Suicide &amp; Crisis Lifeline) or text <b>HOME</b> to <b>741741</b> (Crisis Text Line). Outside the US, find a helpline at <a href="https://findahelpline.com" rel="noopener noreferrer">findahelpline.com</a>.</p>
-      </div>
-
       <H2 id="report">Report something</H2>
       <p>Use the <b>⋯</b> menu on any pod, comment or profile and choose <b>Report</b>. Reports are confidential — the person you report isn’t told who reported them. You can report for:</p>
       <ul>{REPORT_REASONS.map((r) => <li key={r.id}>{r.label}</li>)}</ul>
@@ -239,7 +248,7 @@ export function SafetyContent() {
       <p>We require valid legal process to disclose user information, except in emergencies involving imminent risk of death or serious injury. Send requests to {mail(SAFETY_EMAIL, 'Law enforcement request')}. We notify users of requests where legally permitted.</p>
 
       <H2 id="copyright">Copyright complaints</H2>
-      <p>If you believe content on {N} infringes your copyright, email {mail(SAFETY_EMAIL, 'Copyright complaint')}. Include:</p>
+      <p>If you believe content on {N} infringes your copyright, email {mail(SAFETY_EMAIL, 'Copyright complaint')} or write to {LEGAL.entity}, {LEGAL.address}. Include:</p>
       <ol>
         <li>Your physical or electronic signature.</li>
         <li>Identification of the copyrighted work.</li>

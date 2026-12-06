@@ -1,11 +1,9 @@
 /**
- * Frame for legal/trust documents: title, draft banner, date and a section index.
+ * Frame for legal/trust documents: title, date and a section index.
  * Plain anchors only (no next/link) so it renders anywhere, including tests.
  */
 import type { ReactNode } from 'react';
-import { LEGAL_DRAFT_DATE } from '@/lib/legal';
-
-export const DRAFT_BANNER_TEXT = 'Draft — pending legal review. This page describes how Poddn is designed to work and will be finalized before public launch.';
+import { LEGAL_UPDATED } from '@/lib/legal';
 
 export function LegalDoc({ title, intro, sections, children }: {
   title: string;
@@ -16,11 +14,7 @@ export function LegalDoc({ title, intro, sections, children }: {
   return (
     <article className="prose" data-legal-doc>
       <h1>{title}</h1>
-      <p className="updated">Last updated: {LEGAL_DRAFT_DATE}</p>
-      <div className="draft-banner" role="note" data-draft-banner>
-        <strong>Draft</strong>
-        <span>{DRAFT_BANNER_TEXT.replace(/^Draft — p/, 'P')}</span>
-      </div>
+      <p className="updated">Last updated: {LEGAL_UPDATED}</p>
       {intro}
       {sections && sections.length > 0 && (
         <nav aria-label="On this page">

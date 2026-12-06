@@ -61,9 +61,7 @@ export default function Report() {
           <View style={styles.urgent}>
             <Icon name="flag" size={16} color={colors.warning} />
             <Text style={styles.urgentText}>
-              {reason === 'self_harm'
-                ? 'If someone is in immediate danger, call your local emergency number. In the US you can call or text 988.'
-                : 'This goes to the front of our queue. If someone is in immediate danger, contact local emergency services.'}
+              This goes to the front of our queue.
             </Text>
           </View>
         )}

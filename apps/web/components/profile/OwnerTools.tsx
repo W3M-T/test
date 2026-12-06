@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { FollowButton } from '@/components/FollowButton';
 import { MicIcon } from '@/components/Icons';
+import { CareNotice } from '@/components/profile/CareNotice';
 import { EditProfileButton } from '@/components/profile/EditProfile';
 import { SafetyMenu } from '@/components/safety/Safety';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
@@ -45,6 +46,7 @@ export function ProfileActions({ profileId, handle, initialFollow, name, bio, av
           <EditProfileButton userId={profileId} handle={handle} name={name} bio={bio} avatarUrl={avatarUrl} onSaved={setSaved} />
         </div>
         {saved && <span className="faint" role="status" style={{ fontSize: 13, textAlign: 'center' }}>{saved}</span>}
+        <CareNotice />
       </div>
     );
   }

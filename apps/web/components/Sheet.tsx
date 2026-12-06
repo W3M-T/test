@@ -11,7 +11,10 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   // Once per opening: focus inside, Escape closes, focus goes back where it was on close.
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    ref.current?.querySelector<HTMLElement>('input, textarea, button:not([data-close]), a')?.focus();
+    // [data-autofocus] wins, focused without scrolling (so a long sheet still opens at the top).
+    const preferred = ref.current?.querySelector<HTMLElement>('[data-autofocus]');
+    if (preferred) preferred.focus({ preventScroll: true });
+    else ref.current?.querySelector<HTMLElement>('input, textarea, button:not([data-close]), a')?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close.current(); } };
     window.addEventListener('keydown', onKey);
     return () => { window.removeEventListener('keydown', onKey); before?.focus?.(); };
