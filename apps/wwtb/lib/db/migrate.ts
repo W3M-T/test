@@ -2,17 +2,15 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Db } from './index.ts';
 
-export const MIGRATIONS_DIR = path.join(
-  process.env.WWTB_APP_DIR ?? process.cwd(),
-  'supabase',
-  'migrations',
-);
+// Read from disk at runtime. Only PGlite (tests, local dev) migrates automatically; production runs
+// `npm run db:migrate` or the SQL editor, so the files need not be bundled.
+export const MIGRATIONS_DIR = path.join(/*turbopackIgnore: true*/ process.env.WWTB_APP_DIR ?? process.cwd(), 'supabase', 'migrations');
 
 export function migrationFiles(dir = MIGRATIONS_DIR): { name: string; sql: string }[] {
-  return readdirSync(dir)
+  return readdirSync(/*turbopackIgnore: true*/ dir)
     .filter((f) => f.endsWith('.sql'))
     .sort()
-    .map((name) => ({ name, sql: readFileSync(path.join(dir, name), 'utf8') }));
+    .map((name) => ({ name, sql: readFileSync(/*turbopackIgnore: true*/ path.join(dir, name), 'utf8') }));
 }
 
 /** Applies every migration not yet recorded in schema_migrations, each in its own transaction. */

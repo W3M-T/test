@@ -16,7 +16,6 @@ export type FieldErrors = Partial<Record<keyof TopicInput, string>>;
 
 /** Collapses control characters (keeps newlines in descriptions) and trims. */
 function clean(s: string, keepNewlines: boolean): string {
-  // eslint-disable-next-line no-control-regex
   const re = keepNewlines ? /[\u0000-\u0009\u000b-\u001f\u007f]/g : /[\u0000-\u001f\u007f]/g;
   return s.replace(re, ' ').trim();
 }

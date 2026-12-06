@@ -101,7 +101,7 @@ export class FakeProvider implements SummaryProvider {
  * used if OPENAI_API_KEY is present, and the fake provider otherwise (never on Vercel, where a
  * missing key shows "Summary unavailable" instead of fake text).
  */
-export function providerFromEnv(env: NodeJS.ProcessEnv = process.env): SummaryProvider {
+export function providerFromEnv(env: Record<string, string | undefined> = process.env): SummaryProvider {
   const choice = (env.AI_PROVIDER ?? '').trim().toLowerCase();
   if (choice === 'fake') return new FakeProvider('ok');
   if (choice === 'fake-fail') return new FakeProvider('fail');

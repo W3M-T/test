@@ -43,7 +43,9 @@ export async function runSummary(db: Db, topicId: number, deps: SummaryDeps): Pr
 
   let pageText: string | null = null;
   let descriptionOnly = false;
-  if (t.link) {
+  if (t.link && process.env.LINK_FETCH === 'off') {
+    descriptionOnly = true;
+  } else if (t.link) {
     try {
       pageText = await (deps.fetchPage ?? fetchPageText)(t.link);
     } catch {

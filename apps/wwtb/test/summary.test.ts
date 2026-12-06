@@ -143,10 +143,10 @@ describe('providers', () => {
   });
 
   it('are picked by the env switch', () => {
-    expect(providerFromEnv({ AI_PROVIDER: 'fake' } as NodeJS.ProcessEnv).name).toBe('fake');
-    expect(providerFromEnv({ AI_PROVIDER: 'openai', OPENAI_API_KEY: 'x' } as NodeJS.ProcessEnv).name).toBe('openai');
-    expect(providerFromEnv({} as NodeJS.ProcessEnv).name).toBe('fake');
-    expect(providerFromEnv({ VERCEL: '1' } as NodeJS.ProcessEnv).name).toBe('openai');
+    expect(providerFromEnv({ AI_PROVIDER: 'fake' }).name).toBe('fake');
+    expect(providerFromEnv({ AI_PROVIDER: 'openai', OPENAI_API_KEY: 'x' }).name).toBe('openai');
+    expect(providerFromEnv({}).name).toBe('fake');
+    expect(providerFromEnv({ VERCEL: '1' }).name).toBe('openai');
   });
 
   it('clean output to plain text of about 60 words', () => {
