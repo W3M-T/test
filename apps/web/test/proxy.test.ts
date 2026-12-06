@@ -20,8 +20,13 @@ describe('hasSessionCookie', () => {
 });
 
 describe('proxy: signed-in visitors start on /record', () => {
-  it('only runs on the landing page', () => {
-    expect(config.matcher).toBe('/');
+  it('runs on the landing page (and on WWTB paths; see wwtb.test.tsx), not on other pages', () => {
+    expect(config.matcher[0]).toBe('/');
+    expect(config.matcher.filter((m) => typeof m === 'string')).toEqual(['/', '/wwtb', '/wwtb/:path*']);
+  });
+  it('leaves other pages alone', () => {
+    const res = proxy(req('sb-hrfclqvdkhvrnhpmsnfm-auth-token=base64-abc', '/record'));
+    expect(res.headers.get('location')).toBeNull();
   });
   it('redirects a signed-in visit to "/" to /record, keeping the query, uncached', () => {
     const res = proxy(req('sb-hrfclqvdkhvrnhpmsnfm-auth-token=base64-abc', '/?utm_source=x'));

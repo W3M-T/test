@@ -1,9 +1,0 @@
-.next/
-out/
-next-env.d.ts
-.data/
-.env
-.env.*
-!.env.example
-e2e/.artifacts/
-*.tsbuildinfo

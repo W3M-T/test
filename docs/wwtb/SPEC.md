@@ -2,6 +2,14 @@
 
 WWTB is a private weekly topic board for a five-person podcast team, served at **wwtb.poddn.com**. The team collects topics all week, reads an AI summary of each, and picks the final five for the Monday show. It is a **separate app** from poddn.com: its own Vercel project, its own database, its own login. WWTB stands for "What We Talkn About" (spelled that way on purpose).
 
+> **Change of plan (decided after this brief was written): WWTB is part of Poddn, like the admin
+> dashboard.** Same Supabase database, same Vercel project (wwtb.poddn.com is a second domain on it),
+> same Railway worker, and people sign in with their **Poddn accounts**. That replaces, below: the
+> separate Vercel project and database, the email + access-code sign-in (codes, code rotation,
+> sign-in throttling, the seed script and `ADMIN_EMAIL`), and the daily cron. The admin links each
+> roster row to a Poddn account instead of sending codes; unlinking or deactivating removes access at
+> once. Everything else in this brief stands. See [`README.md`](README.md) for how it is built.
+
 This file is the build brief. The screens are in [`design/`](design/) (screenshots as `.jpg`, source as `.dc.html`, stylesheet as `wwtb-design.css`). Read both before writing code.
 
 ## Decisions already made
