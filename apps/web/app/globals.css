@@ -97,7 +97,7 @@ button { font: inherit; color: inherit; }
   0% { transform: translate3d(0, 0, 0) scale(1); }
   100% { transform: translate3d(6vmax, 4vmax, 0) scale(1.12); }
 }
-@media (prefers-reduced-motion: reduce) { .aurora i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .aurora i, .share-preview span { animation: none; } }
 
 .orb { position: relative; width: var(--orb, 240px); aspect-ratio: 1; display: grid; place-items: center; }
 .orb .ring {
@@ -687,6 +687,16 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 .sheet h2 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
 .sheet-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 .sheet-textarea { height: auto; min-height: 84px; padding: 12px 16px; resize: vertical; }
+.share-video { display: flex; gap: 16px; align-items: center; }
+.share-preview { flex: none; width: 112px; aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; display: grid; place-items: center; padding: 8px; text-align: center; font-size: 12.5px; color: var(--text-3); background: #000; border: 1px solid var(--glass-border); }
+.share-preview video { width: calc(100% + 16px); height: calc(100% + 16px); margin: -8px; object-fit: cover; display: block; }
+.share-preview[data-state='loading'] span, .share-preview[data-state='rendering'] span { animation: share-pulse 1.4s ease-in-out infinite; }
+@keyframes share-pulse { 50% { opacity: 0.45; } }
+.share-video-copy { display: flex; flex-direction: column; gap: 6px; font-size: 14.5px; line-height: 1.45; }
+.share-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.share-buttons .btn { width: 100%; }
+.share-buttons .btn:disabled { opacity: 0.5; cursor: default; }
+.share-note { font-size: 13.5px; word-break: break-all; }
 .reason-list { display: flex; flex-direction: column; gap: 6px; }
 .reason-list label { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; cursor: pointer; font-size: 15px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); }
 .reason-list label:has(input:checked) { border-color: var(--accent-a); background: rgba(17, 232, 249, 0.1); }

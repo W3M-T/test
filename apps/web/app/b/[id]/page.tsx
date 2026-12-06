@@ -13,6 +13,7 @@ import { resolveAudioUrl } from '@/lib/audio';
 import { publicEnv } from '@/lib/env';
 import { podJsonLd } from '@/lib/seo';
 import { getReadStore } from '@/lib/store';
+import { ShareButton } from '@/components/ShareSheet';
 
 export const dynamic = 'force-dynamic';
 type Params = Promise<{ id: string }>;
@@ -96,6 +97,7 @@ export default async function BlurbPage({ params }: { params: Params }) {
               <div className="open-app">
                 <a className="btn btn-primary" href={`poddn://blurb/${b.id}`}>Open in the app</a>
                 <Link className="btn btn-glass" href={`/listen?b=${b.id}`}>Keep listening</Link>
+                <ShareButton pod={{ id: b.id, title: b.title, is_anonymous: b.is_anonymous, author: { handle: b.author.handle } }} />
               </div>
             </div>
             <div className="glass panel-block" id="replies">

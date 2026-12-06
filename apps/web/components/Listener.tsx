@@ -11,7 +11,7 @@ import { brandHue, confirmationFor, narratorIntro, parseVoiceCommand, tagLabel, 
 import Link from 'next/link';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resolveAudioUrl } from '@/lib/audio';
-import { browserSupabase, clientIsDemo, fetchFeed, recordListen, recordShare, setFollow, setLike, setSave, type WriteResult } from '@/lib/client-data';
+import { browserSupabase, clientIsDemo, fetchFeed, recordListen, setFollow, setLike, setSave, type WriteResult } from '@/lib/client-data';
 import { useHandsFreeDevice } from '@/lib/device';
 import { earcon, say, stopSpeaking } from '@/lib/sound';
 import { usePlayback } from '@/lib/use-playback';
@@ -22,6 +22,7 @@ import { AuthNav } from './auth/AuthNav';
 import { ActionRail, GlassCard } from './BlurbCardView';
 import { Logo, MicIcon, NarratorIcon, PlayIcon } from './Icons';
 import { SafetyMenu } from './safety/Safety';
+import { ShareSheet } from './ShareSheet';
 import { ampAt, Aurora, topicHue, VoiceOrb } from './Visuals';
 
 type Tab = Exclude<FeedMode, 'topic'>;
@@ -119,6 +120,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   const [toast, setToast] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Record<string, Override>>({});
   const [follows, setFollows] = useState<Record<string, boolean>>({});
+  const [sharing, setSharing] = useState<BlurbCard | null>(null);
 
   const feedRef = useRef<HTMLDivElement | null>(null);
   const pages = useRef<Map<number, HTMLElement>>(new Map());
@@ -314,13 +316,9 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
         void setFollow(authorId, next, b.id).then((r) => handleWrite(r, () => setFollows((f) => ({ ...f, [authorId]: !next }))));
         return;
       }
-      case 'share': {
-        const url = `${window.location.origin}/b/${b.id}`;
-        void recordShare(b.id, 'web');
-        if (navigator.share) navigator.share({ title: b.title ?? `${nameOf(b.author, b.is_anonymous)} on Poddn`, url }).catch(() => {});
-        else void navigator.clipboard?.writeText(url).then(() => showToast('Link copied'));
+      case 'share':
+        setSharing(b);
         return;
-      }
       case 'reply':
         showToast(b.reply_count > 0 ? `${b.reply_count} voice replies — reply with your voice in the Poddn app` : 'Reply with your voice in the Poddn app');
         return;
@@ -575,6 +573,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
       </div>
 
       {toast && <div className="glass toast" role="status">{toast}</div>}
+      {sharing && <ShareSheet pod={sharing} onClose={() => setSharing(null)} />}
       <AppNav />
     </div>
   );
