@@ -75,14 +75,14 @@ do $$
 declare r jsonb;
 begin
   r := public.complete_onboarding('kiddo', 'Kid', array['gaming'], (current_date - interval '10 years')::date);
-  assert not (r ->> 'ok')::boolean and r ->> 'code' = 'underage', 'under 13 rejected';
+  assert not (r ->> 'ok')::boolean and r ->> 'code' = 'underage', 'under 16 rejected';
   r := public.complete_onboarding('kiddo', 'Kid', array['gaming'], '1990-01-01');
   assert r ->> 'code' = 'underage', 'age gate cannot be retried with another date';
   begin
     insert into public.likes (user_id, blurb_id) values ('30000000-0000-0000-0000-000000000005', '31000000-0000-0000-0000-000000000001');
     assert false, 'under-age account cannot like';
   exception when insufficient_privilege then
-    assert sqlerrm like 'You need to be 13%', 'age message: ' || sqlerrm;
+    assert sqlerrm like 'You need to be 16%', 'age message: ' || sqlerrm;
   end;
 end $$;
 reset role;

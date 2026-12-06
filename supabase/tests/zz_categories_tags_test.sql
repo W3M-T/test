@@ -15,7 +15,7 @@ update public.profiles set onboarded_at = now() where id::text like 'a8000000-%'
 insert into public.user_private (user_id, birthdate, age_confirmed_at) values
   ('a8000000-0000-0000-0000-000000000001', '1988-03-10', now()),
   ('a8000000-0000-0000-0000-000000000002', '1990-01-01', now()),
-  ('a8000000-0000-0000-0000-000000000003', current_date - interval '15 years', now());
+  ('a8000000-0000-0000-0000-000000000003', current_date - interval '16 years', now());
 update public.profiles set created_at = now() - interval '10 days'
   where id in ('a8000000-0000-0000-0000-000000000001', 'a8000000-0000-0000-0000-000000000003');
 

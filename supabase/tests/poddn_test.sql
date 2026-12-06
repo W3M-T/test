@@ -24,7 +24,7 @@ do $$ begin
   assert (select handle::text from public.profiles where id = '00000000-0000-0000-0000-00000000000a') = 'maya', 'handle from email';
   assert (select handle::text from public.profiles where id = '00000000-0000-0000-0000-00000000000c') ~ '^maya[0-9]{4}$', 'handle collision suffix';
   assert (select handle::text from public.profiles where id = '00000000-0000-0000-0000-00000000000d') = 'voice', 'short handle fallback';
-  assert (select display_name from public.profiles where id = '00000000-0000-0000-0000-00000000000a') = 'Maya', 'display name from metadata';
+  assert (select display_name from public.profiles where id = '00000000-0000-0000-0000-00000000000a') = 'maya', 'display name is the username, not the metadata name';
   assert (select count(*) from public.user_settings) = 4, 'settings rows';
 end $$;
 
