@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Board, open week</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+body{margin:0;background:#050505}
+.pd{--t2:rgba(255,255,255,.76);--t3:rgba(255,255,255,.58);--glass:rgba(255,255,255,.06);--gb:rgba(255,255,255,.13);--aa:#11e8f9;--ab:#0094f2;--on:#00131f;--grad:linear-gradient(100deg,#11e8f9,#0094f2);position:relative;overflow:hidden;box-sizing:border-box;background:#050505;color:#fff;font-family:'Plus Jakarta Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.pd *{box-sizing:border-box}
+.pd::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(560px 460px at 0% 0%,rgba(17,232,249,.17),transparent 70%),radial-gradient(520px 460px at 100% 12%,rgba(0,148,242,.15),transparent 70%)}
+.pd::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1000px;pointer-events:none;background:radial-gradient(600px 480px at 100% 100%,rgba(0,148,242,.13),transparent 70%),radial-gradient(500px 420px at 0% 85%,rgba(17,232,249,.07),transparent 70%)}
+.pd.wide::before{background:radial-gradient(900px 560px at 0% 0%,rgba(17,232,249,.16),transparent 70%),radial-gradient(800px 560px at 100% 8%,rgba(0,148,242,.15),transparent 70%)}
+.pd>*{position:relative;z-index:1}
+:where(.pd) a{color:inherit;text-decoration:none}
+:where(.pd) h1,:where(.pd) h2,:where(.pd) h3,:where(.pd) p{margin:0}
+:where(.pd) button{font:inherit;color:inherit}
+.pd :focus-visible{outline:2px solid #11e8f9;outline-offset:3px;border-radius:10px}
+.pd .t2{color:var(--t2)}.pd .t3{color:var(--t3)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;background:rgba(5,5,5,.6);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.06)}
+.hd.dk{padding:12px 32px;min-height:72px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.03em}
+.acct{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 12px 0 6px;border-radius:999px;background:var(--glass);border:1px solid var(--gb);font-size:14px;font-weight:700;cursor:pointer}
+.av{display:grid;place-items:center;border-radius:50%;flex:none;font-weight:800;color:#fff;letter-spacing:-.02em;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25)}
+.tabs{display:flex;padding:4px;gap:2px;border-radius:999px;background:var(--glass);border:1px solid var(--gb)}
+.tabs a{flex:1;display:flex;align-items:center;justify-content:center;height:44px;padding:0 18px;border-radius:999px;color:var(--t2);font-weight:600;font-size:14px;white-space:nowrap}
+.tabs a.on{background:rgba(255,255,255,.16);color:#fff;font-weight:750}
+.gl{background:var(--glass);border:1px solid var(--gb);border-radius:28px;box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.1);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:999px;border:0;font-weight:700;font-size:15px;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;color:#fff;background:none}
+.btn.bl{height:52px;font-size:16px}.btn.bw{width:100%}.btn.sm{height:44px;padding:0 18px;font-size:14px}
+.bp{background:var(--grad);color:var(--on);box-shadow:0 10px 30px rgba(0,148,242,.35)}
+.bg{background:var(--glass);border:1px solid var(--gb);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.bq{color:var(--t2);padding:0 14px}
+.bz{color:#ff8a8c;padding:0 14px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:600;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);color:var(--t2);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;flex:none}
+.chip{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;background:var(--glass);border:1px solid var(--gb);font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;color:#fff}
+.chip.on{background:var(--grad);border-color:transparent;color:var(--on);font-weight:700}
+.eb{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#11e8f9}
+.h1{font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.03em}
+.h1.xl{font-size:40px;letter-spacing:-.035em}
+.fld{display:flex;flex-direction:column;gap:8px}
+.fld label,.fld .lbl{font-size:13px;font-weight:700;color:var(--t2)}
+.in{display:block;width:100%;height:52px;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;padding:0 16px;font:inherit;font-size:16px;outline:none}
+.in::placeholder{color:rgba(255,255,255,.56)}
+.in:focus{border-color:#11e8f9;box-shadow:0 0 0 4px rgba(17,232,249,.15)}
+.in.ta{height:auto;min-height:132px;padding:14px 16px;line-height:1.5;resize:vertical}
+.in.ci{text-align:center;font-size:24px;letter-spacing:.24em;text-indent:.24em;font-weight:800;height:68px;font-variant-numeric:tabular-nums}
+.nt{padding:14px 16px;border-radius:16px;font-size:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--t2)}
+.nt.err{border-color:rgba(255,77,79,.4);background:rgba(255,77,79,.1);color:#ffd0d0}
+.nt b{color:#fff}
+.tc{display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:28px;background:var(--glass);border:1px solid var(--gb);box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1)}
+.au{display:flex;align-items:center;gap:12px;min-width:0}
+.au .who{min-width:0;flex:1}
+.au .nm{font-weight:700;font-size:15px;line-height:1.2}
+.au .mt{font-size:13px;color:var(--t3);margin-top:2px}
+.tt{font-size:20px;line-height:1.25;font-weight:750;letter-spacing:-.02em;text-wrap:balance}
+.ds{font-size:15px;line-height:1.5;color:var(--t2)}
+.lk{display:inline-flex;align-items:center;gap:6px;min-height:44px;align-self:flex-start;color:#11e8f9;font-size:14.5px;font-weight:600}
+.ai{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.ai .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ai .lb{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#11e8f9}
+.ai .nb{font-size:12px;font-weight:600;color:var(--t3)}
+.ai p{font-size:14.5px;line-height:1.5;color:rgba(255,255,255,.88)}
+.sk{height:10px;border-radius:5px;background:rgba(255,255,255,.12)}
+.seg{display:flex;gap:6px}
+.seg i{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.14)}
+.seg i.f{background:var(--grad)}
+.rb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);border:1px solid var(--gb);color:#fff;cursor:pointer;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.rb:disabled{opacity:.35;cursor:not-allowed}
+.num{font-size:36px;font-weight:800;line-height:1;letter-spacing:-.04em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rk{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--grad);color:var(--on);font-size:13px;font-weight:800;flex:none}
+.tb{width:100%;border-collapse:collapse}
+.tb th{text-align:left;padding:12px 16px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t3);border-bottom:1px solid rgba(255,255,255,.1);white-space:nowrap}
+.tb td{padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:middle;font-size:14.5px;white-space:nowrap}
+.tb tr:last-child td{border-bottom:0}
+.ph{color:#ffc145;font-style:italic;font-size:14px}
+.tc.sel{border-color:rgba(17,232,249,.65);background:rgba(17,232,249,.07);box-shadow:0 0 0 1px rgba(17,232,249,.22),0 18px 50px rgba(0,148,242,.2),inset 0 1px 0 rgba(255,255,255,.1)}
+.slot{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:center;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.slot.open{border:1px dashed rgba(255,255,255,.28);background:transparent;min-height:60px}
+
+</style>
+</helmet>
+<div class="pd" style="width:390px;min-height:2260px;display:flex;flex-direction:column">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="pg" gradientUnits="userSpaceOnUse" x1="0" y1="105" x2="0" y2="377"><stop offset="0" stop-color="#11E8F9"/><stop offset="1" stop-color="#0094F2"/></linearGradient><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11E8F9"/><stop offset="1" stop-color="#0094F2"/></linearGradient></defs></svg>
+
+  <header class="hd"><a class="brand" href="Board.dc.html" aria-label="WWTB home"><svg width="20.8" height="26" viewBox="0 0 520.3 649" aria-hidden="true"><path fill="#fff" d="M0 0H328.1A246.2 246.2 0 0 1 325.4 481H112V649H0V236H49V396H316.8A160.2 160.2 0 0 0 319.9 86H0Z"/><g fill="url(#pg)"><rect x="65" y="212" width="34" height="68" rx="17"/><rect x="115" y="192" width="36" height="109" rx="18"/><rect x="169" y="157" width="37" height="178" rx="18.5"/><rect x="225" y="105" width="39" height="273" rx="19.5"/><rect x="283" y="157" width="37" height="178" rx="18.5"/><rect x="338" y="192" width="34" height="109" rx="17"/><rect x="388" y="212" width="34" height="68" rx="17"/></g></svg>WWTB</a><button class="acct" aria-label="Account menu, signed in as Jonathan"><span class="av" style="width:32px;height:32px;font-size:13px;background:linear-gradient(135deg,hsl(330 62% 31%),hsl(348 66% 22%))">J</span>Jonathan <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></header>
+  <nav class="tabs" style="margin:12px 16px 0" aria-label="Sections"><a href="Board.dc.html" class="on">Board</a><a href="Rundown.dc.html">Rundown</a><a href="Past.dc.html">Past weeks</a></nav>
+  <section class="gl" style="margin:16px 16px 0;padding:20px;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap">
+      <span class="pill"><span class="dot" style="background:#3ddc97;box-shadow:0 0 0 4px rgba(61,220,151,.2)"></span>Open</span>
+      <span class="t3" style="font-size:13px;font-weight:600">Show Mon Dec 14 · 5:30 PM CT</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <div style="font-size:28px;line-height:1.1;font-weight:800;letter-spacing:-.03em">Closes Friday<br>11:59 PM</div>
+      <p class="ds">About a day and a half left.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="seg" aria-hidden="true"><i class="f"></i><i></i><i></i><i></i><i></i></div>
+      <div style="font-size:14px;font-weight:700">You've added 1 of 5 topics</div>
+    </div>
+  </section>
+  <a href="AddTopic.dc.html" class="btn bp bl" style="margin:16px 16px 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a topic</a>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:28px 20px 14px">
+    <h2 style="font-size:18px;font-weight:800;letter-spacing:-.02em">All topics <span class="t3" style="font-weight:600">4</span></h2>
+    <div style="display:flex;gap:8px"><button class="chip on">All</button><button class="chip">Mine</button></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px;padding:0 16px 32px">
+    
+    <article class="tc">
+      <div class="au"><span class="av" style="width:40px;height:40px;font-size:16px;background:linear-gradient(135deg,hsl(330 62% 31%),hsl(348 66% 22%))">J</span><div class="who"><div class="nm">Jonathan</div><div class="mt">Thu 11:20 AM</div></div></div>
+      <h3 class="tt">Newsletter fatigue</h3>
+      <p class="ds">I keep subscribing and then never opening them. Is the newsletter format dying, or am I just bad at email?</p>
+      
+      <div class="ai"><div class="top"><span class="lb"><svg width="20" height="14" viewBox="0 0 28 20" aria-hidden="true"><rect x="1" y="7" width="3" height="6" rx="1.5" fill="url(#wg)"/><rect x="5" y="5" width="3" height="10" rx="1.5" fill="url(#wg)"/><rect x="9" y="3" width="3" height="14" rx="1.5" fill="url(#wg)"/><rect x="13" y="0" width="3" height="20" rx="1.5" fill="url(#wg)"/><rect x="17" y="3" width="3" height="14" rx="1.5" fill="url(#wg)"/><rect x="21" y="5" width="3" height="10" rx="1.5" fill="url(#wg)"/><rect x="25" y="7" width="3" height="6" rx="1.5" fill="url(#wg)"/></svg>AI summary</span><span class="nb">Summarizing…</span></div><div class="sk"></div><div class="sk" style="width:70%"></div></div>
+      <div style="display:flex;gap:6px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)"><button class="btn bg sm">Edit</button><button class="btn bz sm">Withdraw</button></div>
+    </article>
+    
+    <article class="tc">
+      <div class="au"><span class="av" style="width:40px;height:40px;font-size:16px;background:linear-gradient(135deg,hsl(198 62% 31%),hsl(216 66% 22%))">J</span><div class="who"><div class="nm">Jason</div><div class="mt">Wed 8:05 PM</div></div></div>
+      <h3 class="tt">Why self-checkout lanes are disappearing</h3>
+      <p class="ds">Some grocery chains are scaling back self-checkout. Shoppers and cashiers seem to disagree about whether it was ever a good idea.</p>
+      <a class="lk" href="https://example.com">example.com <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></a>
+      <div class="ai"><div class="top"><span class="lb"><svg width="20" height="14" viewBox="0 0 28 20" aria-hidden="true"><rect x="1" y="7" width="3" height="6" rx="1.5" fill="url(#wg)"/><rect x="5" y="5" width="3" height="10" rx="1.5" fill="url(#wg)"/><rect x="9" y="3" width="3" height="14" rx="1.5" fill="url(#wg)"/><rect x="13" y="0" width="3" height="20" rx="1.5" fill="url(#wg)"/><rect x="17" y="3" width="3" height="14" rx="1.5" fill="url(#wg)"/><rect x="21" y="5" width="3" height="10" rx="1.5" fill="url(#wg)"/><rect x="25" y="7" width="3" height="6" rx="1.5" fill="url(#wg)"/></svg>AI summary</span></div><p>Covers grocery chains cutting back self-checkout lanes and why shoppers and staff disagree about it. Details of specific stores are in the linked article.</p></div>
+      
+    </article>
+    
+    <article class="tc">
+      <div class="au"><span class="av" style="width:40px;height:40px;font-size:16px;background:linear-gradient(135deg,hsl(158 62% 31%),hsl(176 66% 22%))">D</span><div class="who"><div class="nm">Darris</div><div class="mt">Wed 3:42 PM</div></div></div>
+      <h3 class="tt">The case for boring vacations</h3>
+      <p class="ds">No itinerary, no landmarks. Just a chair and a week. Why does that feel like a confession?</p>
+      <a class="lk" href="https://example.org">example.org <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></a>
+      <div class="ai"><div class="top"><span class="lb"><svg width="20" height="14" viewBox="0 0 28 20" aria-hidden="true"><rect x="1" y="7" width="3" height="6" rx="1.5" fill="url(#wg)"/><rect x="5" y="5" width="3" height="10" rx="1.5" fill="url(#wg)"/><rect x="9" y="3" width="3" height="14" rx="1.5" fill="url(#wg)"/><rect x="13" y="0" width="3" height="20" rx="1.5" fill="url(#wg)"/><rect x="17" y="3" width="3" height="14" rx="1.5" fill="url(#wg)"/><rect x="21" y="5" width="3" height="10" rx="1.5" fill="url(#wg)"/><rect x="25" y="7" width="3" height="6" rx="1.5" fill="url(#wg)"/></svg>AI summary</span><span class="nb">from description only</span></div><p>Argues that predictable, low-effort trips can be more restful than packed itineraries, and asks why people feel pressure to do more.</p></div>
+      
+    </article>
+    
+    <article class="tc">
+      <div class="au"><span class="av" style="width:40px;height:40px;font-size:16px;background:linear-gradient(135deg,hsl(262 62% 31%),hsl(280 66% 22%))">J</span><div class="who"><div class="nm">Jayce</div><div class="mt">Tue 6:40 PM</div></div></div>
+      <h3 class="tt">Do we still need to own movies?</h3>
+      <p class="ds">Streaming libraries rotate constantly. At what point is a shelf of discs the sensible option again?</p>
+      <a class="lk" href="https://example.com">example.com <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></a>
+      <div class="ai" style="gap:10px"><div class="top"><span class="lb"><svg width="20" height="14" viewBox="0 0 28 20" aria-hidden="true"><rect x="1" y="7" width="3" height="6" rx="1.5" fill="url(#wg)"/><rect x="5" y="5" width="3" height="10" rx="1.5" fill="url(#wg)"/><rect x="9" y="3" width="3" height="14" rx="1.5" fill="url(#wg)"/><rect x="13" y="0" width="3" height="20" rx="1.5" fill="url(#wg)"/><rect x="17" y="3" width="3" height="14" rx="1.5" fill="url(#wg)"/><rect x="21" y="5" width="3" height="10" rx="1.5" fill="url(#wg)"/><rect x="25" y="7" width="3" height="6" rx="1.5" fill="url(#wg)"/></svg>AI summary</span></div><p>Summary unavailable.</p><button class="btn bg sm" style="align-self:flex-start">Retry</button></div>
+      
+    </article>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2260}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
