@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import type { CSSProperties, ReactNode } from 'react';
 import { JsonLd } from '@/components/JsonLd';
+import { AppOpen } from '@/components/AppOpen';
 import { publicEnv } from '@/lib/env';
 import { organizationJsonLd, SITE_DESCRIPTION } from '@/lib/seo';
 import './globals.css';
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <JsonLd data={organizationJsonLd()} />
         {children}
+        <AppOpen />
       </body>
     </html>
   );

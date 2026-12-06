@@ -11,6 +11,7 @@ import { loadOwnProfile } from '@/components/auth/ProfileSetup';
 import { MicIcon } from '@/components/Icons';
 import { anonNote, loadAnonStatus, type AnonStatus } from '@/lib/anonymous';
 import { loginHref, signupHref } from '@/lib/auth';
+import { track } from '@/lib/analytics';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
 import { clock, durationProblem, pickMimeType, publishPod, type PodClient } from '@/lib/recording';
 
@@ -169,6 +170,7 @@ export function Recorder() {
     setElapsed(0);
     r.start(1000);
     setPhase('recording');
+    track(sb, 'record_start');
   };
 
   const redo = () => {
