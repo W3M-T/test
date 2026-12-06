@@ -11,6 +11,8 @@ export function AppOpen() {
   useEffect(() => {
     const sb = browserSupabase();
     if (!sb) return;
+    // WWTB (the team board on wwtb.poddn.com) is an internal tool, not an app open.
+    if (window.location.hostname.startsWith('wwtb.') || window.location.pathname.startsWith('/wwtb')) return;
     const ping = () => {
       if (document.visibilityState !== 'visible') return;
       try { void trackAppOpen(sb, window.localStorage).catch(() => {}); } catch { /* storage blocked */ }

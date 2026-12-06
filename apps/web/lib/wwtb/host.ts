@@ -1,0 +1,77 @@
+/**
+ * WWTB is served from the Poddn web app on its own host, wwtb.poddn.com (a CNAME to the same
+ * Vercel project), the way /admin serves the dashboard. On that host every page path is rewritten
+ * to the /wwtb pages; a few Poddn paths pass through because sign-in needs them (password reset
+ * links, the username login API, auth callbacks) and Next.js needs its assets.
+ */
+export const DEFAULT_WWTB_HOST = 'wwtb.poddn.com';
+
+/** Hosts that serve WWTB: wwtb.poddn.com, plus wwtb.localhost for local work. */
+export const WWTB_HOSTS = [DEFAULT_WWTB_HOST, 'wwtb.localhost'];
+
+export function isWwtbHost(host: string | null | undefined): boolean {
+  if (!host) return false;
+  const name = host.split(',')[0]!.trim().toLowerCase().replace(/:\d+$/, '');
+  return WWTB_HOSTS.includes(name);
+}
+
+/**
+ * The /wwtb paths themselves are only for local development and preview deployments; on the
+ * production poddn.com host they don't exist (WWTB lives at wwtb.poddn.com).
+ */
+export function wwtbPathsAllowedOn(host: string | null | undefined, env: Record<string, string | undefined> = process.env): boolean {
+  if (isWwtbHost(host)) return true;
+  return env.NODE_ENV !== 'production' || (!!env.VERCEL_ENV && env.VERCEL_ENV !== 'production');
+}
+
+const PASS_THROUGH = [/^\/_next\//, /^\/api\/auth\//, /^\/auth\//, /^\/forgot-password\/?$/, /^\/reset-password\/?$/, /^\/favicon\.ico$/, /^\/icon[\w.-]*$/, /^\/apple-icon[\w.-]*$/];
+
+/**
+ * Where a request on the WWTB host goes: an internal /wwtb path, or null to serve the Poddn path
+ * as is. "/" → "/wwtb", "/rundown" → "/wwtb/rundown", "/robots.txt" → "/wwtb/robots.txt".
+ */
+export function wwtbRewritePath(pathname: string): string | null {
+  if (PASS_THROUGH.some((re) => re.test(pathname))) return null;
+  if (pathname === '/wwtb' || pathname.startsWith('/wwtb/')) return pathname;
+  return pathname === '/' ? '/wwtb' : `/wwtb${pathname}`;
+}
+
+/** Link prefix inside WWTB pages: "" on the WWTB host, "/wwtb" anywhere else (local dev). */
+export function wwtbBase(host: string | null | undefined): string {
+  return isWwtbHost(host) ? '' : '/wwtb';
+}
+
+/** Security headers on every WWTB response. */
+export const WWTB_HEADERS: Record<string, string> = {
+  'X-Robots-Tag': 'noindex, nofollow, noarchive',
+  'Referrer-Policy': 'no-referrer',
+  'Cache-Control': 'no-store, max-age=0',
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
+
+/** A strict CSP for WWTB pages: scripts only with this request's nonce; data only from Supabase. */
+export function wwtbCsp(nonce: string, supabaseUrl: string, opts: { dev?: boolean; https?: boolean } = {}): string {
+  let supa = '';
+  try {
+    const u = new URL(supabaseUrl);
+    supa = ` ${u.origin} wss://${u.host}`;
+  } catch {
+    // no Supabase configured
+  }
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${opts.dev ? " 'unsafe-eval'" : ''}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self'",
+    `connect-src 'self'${supa}`,
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    ...(opts.https ? ['upgrade-insecure-requests'] : []),
+  ].join('; ');
+}

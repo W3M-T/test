@@ -7,6 +7,8 @@ export interface WorkerConfig {
   openaiApiKey: string | null;
   /** Titles + topics (OpenAI Responses API, same key). */
   enrichModel: string;
+  /** WWTB topic summaries (same key). Defaults to the title model. */
+  wwtbSummaryModel: string;
   transcribeModel: string;
   moderationModel: string;
   /** Jobs at once in the pods lane (new pods, moderation, deletions): mostly waiting on OpenAI. */
@@ -57,6 +59,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     supabaseServiceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY!.trim(),
     openaiApiKey: opt('OPENAI_API_KEY'),
     enrichModel: opt('ENRICH_MODEL') ?? DEFAULT_ENRICH_MODEL,
+    wwtbSummaryModel: opt('WWTB_SUMMARY_MODEL') ?? opt('ENRICH_MODEL') ?? DEFAULT_ENRICH_MODEL,
     transcribeModel: opt('TRANSCRIBE_MODEL') ?? 'whisper-1',
     moderationModel: opt('MODERATION_MODEL') ?? 'omni-moderation-latest',
     concurrency: int('WORKER_CONCURRENCY', 8, 1),

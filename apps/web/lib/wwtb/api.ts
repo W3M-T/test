@@ -1,0 +1,70 @@
+/**
+ * WWTB data access: thin wrappers over the public.wwtb_* RPCs, called as the signed-in person.
+ * The database decides who may do what (roster membership, the admin role, the cutoff, the five
+ * picks); this file only shapes calls. Errors carry the database's own message.
+ */
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Board, EventRow, Me, PastWeek, PastWeekRow, RosterRow, Week } from './types';
+
+export interface WwtbApi {
+  me(): Promise<Me>;
+  board(): Promise<Board>;
+  pastWeeks(): Promise<PastWeekRow[]>;
+  pastWeek(showDate: string): Promise<PastWeek | null>;
+  addTopic(weekId: number, title: string, description: string, link: string): Promise<number>;
+  editTopic(topicId: number, title: string, description: string, link: string): Promise<number>;
+  withdrawTopic(topicId: number): Promise<void>;
+  retrySummary(topicId: number): Promise<boolean>;
+  select(weekId: number, topicId: number): Promise<number>;
+  deselect(weekId: number, topicId: number): Promise<void>;
+  move(weekId: number, topicId: number, direction: 'up' | 'down'): Promise<number>;
+  roster(): Promise<RosterRow[]>;
+  addMember(name: string, account: string): Promise<number>;
+  updateMember(id: number, name: string, note: string, account: string): Promise<void>;
+  setActive(id: number, active: boolean): Promise<void>;
+  moveShow(weekId: number, showDate: string, time: string): Promise<Week>;
+  reopen(weekId: number, untilIso: string): Promise<Week>;
+  closeWeek(weekId: number): Promise<void>;
+  removeTopic(topicId: number, reason: string): Promise<void>;
+  events(limit: number, offset: number): Promise<{ total: number; rows: EventRow[] }>;
+}
+
+export class WwtbError extends Error {
+  readonly code: string | null;
+  constructor(message: string, code: string | null) {
+    super(message);
+    this.code = code;
+  }
+}
+
+export function createWwtbApi(sb: SupabaseClient): WwtbApi {
+  async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+    const { data, error } = await sb.rpc(fn, args);
+    if (error) throw new WwtbError(error.message || 'Something went wrong. Try again.', error.code ?? null);
+    return data as T;
+  }
+  return {
+    me: async () => (await call<Me | null>('wwtb_me')) ?? { allowed: false },
+    board: () => call<Board>('wwtb_board'),
+    pastWeeks: async () => (await call<PastWeekRow[] | null>('wwtb_past_weeks')) ?? [],
+    pastWeek: (showDate) => call<PastWeek | null>('wwtb_past_week', { p_show: showDate }),
+    addTopic: (weekId, title, description, link) =>
+      call<number>('wwtb_add_topic', { p_week: weekId, p_title: title, p_description: description, p_link: link }),
+    editTopic: (topicId, title, description, link) =>
+      call<number>('wwtb_edit_topic', { p_topic: topicId, p_title: title, p_description: description, p_link: link }),
+    withdrawTopic: (topicId) => call<void>('wwtb_withdraw_topic', { p_topic: topicId }),
+    retrySummary: (topicId) => call<boolean>('wwtb_retry_summary', { p_topic: topicId }),
+    select: (weekId, topicId) => call<number>('wwtb_select', { p_week: weekId, p_topic: topicId }),
+    deselect: (weekId, topicId) => call<void>('wwtb_deselect', { p_week: weekId, p_topic: topicId }),
+    move: (weekId, topicId, direction) => call<number>('wwtb_move', { p_week: weekId, p_topic: topicId, p_direction: direction }),
+    roster: async () => (await call<RosterRow[] | null>('wwtb_admin_roster')) ?? [],
+    addMember: (name, account) => call<number>('wwtb_admin_add_member', { p_name: name, p_account: account }),
+    updateMember: (id, name, note, account) => call<void>('wwtb_admin_update_member', { p_id: id, p_name: name, p_note: note, p_account: account }),
+    setActive: (id, active) => call<void>('wwtb_admin_set_active', { p_id: id, p_active: active }),
+    moveShow: (weekId, showDate, time) => call<Week>('wwtb_admin_move_show', { p_week: weekId, p_show: showDate, p_time: time }),
+    reopen: (weekId, untilIso) => call<Week>('wwtb_admin_reopen', { p_week: weekId, p_until: untilIso }),
+    closeWeek: (weekId) => call<void>('wwtb_admin_close_week', { p_week: weekId }),
+    removeTopic: (topicId, reason) => call<void>('wwtb_admin_remove_topic', { p_topic: topicId, p_reason: reason }),
+    events: async (limit, offset) => (await call<{ total: number; rows: EventRow[] } | null>('wwtb_admin_events', { p_limit: limit, p_offset: offset })) ?? { total: 0, rows: [] },
+  };
+}
