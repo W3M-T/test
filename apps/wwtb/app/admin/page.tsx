@@ -11,7 +11,7 @@ import { boardTz } from '@/lib/config.ts';
 import { listMembers } from '@/lib/members.ts';
 import { listEvents } from '@/lib/audit.ts';
 import { getCurrentWeek, weekStatus } from '@/lib/weeks.ts';
-import { fmtCutoff, fmtDayTime, localParts, toLocalDateTimeInput } from '@/lib/time.ts';
+import { fmtDayTime, localParts, toLocalDateTimeInput } from '@/lib/time.ts';
 
 export default async function AdminPage() {
   const member = await currentMember();
@@ -60,7 +60,6 @@ export default async function AdminPage() {
               </dt>
               <dd style={{ margin: 0, fontWeight: 700 }}>
                 {fmtDayTime(new Date(week.locks_at.getTime() - 60_000), tz)}
-                <span className="t3" style={{ fontWeight: 500 }}> (last minute: {fmtCutoff(week.locks_at, tz)})</span>
               </dd>
               <dt className="t3" style={{ fontWeight: 600 }}>
                 Show

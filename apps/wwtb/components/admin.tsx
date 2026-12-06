@@ -166,7 +166,7 @@ export function AdminRoster({ members }: { members: RosterMember[] }) {
                           </span>
                           <div style={{ display: 'flex', flexDirection: 'column' }}>
                             <span style={{ fontWeight: 700 }}>{m.name}</span>
-                            <span className="t3" style={{ fontSize: 13 }}>
+                            <span className="t3" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>
                               {sub}
                             </span>
                           </div>
