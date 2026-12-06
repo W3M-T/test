@@ -38,6 +38,7 @@ One long-running Node 22 process that:
 | Transcription | OpenAI `whisper-1` (`verbose_json`, word + segment timestamps) | retried; on the last attempt the blurb is held |
 | Moderation | OpenAI `omni-moderation-latest` | retried; then **held** (never published unscreened) |
 | Title + topic | OpenAI GPT Luna (`ENRICH_MODEL`, default `gpt-6-luna`), Responses API with strict JSON output | keyword heuristics |
+| WWTB topic summary (`wwtb_summary` jobs, the team board at wwtb.poddn.com) | Same key and model (`WWTB_SUMMARY_MODEL` to change it); reads the topic's link safely (public http/https only, 5 s, 200 KB, text) | retried 3 times; then the card shows "Summary unavailable" with Retry |
 
 `whisper-1` is used because it's the transcription model that returns **word-level**
 timestamps; the newer `gpt-*-transcribe` models only return text or coarse diarized

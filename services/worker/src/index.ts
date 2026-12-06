@@ -20,12 +20,14 @@ import { moderateCommentJob, moderateProfileJob } from './jobs/moderateText';
 import { publishAudioJob, quarantineAudioJob } from './jobs/moveAudio';
 import { processAudioJob } from './jobs/processAudio';
 import { renderVideoJob } from './jobs/renderVideo';
+import { wwtbSummaryJob } from './jobs/wwtbSummary';
 import { JobRunner } from './jobs/runner';
 import { createLogger, errorMessage } from './log';
 import { startPushSender } from './push';
 import { startScoring } from './scoring';
 import { initErrorReporter } from './sentry';
 import { createBlurbStore, createJobQueue, createServiceClient } from './supabase';
+import { createOpenAISummarizer } from './wwtb/summarize';
 
 async function main() {
   const log = createLogger({ service: 'poddn-worker' });
@@ -50,6 +52,8 @@ async function main() {
   const transcriber = openai ? createOpenAITranscriber(openai, config.transcribeModel) : null;
   const moderator = openai ? createOpenAIModerator(openai, config.moderationModel) : null;
   const enricher = openai ? createOpenAIEnricher(openai, config.enrichModel, log.child({ component: 'enrich' })) : heuristicEnricher();
+  // WWTB team board: topic summaries on the same key (no key: summaries show as unavailable).
+  const summarizer = openai ? createOpenAISummarizer(openai, config.wwtbSummaryModel) : null;
   if (!openai) {
     log.warn('OPENAI_API_KEY not set: moderation is unavailable, so every new blurb is HELD for human review (fail closed)');
   }
@@ -74,6 +78,7 @@ async function main() {
     delete_audio: (job) => deleteAudioJob(job, { store, log }),
     delete_account: (job) => deleteAccountJob(job, { store, log }),
     render_video: (job) => renderVideoJob(job, { store, log }),
+    wwtb_summary: (job) => wwtbSummaryJob(job, { store, summarizer, budget, log: log.child({ component: 'wwtb' }) }),
   });
   const queue = createJobQueue(db);
   const onError = (err: unknown, context: Record<string, unknown>) => reporter.capture(err, context);
