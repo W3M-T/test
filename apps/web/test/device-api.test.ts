@@ -66,7 +66,7 @@ describe('Device API (demo mode)', () => {
     const next = await (await h.postCommand(post('/api/v1/command', { text: 'uh, next one please' }), demo())).json();
     expect(next).toMatchObject({ client_action: 'next', ok: true });
     const who = await (await h.postCommand(post('/api/v1/command', { text: "who's talking", blurb_id: MAYA }), demo())).json();
-    expect(who.speech).toBe('This is Maya Okafor, with a tip.');
+    expect(who.speech).toBe('This is maya talks, with a tip.');
     const like = await (await h.postCommand(post('/api/v1/command', { text: 'like that', blurb_id: MAYA }), demo())).json();
     expect(like).toMatchObject({ ok: false, client_action: null });
     const junk = await (await h.postCommand(post('/api/v1/command', { text: 'order a pizza' }), demo())).json();

@@ -54,8 +54,10 @@ describe('age gate feedback', () => {
   });
   it('explains what is wrong', () => {
     expect(birthdateProblem('', today)).toMatch(/date of birth/);
-    expect(birthdateProblem('2013-12-05', today)).toMatch(/13 or older/);
-    expect(birthdateProblem('2013-12-04', today)).toBeNull();
+    // Minimum age 16: a day short is refused, 16 today is fine, 13–15 are refused.
+    expect(birthdateProblem('2010-12-05', today)).toMatch(/16 or older/);
+    expect(birthdateProblem('2010-12-04', today)).toBeNull();
+    expect(birthdateProblem('2011-06-01', today)).toMatch(/16 or older/);
   });
 });
 

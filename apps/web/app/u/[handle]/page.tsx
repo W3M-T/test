@@ -28,8 +28,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const p = await loadProfile((await params).handle);
   if (!p) return { title: 'Profile not found' };
   return {
-    title: `${p.display_name} (@${p.handle})`,
-    description: p.bio ?? `Listen to ${p.display_name} on ${BRAND.name}.`,
+    title: `@${p.handle}`,
+    description: p.bio ?? `Listen to @${p.handle} on ${BRAND.name}.`,
     alternates: { canonical: `/@${p.handle}` },
   };
 }
@@ -51,7 +51,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
         <div className="container" style={{ position: 'relative', zIndex: 1, maxWidth: 760, padding: '32px 0 80px' }}>
           <section className="glass profile-head">
             <div className="profile-top">
-              <Avatar name={p.display_name} seed={p.handle} size={92} src={p.avatar_url} />
+              <Avatar name={p.handle} seed={p.handle} size={92} src={p.avatar_url} />
               <div className="stats">
                 <div><b>{formatCount(p.blurb_count)}</b><span>Pods</span></div>
                 <div><b>{formatCount(p.follower_count)}</b><span>Followers</span></div>
@@ -59,8 +59,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
               </div>
             </div>
             <div>
-              <h1>{p.display_name}{p.is_verified && <VerifiedIcon size={20} />}</h1>
-              <span className="faint">@{p.handle}</span>
+              <h1>@{p.handle}{p.is_verified && <VerifiedIcon size={20} />}</h1>
               {p.bio && <p className="bio">{p.bio}</p>}
             </div>
             <ProfileActions profileId={p.id} handle={p.handle} initialFollow={!!p.viewer_follows} name={p.display_name} bio={p.bio} avatarUrl={p.avatar_url} />

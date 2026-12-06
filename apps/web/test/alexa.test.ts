@@ -79,7 +79,7 @@ describe('Alexa skill', () => {
   it('answers "who is this" from the current token', async () => {
     const token = encodeToken({ mode: 'for_you', topic: null, current: MAYA, recent: [] });
     const res = await handleAlexa(envelope(intent('WhoIsThisIntent'), { token }), { store: fakeStore(), siteUrl: SITE });
-    expect(res.response.outputSpeech?.ssml).toContain('This is Maya Okafor, with a tip.');
+    expect(res.response.outputSpeech?.ssml).toContain('This is maya talks, with a tip.');
     expect(res.response.card?.content).toContain(`${SITE}/b/${MAYA}`);
   });
 

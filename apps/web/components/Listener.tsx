@@ -7,10 +7,7 @@
  *  - Push-to-talk voice commands (V, or the mic button on headsets) through the shared @poddn/core grammar
  *  - Optional narrator that announces each speaker, plus earcons for actions (button on headsets, N anywhere)
  */
-import {
-  brandHue, confirmationFor, narratorIntro, parseVoiceCommand, tagLabel, TOPICS, whoIsThis,
-  type BlurbCard, type FeedMode, type VoiceCommand,
-} from '@poddn/core';
+import { brandHue, confirmationFor, narratorIntro, parseVoiceCommand, tagLabel, TOPICS, whoIsThis, type BlurbCard, type FeedMode, type VoiceCommand, nameOf } from '@poddn/core';
 import Link from 'next/link';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resolveAudioUrl } from '@/lib/audio';
@@ -62,11 +59,11 @@ const FeedPage = memo(function FeedPage(p: PageProps) {
   const progress = b.duration_ms > 0 ? time / b.duration_ms : 0;
   const anonymous = b.is_anonymous && !b.viewer.is_author;
   return (
-    <section className="page" ref={(el) => p.register(p.index, el)} data-index={p.index} aria-roledescription="slide" aria-label={`${p.index + 1}: ${b.author.display_name}`}>
+    <section className="page" ref={(el) => p.register(p.index, el)} data-index={p.index} aria-roledescription="slide" aria-label={`${p.index + 1}: ${nameOf(b.author, b.is_anonymous && !b.viewer.is_author)}`}>
       <Aurora hue={hue} />
       <div className="stage">
         <div className="orb-wrap" onClick={() => p.onAction('toggle', p.index)}>
-          <VoiceOrb amp={p.active ? ampAt(b.waveform, progress, p.playing) : 0} hue={hue} label={anonymous ? '' : b.author.display_name} size={220} anonymous={anonymous} photo={b.author.avatar_url} />
+          <VoiceOrb amp={p.active ? ampAt(b.waveform, progress, p.playing) : 0} hue={hue} label={anonymous ? '' : b.author.handle} size={220} anonymous={anonymous} photo={b.author.avatar_url} />
         </div>
         <GlassCard
           blurb={b}
@@ -107,6 +104,10 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   const [mode, setMode] = useState<FeedMode>(initialMode);
   const [topic, setTopic] = useState<string | null>(initialTopic);
   const [tag, setTag] = useState<string | null>(initialTag);
+  // On narrow phones the category row scrolls sideways: keep the selected one in view.
+  useEffect(() => {
+    document.querySelector<HTMLElement>('.topics .pill.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [topic]);
   const [items, setItems] = useState<BlurbCard[]>(initial);
   const [active, setActive] = useState(0);
   const [started, setStarted] = useState(false);
@@ -309,14 +310,14 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
         const authorId = b.author.id;
         const next = !(follows[authorId] ?? b.viewer.following);
         setFollows((f) => ({ ...f, [authorId]: next }));
-        if (next) { earcon('follow'); showToast(`Following ${b.author.display_name}`); }
+        if (next) { earcon('follow'); showToast(`Following ${nameOf(b.author)}`); }
         void setFollow(authorId, next, b.id).then((r) => handleWrite(r, () => setFollows((f) => ({ ...f, [authorId]: !next }))));
         return;
       }
       case 'share': {
         const url = `${window.location.origin}/b/${b.id}`;
         void recordShare(b.id, 'web');
-        if (navigator.share) navigator.share({ title: b.title ?? `${b.author.display_name} on Poddn`, url }).catch(() => {});
+        if (navigator.share) navigator.share({ title: b.title ?? `${nameOf(b.author, b.is_anonymous)} on Poddn`, url }).catch(() => {});
         else void navigator.clipboard?.writeText(url).then(() => showToast('Link copied'));
         return;
       }

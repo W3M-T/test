@@ -1,4 +1,4 @@
-import { BRAND, formatCount, formatDuration, getTopic, tagLabel, timeAgo } from '@poddn/core';
+import { BRAND, formatCount, formatDuration, getTopic, tagLabel, timeAgo, nameOf } from '@poddn/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { id } = await params;
   const b = await load(id);
   if (!b) return { title: 'Pod not found' };
-  const who = b.author.display_name;
+  const who = nameOf(b.author, b.is_anonymous);
   const title = b.title ? `${who}: “${b.title}”` : `${who} on ${BRAND.name}`;
   const text = (b.transcript ?? b.caption ?? BRAND.shortPitch).trim();
   const description = text.length > 158 ? `${text.slice(0, 155).replace(/\s+\S*$/, '')}…` : text;
@@ -69,7 +69,7 @@ export default async function BlurbPage({ params }: { params: Params }) {
       <SiteHeader />
       <main className="share-wrap">
         <JsonLd data={podJsonLd(b, resolveAudioUrl(b.audio_url, publicEnv().siteUrl))} />
-        <h1 className="sr-only">{b.title ? `${b.author.display_name}: ${b.title}` : `A pod by ${b.author.display_name}`}</h1>
+        <h1 className="sr-only">{b.title ? `${nameOf(b.author, b.is_anonymous)}: ${b.title}` : `A pod by ${nameOf(b.author, b.is_anonymous)}`}</h1>
         <Aurora hue={topicHue(b.topic)} />
         <div className="container share-grid">
           <BlurbStage blurb={b} orbSize={200} />
@@ -103,9 +103,9 @@ export default async function BlurbPage({ params }: { params: Params }) {
               {replies.length === 0 && <p className="muted" style={{ margin: 0 }}>No voice replies yet. Be the first.</p>}
               {replies.map((r) => (
                 <Link key={r.id} href={`/b/${r.id}`} className="reply-row">
-                  <Avatar name={r.author.display_name} seed={r.author.handle} size={36} anonymous={r.is_anonymous} src={r.author.avatar_url} />
+                  <Avatar name={r.author.handle} seed={r.author.handle} size={36} anonymous={r.is_anonymous} src={r.author.avatar_url} />
                   <div className="body">
-                    <div><b>{r.author.display_name}</b> {r.author.is_verified && <VerifiedIcon size={14} />} <span className="t">· {formatDuration(r.duration_ms)} · <time dateTime={r.created_at} suppressHydrationWarning>{timeAgo(r.created_at)}</time></span></div>
+                    <div><b>{nameOf(r.author, r.is_anonymous)}</b> {r.author.is_verified && <VerifiedIcon size={14} />} <span className="t">· {formatDuration(r.duration_ms)} · <time dateTime={r.created_at} suppressHydrationWarning>{timeAgo(r.created_at)}</time></span></div>
                     <p>{r.title ?? r.transcript?.slice(0, 120)}</p>
                   </div>
                 </Link>
@@ -116,9 +116,9 @@ export default async function BlurbPage({ params }: { params: Params }) {
                 <h2>Comments</h2>
                 {comments.map((c) => (
                   <div key={c.id} className="reply-row">
-                    <Avatar name={c.author.display_name} seed={c.author.handle} size={32} src={c.author.avatar_url} />
+                    <Avatar name={c.author.handle} seed={c.author.handle} size={32} src={c.author.avatar_url} />
                     <div className="body">
-                      <div><b>{c.author.display_name}</b> <span className="t">· <time dateTime={c.created_at} suppressHydrationWarning>{timeAgo(c.created_at)}</time>{c.source === 'alexa' ? ' · via Alexa' : ''}</span></div>
+                      <div><b>{nameOf(c.author)}</b> <span className="t">· <time dateTime={c.created_at} suppressHydrationWarning>{timeAgo(c.created_at)}</time>{c.source === 'alexa' ? ' · via Alexa' : ''}</span></div>
                       <p>{c.body}</p>
                     </div>
                   </div>

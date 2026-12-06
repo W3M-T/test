@@ -29,7 +29,7 @@ export function PrivacyContent() {
     >
       <H2 id="collect">What we collect</H2>
       <ul>
-        <li><b>Account:</b> your email address (for confirming your account and password resets), a securely hashed password, username, display name, optional photo, bio and the interests (tags) you pick, and your date of birth (used only to check you meet our minimum age; it is never shown to anyone).</li>
+        <li><b>Account:</b> your email address (for confirming your account and password resets), a securely hashed password, username (the only name we show; we don’t ask for your real name), optional photo, bio and the interests (tags) you pick, and your date of birth (used only to check you meet our minimum age; it is never shown to anyone).</li>
         <li><b>What you post:</b> recordings (pods, voice replies, duets), the automatic transcript and captions, titles, captions, the category and tags, whether you posted anonymously, and text comments.</li>
         <li><b>How you use {N}:</b> what you listen to and for how long, skips, likes, saves, shares, follows, searches, reports and blocks. These signals power your feed.</li>
         <li><b>Devices:</b> when you pair glasses, a speaker or a headset we store a hashed device token and, for Alexa, the Alexa account identifier Amazon gives us. We store push-notification tokens for your phone.</li>
@@ -54,7 +54,7 @@ export function PrivacyContent() {
       </ul>
 
       <H2 id="anonymous">Anonymous posts</H2>
-      <p>Anonymous pods show “Anonymous” instead of your name to every other user. {N} still stores which account posted them. Our moderators can see the author when they review a report, and we can disclose it when the law requires (for example a valid court order) or to prevent imminent harm. Anonymous posts never appear on your profile and can’t be followed.</p>
+      <p>Anonymous pods show “Anonymous” instead of your username to every other user. {N} still stores which account posted them. Our moderators can see the author when they review a report, and we can disclose it when the law requires (for example a valid court order) or to prevent imminent harm. Anonymous posts never appear on your profile and can’t be followed.</p>
 
       <H2 id="devices">Devices and Alexa</H2>
       <p>Pairing uses a 6-digit code that expires after {PAIRING_TTL_MINUTES} minutes. Once paired, a device can play your feed and like, save, follow or comment for you. Unpair any device in the app under Settings → Devices. If you use the {N} Alexa skill, Amazon processes your voice requests under Amazon’s privacy notice; we receive the request text (for example “like this”) and an Alexa account identifier, never the audio of what you said to Alexa.</p>

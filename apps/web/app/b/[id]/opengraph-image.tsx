@@ -1,4 +1,4 @@
-import { BRAND, LOGO, accentGradient, brandHue, formatDuration, getTopic } from '@poddn/core';
+import { BRAND, LOGO, accentGradient, brandHue, formatDuration, getTopic, nameOf } from '@poddn/core';
 import { ImageResponse } from 'next/og';
 import { logoDataUri } from '@/lib/og/app-icon';
 import { getReadStore } from '@/lib/store';
@@ -12,7 +12,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const b = await getReadStore().blurb(id).catch(() => null);
   const hue = getTopic(b?.topic)?.hue ?? brandHue;
   const title = b?.title ?? BRAND.tagline;
-  const who = b?.author.display_name ?? BRAND.name;
+  const who = b ? nameOf(b.author, b.is_anonymous) : BRAND.name;
   const meta = [who, b?.topic ? getTopic(b.topic)?.name : null, b ? formatDuration(b.duration_ms) : null].filter(Boolean).join(' · ');
   const bars = (b?.waveform?.length ? b.waveform : Array.from({ length: 48 }, (_, i) => 0.3 + 0.6 * Math.abs(Math.sin(i * 0.7)))).slice(0, 48);
   return new ImageResponse(

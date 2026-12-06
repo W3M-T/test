@@ -1,6 +1,4 @@
-import {
-  activeSegmentIndex, formatCount, formatDuration, getTopic, timeAgo, topicColor, type BlurbCard,
-} from '@poddn/core';
+import { activeSegmentIndex, formatCount, formatDuration, getTopic, timeAgo, topicColor, type BlurbCard, nameOf } from '@poddn/core';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { BookmarkIcon, ChatIcon, HeartIcon, PauseIcon, PlayIcon, ReplyIcon, ShareIcon, VerifiedIcon } from './Icons';
@@ -44,14 +42,14 @@ export function GlassCard({ blurb: b, timeMs, playing, following, onFollow, onTo
   const anonymous = b.is_anonymous && !b.viewer.is_author;
   const authorInner = (
     <>
-      <Avatar name={b.author.display_name} seed={b.author.handle} anonymous={anonymous} src={b.author.avatar_url} />
+      <Avatar name={b.author.handle} seed={b.author.handle} anonymous={anonymous} src={b.author.avatar_url} />
       <span className="who">
         <span className="name">
-          <span>{b.author.display_name}</span>
+          <span>{nameOf(b.author, anonymous)}</span>
           {b.author.is_verified && <VerifiedIcon />}
         </span>
         <span className="meta">
-          {anonymous ? 'Posted anonymously' : `@${b.author.handle}`} ·{' '}
+          {anonymous && <>Posted anonymously ·{' '}</>}
           {/* Relative time differs between server render and hydration by design. */}
           <time dateTime={b.created_at} suppressHydrationWarning>{timeAgo(b.created_at)}</time>
         </span>
@@ -59,7 +57,7 @@ export function GlassCard({ blurb: b, timeMs, playing, following, onFollow, onTo
     </>
   );
   return (
-    <article className="glass card" aria-label={`Pod by ${b.author.display_name}`}>
+    <article className="glass card" aria-label={`Pod by ${nameOf(b.author, anonymous)}`}>
       <div className="author">
         {linkAuthor && !anonymous && b.author.handle ? (
           <Link href={`/@${b.author.handle}`} style={{ display: 'contents' }}>{authorInner}</Link>

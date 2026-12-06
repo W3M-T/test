@@ -96,7 +96,7 @@ export function AuthFlow({ mode, next, initialError, fromLink }: { mode: AuthMod
 
   if (phase === 'signed-in' && user) {
     return (
-      <AuthCard eyebrow="Logged in" title={profile ? `Hi, ${profile.display_name || '@' + profile.handle}` : 'You’re logged in'}>
+      <AuthCard eyebrow="Logged in" title={profile ? `Hi, @${profile.handle}` : 'You’re logged in'}>
         <p className="muted" style={{ margin: 0 }}>
           {profile ? <><b>@{profile.handle}</b> · </> : null}{user.email}
         </p>

@@ -4,10 +4,7 @@
  * AudioPlayer token (see token.ts), so the endpoint is stateless.
  */
 import { createHash, randomBytes } from 'node:crypto';
-import {
-  BRAND, VOICE_HELP, getTopic, matchTopic, narratorIntro, pairingCodeSSML, toGlanceCard, whoIsThis,
-  type BlurbCard, type FeedMode,
-} from '@poddn/core';
+import { BRAND, VOICE_HELP, getTopic, matchTopic, narratorIntro, pairingCodeSSML, toGlanceCard, whoIsThis, type BlurbCard, type FeedMode, spokenName } from '@poddn/core';
 import { resolveAudioUrl } from '../audio';
 import type { DeviceStore } from '../store';
 import { decodeToken, encodeToken, type QueueState } from './token';
@@ -215,7 +212,7 @@ export async function handleAlexa(env: AlexaEnvelope, deps: AlexaDeps): Promise<
           if (b.is_anonymous || !b.author.id) return speak({ speech: escapeSsml("This one is anonymous, so there's no one to follow.") });
           if (b.author.id === viewer) return speak({ speech: escapeSsml("That's you!") });
           await deps.store.setFollow(viewer, b.author.id, true, b.id);
-          return speak({ speech: escapeSsml(`You're now following ${b.author.display_name}.`) });
+          return speak({ speech: escapeSsml(`You're now following ${spokenName(b.author.handle)}.`) });
         }
         case 'CommentIntent': {
           if (!viewer) return needLink();
@@ -234,7 +231,7 @@ export async function handleAlexa(env: AlexaEnvelope, deps: AlexaDeps): Promise<
           }
           if (viewer) {
             const me = await deps.store.profile(viewer, viewer);
-            return speak({ speech: escapeSsml(`This device is already linked${me ? ` to ${me.display_name || me.handle}` : ''}.`) });
+            return speak({ speech: escapeSsml(`This device is already linked${me ? ` to ${spokenName(me.handle)}` : ''}.`) });
           }
           // Alexa is recognised by its userId later, so the poll secret is never used.
           const secretHash = createHash('sha256').update(randomBytes(32)).digest('hex');

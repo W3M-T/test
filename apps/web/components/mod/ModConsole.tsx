@@ -270,7 +270,7 @@ function Detail({
       </div>
 
       {typeof t.title === 'string' && <h2 className="mod-h">“{t.title}”</h2>}
-      {typeof t.display_name === 'string' && targetType === 'profile' && <h2 className="mod-h">{t.display_name}</h2>}
+      {typeof t.handle === 'string' && targetType === 'profile' && <h2 className="mod-h">@{t.handle}</h2>}
       {typeof t.body === 'string' && <blockquote className="mod-quote">{t.body}</blockquote>}
       {typeof t.blurb_title === 'string' && <p className="faint" style={{ margin: 0 }}>On: “{t.blurb_title}”</p>}
       {typeof t.bio === 'string' && <p className="mod-text"><span className="faint">Bio: </span>{t.bio}</p>}
@@ -303,7 +303,7 @@ function Detail({
       {author && (
         <div className="mod-section mod-author">
           <div>
-            <b>{author.display_name}</b> <span className="faint">@{author.handle}</span>
+            <b>@{author.handle}</b>
             <div className="mod-chips" style={{ marginTop: 6 }}>
               <span className="mod-badge">{author.strikes} strike{author.strikes === 1 ? '' : 's'}</span>
               {author.suspended_until && <span className="mod-badge warn">Suspended until {new Date(author.suspended_until).toLocaleDateString()}</span>}
@@ -479,8 +479,8 @@ function UserDrawer({
         {detail === null && <p className="muted">User not found.</p>}
         {detail && (
           <>
-            <h2 className="mod-h" style={{ marginBottom: 0 }}>{detail.profile.display_name}</h2>
-            <div className="faint">@{detail.profile.handle} · joined {new Date(detail.profile.created_at).toLocaleDateString()}{detail.role && detail.role !== 'user' ? ` · ${detail.role}` : ''}</div>
+            <h2 className="mod-h" style={{ marginBottom: 0 }}>@{detail.profile.handle}</h2>
+            <div className="faint">Joined {new Date(detail.profile.created_at).toLocaleDateString()}{detail.role && detail.role !== 'user' ? ` · ${detail.role}` : ''}</div>
             {detail.profile.bio && <p className="mod-text">{detail.profile.bio}</p>}
             <div className="mod-chips">
               <span className="mod-badge">{detail.strikes ?? 0} strike{(detail.strikes ?? 0) === 1 ? '' : 's'}</span>

@@ -1,4 +1,4 @@
-import { BRAND, KINDS, RECORDABLE_KINDS, recordCapFor } from '@poddn/core';
+import { BRAND, KINDS, RECORDABLE_KINDS, recordCapFor, MIN_AGE } from '@poddn/core';
 import { GROUP_LABELS, HUB_PATH, pagesIn, type Group } from '@/lib/marketing';
 import { absoluteUrl, SITE_DESCRIPTION } from '@/lib/seo';
 
@@ -22,7 +22,7 @@ export function GET() {
     '- Follower count is not a ranking input. Each pod earns its own reach.',
     '- Listeners reply with their own voice (voice replies and duets) or with text comments.',
     '- Listen on phones, the web, Bluetooth earbuds, smart glasses, Alexa and Meta Quest, hands-free with voice commands.',
-    '- Free to listen and free to post. Minimum age 13; anonymous posting is limited to adults.',
+    `- Free to listen and free to post. Minimum age ${MIN_AGE}; anonymous posting is limited to adults.`,
     `- Tagline: “${BRAND.tagline}” Website: ${absoluteUrl()}`,
     '',
     '## Start here',

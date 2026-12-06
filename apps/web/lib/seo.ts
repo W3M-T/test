@@ -116,11 +116,11 @@ export function itemListJsonLd(name: string, pages: MarketingPage[]) {
 }
 
 /** A pod's share page: the post, its author, and the audio with its transcript. */
-export function podJsonLd(b: { id: string; title: string | null; transcript: string | null; created_at: string; duration_ms: number; is_anonymous: boolean; author: { display_name: string; handle: string | null } }, audioUrl: string | null) {
+export function podJsonLd(b: { id: string; title: string | null; transcript: string | null; created_at: string; duration_ms: number; is_anonymous: boolean; author: { handle: string | null } }, audioUrl: string | null) {
   const url = absoluteUrl(`/b/${b.id}`);
   const author = b.is_anonymous || !b.author.handle
     ? { '@type': 'Person', name: 'Anonymous' }
-    : { '@type': 'Person', name: b.author.display_name, url: absoluteUrl(`/@${b.author.handle}`) };
+    : { '@type': 'Person', name: `@${b.author.handle}`, url: absoluteUrl(`/@${b.author.handle}`) };
   return {
     '@context': 'https://schema.org',
     '@type': 'SocialMediaPosting',

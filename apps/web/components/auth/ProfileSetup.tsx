@@ -1,10 +1,11 @@
 'use client';
 /**
  * First-time profile setup after an account is confirmed: username (pre-filled with the one
- * picked at sign-up), display name, date of birth and interests (tags). complete_onboarding() enforces
- * the username rules and the 13+ age gate in the database.
+ * picked at sign-up), date of birth and interests (tags). People are shown by username only, so
+ * there's no name to fill in. complete_onboarding() enforces the username rules and the age gate
+ * (MIN_AGE) in the database.
  */
-import { HANDLE_RULES, handleFormatProblem, MAX_TAGS, normalizeHandle, TAGS, type HandleCheck } from '@poddn/core';
+import { HANDLE_RULES, handleFormatProblem, MAX_TAGS, normalizeHandle, TAGS, type HandleCheck, MIN_AGE } from '@poddn/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useRef, useState } from 'react';
 import { birthdateProblem } from '@/lib/auth';
@@ -26,7 +27,6 @@ export function ProfileSetup({ sb, profile, onDone, onBlocked, onSignOut }: {
   onSignOut: () => void;
 }) {
   const [handle, setHandle] = useState(profile.handle);
-  const [name, setName] = useState(profile.display_name);
   const [birthdate, setBirthdate] = useState('');
   const [topics, setTopics] = useState<string[]>(profile.topics ?? []);
   const [moreTags, setMoreTags] = useState(false);
@@ -64,11 +64,11 @@ export function ProfileSetup({ sb, profile, onDone, onBlocked, onSignOut }: {
     setBusy(true);
     setError(null);
     const { data, error: e } = await sb.rpc('complete_onboarding', {
-      p_handle: handle, p_display_name: name.trim(), p_topics: topics, p_birthdate: birthdate,
+      p_handle: handle, p_display_name: '', p_topics: topics, p_birthdate: birthdate,
     });
     setBusy(false);
     const res = data as { ok?: boolean; code?: string; error?: string } | null;
-    if (res?.code === 'underage') { onBlocked(res.error ?? 'You need to be 13 or older to use Poddn.'); return; }
+    if (res?.code === 'underage') { onBlocked(res.error ?? `You need to be ${MIN_AGE} or older to use Poddn.`); return; }
     if (e || !res?.ok) { setError(e?.message ?? res?.error ?? 'That didn’t save. Try again.'); return; }
     onDone();
   };
@@ -98,10 +98,6 @@ export function ProfileSetup({ sb, profile, onDone, onBlocked, onSignOut }: {
               ))}
             </div>
           )}
-        </div>
-        <div className="field">
-          <label htmlFor="setup-name">Display name</label>
-          <input id="setup-name" className="input" autoComplete="name" maxLength={50} value={name} onChange={(e) => setName(e.target.value)} placeholder="How your name appears" />
         </div>
         <div className="field">
           <label htmlFor="setup-dob">Date of birth</label>
