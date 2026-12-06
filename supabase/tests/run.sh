@@ -30,4 +30,6 @@ for t in "$HERE"/*_test.sql; do
   echo "→ running $(basename "$t")"
   "${PSQL[@]}" -f "$t"
 done
+echo "→ running wwtb_concurrency.sh"
+source "$HERE/wwtb_concurrency.sh"
 echo "✓ database tests passed"
