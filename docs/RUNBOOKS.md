@@ -122,7 +122,7 @@ select id, type, attempts, last_error, updated_at from jobs where status = 'fail
    update blurbs set status = 'processing', processing_error = null
    where id in (select blurb_id from jobs where status = 'queued' and type = 'process_audio') and status = 'failed';
    ```
-5. Scale: raise `WORKER_CONCURRENCY` or add Railway replicas — jobs never double-process, and
+5. Scale: raise `WORKER_CONCURRENCY` (new pods) or `RENDER_CONCURRENCY` (share videos), or add Railway replicas — jobs never double-process, and
    scoring/push are leader-only.
 
 ## 7. AI cost spike

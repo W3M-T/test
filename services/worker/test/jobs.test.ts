@@ -10,6 +10,7 @@ import { deleteAudioJob } from '../src/jobs/deleteAudio';
 import { avatarPath, moderateCommentJob, moderateProfileJob } from '../src/jobs/moderateText';
 import { publishAudioJob, quarantineAudioJob } from '../src/jobs/moveAudio';
 import { HOLD_MESSAGE, processAudioJob } from '../src/jobs/processAudio';
+import { splitLanes } from '../src/jobs/lanes';
 import { JobRunner } from '../src/jobs/runner';
 import { buildMessages, startPushSender } from '../src/push';
 import { createBlurbStore, createJobQueue, type JobRow } from '../src/supabase';
@@ -395,6 +396,24 @@ describe('job runner', () => {
     expect(await runner.tick()).toBe(true);
     expect(fake.rpcCalls.find((c) => c.name === 'fail_job')?.args).toMatchObject({ p_id: 9 });
     expect(await runner.tick()).toBe(false);
+  });
+
+  it('runs share-video renders in their own lane, so new pods never wait behind them', async () => {
+    const noop = async () => {};
+    const lanes = splitLanes({ process_audio: noop, moderate_comment: noop, delete_account: noop, render_video: noop });
+    expect(Object.keys(lanes.pods).sort()).toEqual(['delete_account', 'moderate_comment', 'process_audio']);
+    expect(Object.keys(lanes.video)).toEqual(['render_video']);
+
+    const fake = fakeSupabase();
+    const queue = createJobQueue(fake.db);
+    const pods = new JobRunner({ queue, workerId: 'w', lane: 'pods', concurrency: 1, pollIntervalMs: 10, handlers: lanes.pods });
+    const video = new JobRunner({ queue, workerId: 'w', lane: 'video', concurrency: 1, pollIntervalMs: 10, handlers: lanes.video });
+    await pods.tick();
+    await video.tick();
+    const claimed = fake.rpcCalls.filter((c) => c.name === 'claim_job').map((c) => c.args.p_types as string[]);
+    expect(claimed[0]).not.toContain('render_video');
+    expect(claimed[0]).toContain('process_audio');
+    expect(claimed[1]).toEqual(['render_video']);
   });
 
   it('start/stop drains cleanly', async () => {

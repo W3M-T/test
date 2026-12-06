@@ -72,7 +72,7 @@ Following.
 | `EXPO_PUBLIC_WEB_URL` | mobile | share links + `/link` |
 | `OPENAI_API_KEY` | worker | transcription (timestamps), moderation, titles + topic suggestions; demo TTS |
 | `ENRICH_MODEL` | worker | title/topic model, default `gpt-6-luna` (falls back to heuristics) |
-| `WORKER_CONCURRENCY`, `POLL_INTERVAL_MS`, `SCORE_INTERVAL_MS` | worker | defaults 2 / 2000 / 300000 |
+| `WORKER_CONCURRENCY`, `RENDER_CONCURRENCY`, `POLL_INTERVAL_MS`, `SCORE_INTERVAL_MS` | worker | defaults 8 / 2 / 2000 / 300000 (pods and share videos run in separate lanes) |
 | `EXPO_ACCESS_TOKEN` | worker (optional) | push notifications via Expo |
 
 ## Testing

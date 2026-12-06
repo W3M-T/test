@@ -15,6 +15,7 @@ import { loadConfig } from './config';
 import { startHealthServer } from './health';
 import { deleteAccountJob } from './jobs/deleteAccount';
 import { deleteAudioJob } from './jobs/deleteAudio';
+import { splitLanes } from './jobs/lanes';
 import { moderateCommentJob, moderateProfileJob } from './jobs/moderateText';
 import { publishAudioJob, quarantineAudioJob } from './jobs/moveAudio';
 import { processAudioJob } from './jobs/processAudio';
@@ -64,24 +65,23 @@ async function main() {
     );
   }
 
-  const runner = new JobRunner({
-    queue: createJobQueue(db),
-    workerId: config.workerId,
-    concurrency: config.concurrency,
-    pollIntervalMs: config.pollIntervalMs,
-    log,
-    onError: (err, context) => reporter.capture(err, context),
-    handlers: {
-      process_audio: (job) => processAudioJob(job, { store, transcriber, moderator, enricher, budget, log, bitrate: config.audioBitrate }),
-      moderate_comment: (job) => moderateCommentJob(job, { store, moderator, budget, log }),
-      moderate_profile: (job) => moderateProfileJob(job, { store, moderator, budget, log }),
-      quarantine_audio: (job) => quarantineAudioJob(job, { store, log }),
-      publish_audio: (job) => publishAudioJob(job, { store, log }),
-      delete_audio: (job) => deleteAudioJob(job, { store, log }),
-      delete_account: (job) => deleteAccountJob(job, { store, log }),
-      render_video: (job) => renderVideoJob(job, { store, log }),
-    },
+  const lanes = splitLanes({
+    process_audio: (job) => processAudioJob(job, { store, transcriber, moderator, enricher, budget, log, bitrate: config.audioBitrate }),
+    moderate_comment: (job) => moderateCommentJob(job, { store, moderator, budget, log }),
+    moderate_profile: (job) => moderateProfileJob(job, { store, moderator, budget, log }),
+    quarantine_audio: (job) => quarantineAudioJob(job, { store, log }),
+    publish_audio: (job) => publishAudioJob(job, { store, log }),
+    delete_audio: (job) => deleteAudioJob(job, { store, log }),
+    delete_account: (job) => deleteAccountJob(job, { store, log }),
+    render_video: (job) => renderVideoJob(job, { store, log }),
   });
+  const queue = createJobQueue(db);
+  const onError = (err: unknown, context: Record<string, unknown>) => reporter.capture(err, context);
+  const lane = (name: keyof typeof lanes, concurrency: number) =>
+    new JobRunner({ queue, workerId: config.workerId, lane: name, concurrency, pollIntervalMs: config.pollIntervalMs, log, onError, handlers: lanes[name] });
+  // New pods never wait behind share-video renders: each lane has its own slots.
+  const podRunner = lane('pods', config.concurrency);
+  const videoRunner = lane('video', config.renderConcurrency);
   const scoring = startScoring(db, config.scoreIntervalMs, log.child({ component: 'scoring' }));
   const push = config.pushEnabled
     ? startPushSender(db, { intervalMs: config.pushIntervalMs, accessToken: config.expoAccessToken, log: log.child({ component: 'push' }) })
@@ -89,7 +89,8 @@ async function main() {
 
   const server = await startHealthServer(config.port, () => ({
     worker_id: config.workerId,
-    jobs: runner.status,
+    jobs: podRunner.status,
+    video_jobs: videoRunner.status,
     scoring: scoring.status,
     transcription: !!transcriber,
     moderation: moderator ? 'openai' : 'unavailable (holding all blurbs)',
@@ -99,7 +100,8 @@ async function main() {
     sentry: !!config.sentryDsn,
   }));
   log.info('health server listening', { port: config.port });
-  runner.start();
+  podRunner.start();
+  videoRunner.start();
 
   let shuttingDown = false;
   const shutdown = async (signal: string) => {
@@ -111,7 +113,7 @@ async function main() {
       process.exit(1);
     }, 90_000);
     force.unref();
-    await Promise.allSettled([runner.stop(), scoring.stop(), push?.stop()]);
+    await Promise.allSettled([podRunner.stop(), videoRunner.stop(), scoring.stop(), push?.stop()]);
     await reporter.flush();
     server.close();
     log.info('bye');

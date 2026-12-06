@@ -70,7 +70,9 @@ Requires `ffmpeg` + `ffprobe` on `PATH` (the Docker image installs them).
    `OPENAI_API_KEY` (required in practice: without it every blurb is held; it also writes
    titles); optionally `ENRICH_MODEL`, `AI_DAILY_BUDGET_USD` and `SENTRY_DSN`
    (full list in `.env.example`). Railway provides `PORT`.
-4. Scale with replicas or `WORKER_CONCURRENCY`; jobs never double-process.
+4. Scale with replicas, `WORKER_CONCURRENCY` (pods lane, default 8) or `RENDER_CONCURRENCY`
+   (share-video lane, default 2); jobs never double-process. Renders have their own lane, so new
+   pods never wait behind them.
 
 Build the image yourself: `docker build -f services/worker/Dockerfile -t poddn-worker .`
 (from the repo root).

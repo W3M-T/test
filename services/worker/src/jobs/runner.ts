@@ -7,6 +7,8 @@ export interface RunnerOptions {
   queue: JobQueue;
   handlers: Record<string, JobHandler>;
   workerId: string;
+  /** Which lane this runner serves (for logs and /health). */
+  lane?: string;
   concurrency: number;
   pollIntervalMs: number;
   log?: Logger;
@@ -58,7 +60,7 @@ export class JobRunner {
     this.status.running = true;
     this.abort = new AbortController();
     for (let i = 0; i < this.opts.concurrency; i++) this.slots.push(this.loop(i));
-    this.log.info('job runner started', { worker: this.opts.workerId, concurrency: this.opts.concurrency });
+    this.log.info('job runner started', { worker: this.opts.workerId, lane: this.opts.lane, concurrency: this.opts.concurrency, types: Object.keys(this.opts.handlers) });
   }
 
   /** Stop claiming new jobs and wait for in-flight ones to finish. */
@@ -68,7 +70,7 @@ export class JobRunner {
     this.abort.abort();
     await Promise.all(this.slots);
     this.slots = [];
-    this.log.info('job runner stopped', { processed: this.status.processed, failed: this.status.failed });
+    this.log.info('job runner stopped', { lane: this.opts.lane, processed: this.status.processed, failed: this.status.failed });
   }
 
   /** Claim and run at most one job. Returns false when the queue is empty. */
@@ -112,8 +114,8 @@ export class JobRunner {
       } catch (err) {
         const message = errorMessage(err);
         if (this.status.last_poll_error !== message) {
-          this.log.warn('poll failed', { slot, error: message });
-          this.opts.onError?.(err, { where: 'poll', slot });
+          this.log.warn('poll failed', { lane: this.opts.lane, slot, error: message });
+          this.opts.onError?.(err, { where: 'poll', lane: this.opts.lane, slot });
         }
         this.status.last_poll_error = message;
         await sleep(backoff, this.abort.signal);

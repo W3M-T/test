@@ -9,7 +9,10 @@ export interface WorkerConfig {
   enrichModel: string;
   transcribeModel: string;
   moderationModel: string;
+  /** Jobs at once in the pods lane (new pods, moderation, deletions): mostly waiting on OpenAI. */
   concurrency: number;
+  /** Share video renders at once (CPU-heavy), in their own lane. */
+  renderConcurrency: number;
   pollIntervalMs: number;
   scoreIntervalMs: number;
   pushEnabled: boolean;
@@ -56,7 +59,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     enrichModel: opt('ENRICH_MODEL') ?? DEFAULT_ENRICH_MODEL,
     transcribeModel: opt('TRANSCRIBE_MODEL') ?? 'whisper-1',
     moderationModel: opt('MODERATION_MODEL') ?? 'omni-moderation-latest',
-    concurrency: int('WORKER_CONCURRENCY', 2, 1),
+    concurrency: int('WORKER_CONCURRENCY', 8, 1),
+    renderConcurrency: int('RENDER_CONCURRENCY', 2, 1),
     pollIntervalMs: int('POLL_INTERVAL_MS', 2000, 100),
     scoreIntervalMs: int('SCORE_INTERVAL_MS', 300_000, 10_000),
     pushEnabled: (env.PUSH_ENABLED ?? '').toLowerCase() === 'true',
