@@ -47,7 +47,7 @@ export function rosterFixture(): RosterRow[] {
     { id: 1, name: 'Jonathan', note: null, hue: 330, active: true, linked: true, linked_at: '2026-12-01T15:00:00Z', email: 'admin@example.com', handle: 'jonathan', is_admin: true, is_me: true },
     { id: 2, name: 'Jason', note: null, hue: 198, active: true, linked: true, linked_at: '2026-12-01T15:00:00Z', email: 'jason@example.com', handle: 'jason', is_admin: false, is_me: false },
     { id: 3, name: 'Jayce', note: null, hue: 262, active: true, linked: false, linked_at: null, email: null, handle: null, is_admin: false, is_me: false },
-    { id: 4, name: 'Darris', note: null, hue: 158, active: true, linked: false, linked_at: null, email: null, handle: null, is_admin: false, is_me: false },
+    { id: 4, name: 'Darris', note: null, hue: 158, active: true, linked: false, linked_at: null, email: null, handle: null, is_admin: false, is_me: false, code_pending: true, code_created_at: '2026-12-05T18:00:00Z' },
     { id: 5, name: 'Jay J', note: 'is this Jay Henry?', hue: 24, active: true, linked: false, linked_at: null, email: null, handle: null, is_admin: false, is_me: false },
   ];
 }

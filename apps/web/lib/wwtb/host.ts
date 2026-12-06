@@ -1,8 +1,9 @@
 /**
  * WWTB is served from the Poddn web app on its own host, wwtb.poddn.com (a CNAME to the same
  * Vercel project), the way /admin serves the dashboard. On that host every page path is rewritten
- * to the /wwtb pages; a few Poddn paths pass through because sign-in needs them (password reset
- * links, the username login API, auth callbacks) and Next.js needs its assets.
+ * to the /wwtb pages; a few Poddn paths pass through because sign-in and sign-up need them
+ * (log in / sign up pages and the legal pages they link, password reset links, the auth APIs,
+ * auth callbacks) and Next.js needs its assets.
  */
 export const DEFAULT_WWTB_HOST = 'wwtb.poddn.com';
 
@@ -24,7 +25,7 @@ export function wwtbPathsAllowedOn(host: string | null | undefined, env: Record<
   return env.NODE_ENV !== 'production' || (!!env.VERCEL_ENV && env.VERCEL_ENV !== 'production');
 }
 
-const PASS_THROUGH = [/^\/_next\//, /^\/api\/auth\//, /^\/auth\//, /^\/forgot-password\/?$/, /^\/reset-password\/?$/, /^\/favicon\.ico$/, /^\/icon[\w.-]*$/, /^\/apple-icon[\w.-]*$/];
+const PASS_THROUGH = [/^\/_next\//, /^\/api\/auth\//, /^\/auth\//, /^\/forgot-password\/?$/, /^\/reset-password\/?$/, /^\/(login|signup|terms|privacy|guidelines)\/?$/, /^\/favicon\.ico$/, /^\/icon[\w.-]*$/, /^\/apple-icon[\w.-]*$/];
 
 /**
  * Where a request on the WWTB host goes: an internal /wwtb path, or null to serve the Poddn path

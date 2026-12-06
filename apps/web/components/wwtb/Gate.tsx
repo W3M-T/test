@@ -1,104 +1,281 @@
 'use client';
 /**
  * WWTB sign-in gate. Signed-out visitors see only the sign-in card (no topics, names or times are
- * in the page; the data comes from RPCs that check the roster on every call). People sign in with
- * their Poddn account; the database says whether that account is on the team.
+ * in the page; the data comes from RPCs that check the roster on every call). People sign in, or
+ * create a Poddn account, right here; the database says whether that account is on the team.
+ *
+ * Team codes: the admin gives each person their own code (or the link wwtb.poddn.com/?code=…).
+ * The code is kept in this browser until it is used, so it survives creating an account and
+ * confirming the email. Once signed in, an account that isn't on the roster yet redeems it, which
+ * links the account to that person's roster row.
  */
 import type { SupabaseClient, User } from '@supabase/supabase-js';
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { AuthFlow } from '@/components/auth/AuthFlow';
 import { SignInPanel } from '@/components/SignInPanel';
 import { browserSupabase } from '@/lib/client-data';
-import { createWwtbApi } from '@/lib/wwtb/api';
+import { createWwtbApi, type WwtbApi } from '@/lib/wwtb/api';
 import { errorText, WwtbContext, type WwtbCtx } from './context';
-import { Logo } from './icons';
+
+const CODE_KEY = 'wwtb-team-code';
+
+/** "abcd efgh" → "ABCD-EFGH". Leaves anything that isn't 8 letters/digits as typed (the database decides). */
+export function formatCode(raw: string): string {
+  const s = raw.toUpperCase().replace(/[\s-]/g, '');
+  return /^[0-9A-Z]{8}$/.test(s) ? `${s.slice(0, 4)}-${s.slice(4)}` : raw.trim();
+}
+
+function readStoredCode(): string {
+  try {
+    return localStorage.getItem(CODE_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+function storeCode(code: string | null) {
+  try {
+    if (code) localStorage.setItem(CODE_KEY, code);
+    else localStorage.removeItem(CODE_KEY);
+  } catch {
+    // storage blocked: the code can still be typed after signing in
+  }
+}
+
+/** A ?code=… in the address is saved and then removed from the address bar. */
+function takeCodeFromUrl(): string {
+  try {
+    const url = new URL(window.location.href);
+    const code = url.searchParams.get('code');
+    if (!code) return '';
+    url.searchParams.delete('code');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    const c = formatCode(code);
+    storeCode(c);
+    return c;
+  } catch {
+    return '';
+  }
+}
+
+function Title() {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center' }}>
+      <span className="eb">WWTB</span>
+      <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-.03em', lineHeight: 1.1 }}>What We Talkn About</span>
+    </div>
+  );
+}
 
 function Card({ children }: { children: ReactNode }) {
   return (
     <div className="pd center" style={{ gap: 24, padding: '32px 16px' }}>
       <div style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, textAlign: 'center' }}>
-          <Logo height={64} />
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-            <span className="eb">WWTB</span>
-            <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-.03em', lineHeight: 1.1 }}>What We Talkn About</span>
-          </div>
-        </div>
+        <Title />
         <div className="gl wwtb-signin" style={{ width: '100%', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: 18 }}>
           {children}
         </div>
-        <p className="t3" style={{ fontSize: 14, textAlign: 'center' }}>
-          Team only. Ask the admin to add your Poddn account to the roster.
-        </p>
       </div>
     </div>
   );
 }
 
-export function SignInCard({ sb, onSignedIn }: { sb: SupabaseClient | null; onSignedIn: (u: User) => void }) {
+function CodeSaved({ code }: { code: string }) {
+  if (!code) return null;
+  return (
+    <div className="nt" role="status">
+      Team code <b>{code}</b> is saved. Sign in, or create a Poddn account, and you’re on the board.
+    </div>
+  );
+}
+
+export function SignInCard({ sb, onSignedIn, code = '', onCreate }: { sb: SupabaseClient | null; onSignedIn: (u: User) => void; code?: string; onCreate?: () => void }) {
   return (
     <Card>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <h1 className="h1">Sign in</h1>
         <p className="ds">Use your Poddn account.</p>
       </div>
+      <CodeSaved code={code} />
       {sb ? <SignInPanel sb={sb} onSignedIn={onSignedIn} /> : <div className="nt err">Supabase isn’t configured for this deployment.</div>}
+      {sb && onCreate ? (
+        <p className="t3" style={{ fontSize: 14, textAlign: 'center', margin: 0 }}>
+          New to Poddn?{' '}
+          <button type="button" className="lk" style={{ display: 'inline', minHeight: 0, padding: 0, background: 'none', border: 0, cursor: 'pointer' }} onClick={onCreate}>
+            Create an account
+          </button>
+        </p>
+      ) : null}
     </Card>
+  );
+}
+
+/** Poddn's own sign-up (email code, username, profile), shown on wwtb.poddn.com. It reloads this page when done. */
+function CreateAccount({ code, onBack }: { code: string; onBack: () => void }) {
+  const next = typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search;
+  return (
+    <div className="pd center" style={{ gap: 24, padding: '32px 16px' }}>
+      <div style={{ width: '100%', maxWidth: 460, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 }}>
+        <Title />
+        <CodeSaved code={code} />
+        <div className="wwtb-signup" style={{ width: '100%' }}>
+          <AuthFlow mode="signup" next={next} />
+        </div>
+        <button type="button" className="btn bg" onClick={onBack}>
+          I already have an account
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** For a signed-in account that isn't on the roster: enter the team code from the admin. */
+export function CodeForm({ who, initial = '', error: initialError = null, onRedeem, onSignOut }: {
+  who: string | null;
+  initial?: string;
+  error?: string | null;
+  onRedeem: (code: string) => Promise<string | null>;
+  onSignOut: () => void;
+}) {
+  const [code, setCode] = useState(initial);
+  const [error, setError] = useState<string | null>(initialError);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const err = await onRedeem(code);
+    if (err) {
+      setError(err);
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <h1 className="h1">Enter your team code</h1>
+        <p className="ds">You’re signed in{who ? ` as ${who}` : ''}. Enter the code the admin gave you to join the board.</p>
+      </div>
+      <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {error ? (
+          <div role="alert" className="nt err">
+            {error}
+          </div>
+        ) : null}
+        <div className="fld">
+          <label htmlFor="team-code">Team code</label>
+          <input
+            id="team-code"
+            name="code"
+            className="in"
+            type="text"
+            autoComplete="one-time-code"
+            autoCapitalize="characters"
+            spellCheck={false}
+            placeholder="XXXX-XXXX"
+            maxLength={20}
+            required
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            style={{ letterSpacing: '.12em', fontWeight: 700 }}
+          />
+        </div>
+        <button type="submit" className="btn bp bw" disabled={busy || !code.trim()}>
+          {busy ? 'Checking…' : 'Join the board'}
+        </button>
+      </form>
+      <button type="button" className="btn bg bw" onClick={onSignOut}>
+        Use a different account
+      </button>
+    </>
   );
 }
 
 export function WwtbGate({ base, children }: { base: string; children: ReactNode }) {
   const sb = browserSupabase();
   const api = useMemo(() => (sb ? createWwtbApi(sb) : null), [sb]);
-  const [phase, setPhase] = useState<'auth' | 'checking' | 'denied' | 'ready' | 'error'>('auth');
+  const [phase, setPhase] = useState<'auth' | 'create' | 'checking' | 'denied' | 'ready' | 'error'>('auth');
   const [ctx, setCtx] = useState<WwtbCtx | null>(null);
-  const [who, setWho] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Reading the saved code / the address bar once after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCode(takeCodeFromUrl() || readStoredCode());
+  }, []);
 
   const signOut = useCallback(() => {
     void sb?.auth.signOut().then(() => window.location.assign(base || '/'));
   }, [sb, base]);
 
+  const enter = useCallback(
+    async (a: WwtbApi, u: User): Promise<boolean> => {
+      const me = await a.me();
+      if (!me.allowed) return false;
+      storeCode(null);
+      setCtx({
+        api: a,
+        base,
+        signOut,
+        me: { memberId: me.member_id ?? null, name: me.name ?? 'Admin', hue: me.hue ?? null, isAdmin: !!me.is_admin, email: u.email ?? null },
+      });
+      setPhase('ready');
+      return true;
+    },
+    [base, signOut],
+  );
+
   const onSignedIn = useCallback(
     (u: User) => {
       if (!api) return;
-      setWho(u.email ?? null);
+      setUser(u);
       setPhase('checking');
-      api
-        .me()
-        .then((me) => {
-          if (!me.allowed) return setPhase('denied');
-          setCtx({
-            api,
-            base,
-            signOut,
-            me: { memberId: me.member_id ?? null, name: me.name ?? 'Admin', hue: me.hue ?? null, isAdmin: !!me.is_admin, email: u.email ?? null },
-          });
-          setPhase('ready');
-        })
-        .catch((e) => {
+      void (async () => {
+        try {
+          if (await enter(api, u)) return;
+          const saved = readStoredCode();
+          if (saved) {
+            const r = await api.redeemCode(saved);
+            if (r.ok && (await enter(api, u))) return;
+            if (!r.ok) {
+              storeCode(null);
+              setCodeError(r.error ?? null);
+            }
+          }
+          setPhase('denied');
+        } catch (e) {
           setError(errorText(e));
           setPhase('error');
-        });
+        }
+      })();
     },
-    [api, base, signOut],
+    [api, enter],
+  );
+
+  const redeem = useCallback(
+    async (typed: string): Promise<string | null> => {
+      if (!api || !user) return 'Sign in first.';
+      try {
+        const r = await api.redeemCode(formatCode(typed));
+        if (!r.ok) return r.error ?? 'That code doesn’t work.';
+        if (await enter(api, user)) return null;
+        return 'That code worked, but the board didn’t open. Reload the page.';
+      } catch (e) {
+        return errorText(e);
+      }
+    },
+    [api, user, enter],
   );
 
   if (phase === 'ready' && ctx) return <WwtbContext.Provider value={ctx}>{children}</WwtbContext.Provider>;
-  if (phase === 'auth') return <SignInCard sb={sb} onSignedIn={onSignedIn} />;
+  if (phase === 'auth') return <SignInCard sb={sb} onSignedIn={onSignedIn} code={code} onCreate={() => setPhase('create')} />;
+  if (phase === 'create') return <CreateAccount code={code} onBack={() => setPhase('auth')} />;
   return (
     <Card>
       {phase === 'checking' ? <p className="ds">Checking the roster…</p> : null}
-      {phase === 'denied' ? (
-        <>
-          <h1 className="h1">Not on the team</h1>
-          <p className="ds">
-            You’re signed in{who ? ` as ${who}` : ''}, but this account isn’t on the WWTB roster. Ask the admin to add it.
-          </p>
-          <button type="button" className="btn bg bw" onClick={signOut}>
-            Sign out
-          </button>
-        </>
-      ) : null}
+      {phase === 'denied' ? <CodeForm who={user?.email ?? null} initial={code} error={codeError} onRedeem={redeem} onSignOut={signOut} /> : null}
       {phase === 'error' ? (
         <>
           <div role="alert" className="nt err">

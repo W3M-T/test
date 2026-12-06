@@ -10,7 +10,8 @@ import { GET as robotsGet } from '@/app/wwtb/robots.txt/route';
 import { metadata as wwtbMeta } from '@/app/wwtb/layout';
 import { AdminView } from '@/components/wwtb/Admin';
 import { BoardView } from '@/components/wwtb/Board';
-import { SignInCard } from '@/components/wwtb/Gate';
+import { CodeForm, formatCode, SignInCard } from '@/components/wwtb/Gate';
+import { codeLink } from '@/components/wwtb/Admin';
 import { PastListView, PastWeekView, RundownView } from '@/components/wwtb/Rundown';
 import { TopicForm } from '@/components/wwtb/TopicForm';
 import { config, proxy } from '@/proxy';
@@ -44,7 +45,7 @@ describe('WWTB host routing', () => {
     expect(wwtbRewritePath('/admin')).toBe('/wwtb/admin');
     expect(wwtbRewritePath('/robots.txt')).toBe('/wwtb/robots.txt');
     expect(wwtbRewritePath('/record')).toBe('/wwtb/record'); // Poddn pages don't show on the WWTB host
-    for (const p of ['/_next/static/x.js', '/api/auth/login', '/auth/callback', '/forgot-password', '/reset-password']) expect(wwtbRewritePath(p)).toBeNull();
+    for (const p of ['/_next/static/x.js', '/api/auth/login', '/api/auth/signup', '/auth/callback', '/forgot-password', '/reset-password', '/login', '/signup', '/terms', '/privacy', '/guidelines']) expect(wwtbRewritePath(p)).toBeNull();
   });
 
   it('proxy: rewrites with noindex, no-referrer, no-store and a nonce CSP on wwtb.poddn.com', () => {
@@ -192,6 +193,31 @@ describe('WWTB screens', () => {
     const html = renderToStaticMarkup(<SignInCard sb={null} onSignedIn={() => {}} />);
     expect(html).toContain('Sign in');
     expect(html).not.toMatch(/Jonathan|Jason|Jayce|Darris|5:30|Newsletter/);
+    expect(html).toContain('What We Talkn About');
+    expect(html).not.toContain('<svg'); // no logo
+    expect(html).not.toContain('Team only');
+  });
+
+  it('sign-in card: offers sign-up and shows a saved team code', () => {
+    const html = renderToStaticMarkup(<SignInCard sb={{} as never} onSignedIn={() => {}} code="ABCD-EFGH" onCreate={() => {}} />);
+    expect(html).toContain('Create an account');
+    expect(html).toContain('Team code <b>ABCD-EFGH</b> is saved');
+  });
+
+  it('signed in but not on the roster: asks for the team code', () => {
+    const html = renderToStaticMarkup(<CodeForm who="new@example.com" initial="ABCD-EFGH" error="That code doesn’t work." onRedeem={async () => null} onSignOut={() => {}} />);
+    expect(html).toContain('Enter your team code');
+    expect(html).toContain('signed in as new@example.com');
+    expect(html).toContain('value="ABCD-EFGH"');
+    expect(html).toContain('That code doesn’t work.');
+    expect(html).toContain('Join the board');
+  });
+
+  it('team codes: formatting and the link', () => {
+    expect(formatCode(' abcd efgh ')).toBe('ABCD-EFGH');
+    expect(formatCode('abcd-efgh')).toBe('ABCD-EFGH');
+    expect(formatCode('short')).toBe('short');
+    expect(codeLink('ABCD-EFGH')).toBe('https://wwtb.poddn.com/?code=ABCD-EFGH');
   });
 
   it('open board: status, countdown, your count, add button, summary states, owner actions', () => {
@@ -247,6 +273,10 @@ describe('WWTB screens', () => {
     const admin = renderToStaticMarkup(<AdminView roster={rosterFixture()} board={b} events={eventsFixture()} base="" />);
     expect(admin).toContain('[account needed]');
     expect(admin).toContain('Link account');
+    expect(admin).toContain('Create code'); // unlinked rows
+    expect(admin).toContain('New code'); // a code is out
+    expect(admin).toContain('Code sent · Dec 5 · not used yet');
+    expect(admin).not.toContain('There are no separate codes');
     expect(admin).toContain('is this Jay Henry?');
     expect(admin).toContain('Selected “A defense of the group project” as 3');
   });

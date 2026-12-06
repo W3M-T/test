@@ -74,6 +74,9 @@ export interface RosterRow {
   handle: string | null;
   is_admin: boolean;
   is_me: boolean;
+  /** A team code was made and hasn't been used yet. */
+  code_pending?: boolean;
+  code_created_at?: string | null;
 }
 
 export interface EventRow {

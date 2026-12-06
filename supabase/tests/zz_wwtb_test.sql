@@ -1,4 +1,4 @@
--- WWTB (20261207000001): access, the weekly cycle in Central time (DST weeks too), the cutoff,
+-- WWTB (20261207000001, team codes in 20261207000003): access, the weekly cycle in Central time (DST weeks too), the cutoff,
 -- caps, the five picks, the admin tools, the summary queue and API privileges.
 -- Times are written with explicit offsets: December is CST (-06), the March DST weekend switches
 -- to CDT (-05) on Sunday the 14th, November 1 2026 switches back.
@@ -240,6 +240,57 @@ begin
   perform wwtb.admin_update_member(pg_temp.uid('boss'), m, 'Darris', null, 'darris@example.com', '2026-12-22 09:05-06');
 end $$;
 
+-- ------------------------------------------------------------------ team codes (20261207000003)
+insert into auth.users (id, email, email_confirmed_at) values
+  ('b7700000-0000-0000-0000-000000000004', 'jayj@example.com', now()),
+  ('b7700000-0000-0000-0000-000000000005', 'guesser@example.com', now());
+insert into ids values ('jayj', 'b7700000-0000-0000-0000-000000000004'), ('guesser', 'b7700000-0000-0000-0000-000000000005');
+do $$
+declare m integer := (select id from wwtb.members where display_name = 'Jay J'); c1 text; c2 text; r jsonb;
+begin
+  assert pg_temp.raises(format($q$select wwtb.admin_create_code(pg_temp.uid('jason'), %s, now())$q$, m), 'Only the admin'), 'members cannot make codes';
+  assert pg_temp.raises(format($q$select wwtb.admin_create_code(pg_temp.uid('boss'), %s, now())$q$, (select id from wwtb.members where display_name = 'Jason')), 'already linked'), 'no codes for linked rows';
+  c1 := wwtb.admin_create_code(pg_temp.uid('boss'), m, '2026-12-22 10:00-06');
+  assert c1 ~ '^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$', 'code looks like XXXX-XXXX: ' || c1;
+  assert (select invite_hash from wwtb.members where id = m) <> c1 and position(replace(c1, '-', '') in (select invite_hash from wwtb.members where id = m)) = 0, 'only a fingerprint is stored';
+  assert (select (x ->> 'code_pending')::boolean from jsonb_array_elements(wwtb.admin_roster(pg_temp.uid('boss'))) x where (x ->> 'id')::int = m), 'roster shows the pending code';
+  c2 := wwtb.admin_create_code(pg_temp.uid('boss'), m, '2026-12-22 10:01-06');
+  assert c1 <> c2, 'a new code';
+  r := wwtb.redeem_code(pg_temp.uid('jayj'), c1, '2026-12-22 10:02-06');
+  assert not (r ->> 'ok')::boolean, 'the replaced code no longer works';
+  assert (wwtb.me(pg_temp.uid('jayj')) ->> 'allowed') = 'false', 'not linked yet';
+  assert (wwtb.redeem_code(pg_temp.uid('jayj'), '', now()) ->> 'ok') = 'false', 'empty code';
+  -- lower case, no dash, spaces: still the same code
+  r := wwtb.redeem_code(pg_temp.uid('jayj'), ' ' || lower(replace(c2, '-', ' ')) || ' ', '2026-12-22 10:03-06');
+  assert (r ->> 'ok')::boolean and r ->> 'name' = 'Jay J', 'redeemed: ' || r::text;
+  assert (select user_id from wwtb.members where id = m) = pg_temp.uid('jayj'), 'linked to that row';
+  assert (select invite_hash is null from wwtb.members where id = m), 'code used up';
+  assert (wwtb.me(pg_temp.uid('jayj')) ->> 'name') = 'Jay J', 'now on the team';
+  assert (wwtb.redeem_code(pg_temp.uid('jayj'), 'whatever', now()) ->> 'ok') = 'true', 'already a member: fine';
+  assert exists (select 1 from wwtb.events where kind = 'code_redeemed' and actor_member_id = m), 'logged';
+  assert (wwtb.redeem_code(pg_temp.uid('guesser'), c2, now()) ->> 'ok') = 'false', 'a used code does not work again';
+  -- linking by email clears an outstanding code
+  perform wwtb.admin_update_member(pg_temp.uid('boss'), m, 'Jay J', null, '', '2026-12-22 10:04-06');
+  c1 := wwtb.admin_create_code(pg_temp.uid('boss'), m, '2026-12-22 10:05-06');
+  perform wwtb.admin_update_member(pg_temp.uid('boss'), m, 'Jay J', null, 'jayj@example.com', '2026-12-22 10:06-06');
+  assert (select invite_hash is null from wwtb.members where id = m), 'linking another way clears the code';
+  assert (wwtb.redeem_code(pg_temp.uid('guesser'), c1, now()) ->> 'ok') = 'false', 'cleared code refused';
+  -- deactivated rows can't get codes
+  perform wwtb.admin_update_member(pg_temp.uid('boss'), m, 'Jay J', null, '', '2026-12-22 10:07-06');
+  perform wwtb.admin_set_active(pg_temp.uid('boss'), m, false, '2026-12-22 10:08-06');
+  assert pg_temp.raises(format($q$select wwtb.admin_create_code(pg_temp.uid('boss'), %s, now())$q$, m), 'Reactivate'), 'inactive refused';
+  perform wwtb.admin_set_active(pg_temp.uid('boss'), m, true, '2026-12-22 10:09-06');
+  -- 10 wrong tries an hour
+  c1 := wwtb.admin_create_code(pg_temp.uid('boss'), m, '2026-12-22 10:10-06');
+  for i in 1..9 loop perform wwtb.redeem_code(pg_temp.uid('guesser'), 'AAAA-AAA' || i, '2026-12-22 10:11-06'); end loop;
+  assert (wwtb.redeem_code(pg_temp.uid('guesser'), 'nope', '2026-12-22 10:12-06') ->> 'ok') = 'false', 'tenth wrong try';
+  r := wwtb.redeem_code(pg_temp.uid('guesser'), c1, '2026-12-22 10:13-06');
+  assert r ->> 'error' like 'Too many tries%', 'locked out even with the right code: ' || r::text;
+  r := wwtb.redeem_code(pg_temp.uid('guesser'), c1, '2026-12-22 11:13-06');
+  assert (r ->> 'ok')::boolean and r ->> 'name' = 'Jay J', 'an hour later it works';
+  assert (wwtb.redeem_code(null, c1, now()) ->> 'ok') = 'false', 'signed out';
+end $$;
+
 -- ------------------------------------------------------------------ not reachable except through the API wrappers
 select set_config('request.jwt.claims', json_build_object('sub', 'b7700000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, false);
 set role authenticated;
@@ -250,6 +301,9 @@ do $$ begin
   assert pg_temp.raises($q$select public.wwtb_admin_roster()$q$, 'Only the admin'), 'admin functions check the role';
   assert (public.wwtb_me() ->> 'name') = 'Jason', 'wrapper uses auth.uid()';
   assert public.wwtb_board() ? 'week', 'board through the API';
+  assert pg_temp.raises('select public.wwtb_admin_create_code(1)', 'Only the admin'), 'codes are admin-only';
+  assert (public.wwtb_redeem_code('x') ->> 'ok') = 'true', 'redeem through the API (already a member)';
+  assert pg_temp.raises($q$select wwtb.redeem_code('b7700000-0000-0000-0000-00000000000a', 'x', now())$q$, 'permission denied'), 'internal redeem hidden';
 end $$;
 reset role;
 select set_config('request.jwt.claims', '', false);
@@ -257,6 +311,7 @@ set role anon;
 do $$ begin
   assert pg_temp.raises('select public.wwtb_board()', 'permission denied'), 'anon cannot call';
   assert pg_temp.raises('select public.wwtb_me()', 'permission denied'), 'anon cannot call me';
+  assert pg_temp.raises($q$select public.wwtb_redeem_code('x')$q$, 'permission denied'), 'anon cannot redeem';
 end $$;
 reset role;
 set role service_role;
