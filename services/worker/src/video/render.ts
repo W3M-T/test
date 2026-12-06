@@ -67,13 +67,18 @@ export interface RenderInput extends FrameInput {
   durationMs: number;
   segments: readonly TranscriptSegment[] | null;
   copyAudio?: boolean;
+  /** Filled with how long each step took (ms), for the log. */
+  timings?: Record<string, number>;
 }
 
 /** Render the MP4 and return its bytes. */
 export async function renderVideo(input: RenderInput, timeoutMs = 8 * 60_000): Promise<Buffer> {
   const dir = await mkdtemp(join(tmpdir(), 'poddn-video-'));
   try {
+    let t = Date.now();
+    const lap = (name: string) => { if (input.timings) input.timings[name] = Date.now() - t; t = Date.now(); };
     const frames = await renderFrames(input);
+    lap('framesMs');
     const paths = { base: join(dir, 'base.png'), played: join(dir, 'played.png'), audio: join(dir, 'audio.m4a'), ass: join(dir, 'captions.ass'), out: join(dir, 'pod.mp4') };
     const cues = chunkCaptions(input.segments ?? []);
     await Promise.all([
@@ -84,7 +89,9 @@ export async function renderVideo(input: RenderInput, timeoutMs = 8 * 60_000): P
         ? writeFile(paths.ass, toAss(cues, { width: VIDEO_WIDTH, height: VIDEO_HEIGHT, top: LAYOUT.captionTop, margin: LAYOUT.padX, fontSize: LAYOUT.captionSize, fontName: 'Plus Jakarta Sans' }))
         : Promise.resolve(),
     ]);
+    lap('writeMs');
     await run('ffmpeg', videoArgs({ ...paths, ass: cues.length ? paths.ass : null, fonts: fontsDir(), durationMs: input.durationMs, copyAudio: input.copyAudio }), timeoutMs);
+    lap('ffmpegMs');
     return await readFile(paths.out);
   } finally {
     await rm(dir, { recursive: true, force: true });

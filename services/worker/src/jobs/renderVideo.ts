@@ -2,6 +2,7 @@
  * render_video: make a pod's share video (queued when a pod goes live, when what the video shows
  * changes, or when someone asks for an out-of-date one through pod_video()).
  */
+import { availableParallelism } from 'node:os';
 import { formatDuration, getTopic, nameOf, type TranscriptSegment } from '@poddn/core';
 import { type Logger, silentLogger } from '../log';
 import type { BlurbStore, JobRow } from '../supabase';
@@ -55,9 +56,12 @@ export async function renderVideoJob(
   if (src.current_key === src.key && src.current_path) return 'current';
 
   const started = Date.now();
+  const timings: Record<string, number> = {};
   const topic = getTopic(src.topic);
   const audio = await deps.store.download(AUDIO_BUCKET, src.audio_path);
+  timings.downloadMs = Date.now() - started;
   const mp4 = await (deps.render ?? renderVideo)({
+    timings,
     title: src.title ?? '',
     who: nameOf({ handle: src.handle }, src.is_anonymous),
     category: topic?.name ?? null,
@@ -70,13 +74,15 @@ export async function renderVideoJob(
   });
 
   const path = videoPath(src.id, src.key);
+  const uploadStart = Date.now();
   await deps.store.upload(VIDEO_BUCKET, path, mp4, VIDEO_CONTENT_TYPE);
+  timings.uploadMs = Date.now() - uploadStart;
   const url = deps.store.publicUrl(VIDEO_BUCKET, path);
   // Stored only if the pod is still public and still shows what was rendered.
   const stored = await deps.store.rpc<boolean>('finish_video', { p_id: src.id, p_key: src.key, p_path: path, p_url: url });
   const removed = await removeVideos(deps.store, src.id, stored ? path : undefined);
   log.info(stored ? 'video rendered' : 'video discarded (pod changed while rendering)', {
-    ms: Date.now() - started, bytes: mp4.length, durationMs: src.duration_ms, removedVersions: removed,
+    ms: Date.now() - started, ...timings, cpus: availableParallelism(), bytes: mp4.length, durationMs: src.duration_ms, removedVersions: removed,
   });
   return stored ? 'rendered' : 'discarded';
 }
