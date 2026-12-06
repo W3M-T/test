@@ -93,6 +93,13 @@ export const TAGS = [
   { slug: 'teens', name: 'Teens', hue: 270, parent: true, aliases: ['teen', 'teenager', 'teenagers', 'high school', 'middle school'] },
   { slug: 'dads', name: 'Dads', hue: 215, parent: true, aliases: ['dad', 'father', 'fathers', 'fatherhood'] },
   { slug: 'moms', name: 'Moms', hue: 330, parent: true, aliases: ['mom', 'moms', 'mother', 'mothers', 'motherhood', 'mama', 'mum', 'mums'] },
+  // Every kind of parent: whoever is raising a kid belongs here.
+  { slug: 'grandparents', name: 'Grandparents', hue: 40, parent: true, aliases: ['grandparent', 'grandma', 'grandpa', 'grandmother', 'grandfather', 'grandkids', 'grandchildren', 'grandchild', 'nana', 'granny', 'grandparenting'] },
+  { slug: 'stepparents', name: 'Step-parents', hue: 160, parent: true, aliases: ['step parent', 'step-parent', 'stepparent', 'stepmom', 'step mom', 'stepdad', 'step dad', 'stepkids', 'step kids', 'blended family', 'blended families'] },
+  { slug: 'singleparents', name: 'Single parents', hue: 290, parent: true, aliases: ['single parent', 'single mom', 'single dad', 'solo parent', 'solo parenting', 'single parenting'] },
+  { slug: 'foster', name: 'Foster', hue: 100, parent: true, aliases: ['foster care', 'foster parent', 'foster parents', 'fostering', 'foster kid', 'foster kids', 'foster family'] },
+  { slug: 'adoption', name: 'Adoption', hue: 350, parent: true, aliases: ['adopt', 'adopted', 'adoptive', 'adopting', 'adoptive parent', 'adoptive parents'] },
+  { slug: 'guardians', name: 'Guardians', hue: 230, parent: true, aliases: ['guardian', 'legal guardian', 'kinship care', 'kinship carer', 'kinship caregiver', 'raising my grandkids', 'raising my niece', 'raising my nephew'] },
   { slug: 'technology', name: 'Technology', hue: 255, parent: false, aliases: ['tech', 'ai', 'gadgets', 'software', 'startups', 'screen time'] },
   { slug: 'business', name: 'Business', hue: 210, parent: false, aliases: ['entrepreneurship', 'founders'] },
   { slug: 'money', name: 'Money', hue: 150, parent: false, aliases: ['finance', 'investing', 'budget', 'savings', 'personal finance'] },

@@ -144,9 +144,15 @@ describe('categories + tags', () => {
     expect(parseVoiceCommand('play questions')).toEqual({ type: 'topic', topic: 'questions' });
     expect(getTopic('questions')?.spoken).toBe('with a question');
   });
-  it('lists parent tags first and keeps the old topics as tags', () => {
-    expect(TAGS.filter((t) => t.parent).map((t) => t.slug)).toEqual(['newborns', 'toddlers', 'teens', 'dads', 'moms']);
-    expect(TAGS).toHaveLength(25);
+  it('lists parent tags first (ages, then every kind of parent) and keeps the old topics as tags', () => {
+    expect(TAGS.filter((t) => t.parent).map((t) => t.slug)).toEqual([
+      'newborns', 'toddlers', 'teens', 'dads', 'moms', 'grandparents', 'stepparents', 'singleparents', 'foster', 'adoption', 'guardians',
+    ]);
+    expect(TAGS).toHaveLength(31);
+    expect(matchTag('grandma')?.slug).toBe('grandparents');
+    expect(matchTag('stepdad')?.slug).toBe('stepparents');
+    expect(matchTag('kinship care')?.slug).toBe('guardians');
+    expect(tagLabel('stepparents')).toBe('#Step-parents');
     expect(getTag('technology')?.name).toBe('Technology');
     expect(new Set(TAGS.map((t) => t.slug)).size).toBe(TAGS.length);
     for (const t of TAGS) expect(t.slug).toMatch(/^[a-z0-9-]{2,24}$/);
