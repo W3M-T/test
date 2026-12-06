@@ -1,4 +1,4 @@
-import { timeAgo, type AppNotification } from '@poddn/core';
+import { timeAgo, type AppNotification, nameOf } from '@poddn/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -107,7 +107,7 @@ export default function Inbox() {
                   </Text>
                 ) : (
                   <Text style={styles.text}>
-                    <Text style={styles.actor}>{item.actor?.display_name ?? 'Someone anonymous'}</Text> {c.verb}
+                    <Text style={styles.actor}>{item.actor ? nameOf(item.actor) : 'Someone anonymous'}</Text> {c.verb}
                   </Text>
                 )}
                 {item.blurb?.title && <Text style={styles.sub} numberOfLines={1}>“{item.blurb.title}”</Text>}

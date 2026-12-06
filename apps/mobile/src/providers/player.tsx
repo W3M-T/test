@@ -4,9 +4,7 @@
  * next/previous enabled, so Bluetooth controls on glasses, earbuds and cars move through
  * blurbs exactly like a swipe does. Screens observe `index` and scroll to match.
  */
-import {
-  type BlurbCard, type ListenSource, getTopic, isCompletedListen, narratorIntro, toGlanceCard,
-} from '@poddn/core';
+import { type BlurbCard, type ListenSource, getTopic, isCompletedListen, narratorIntro, toGlanceCard, nameOf } from '@poddn/core';
 import { setAudioModeAsync, useAudioPlaylist, useAudioPlaylistStatus } from 'expo-audio';
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
@@ -60,7 +58,7 @@ function lockScreenMetadata(b: BlurbCard) {
   const glance = toGlanceCard(b);
   return {
     title: glance.line2,
-    artist: b.is_anonymous ? 'Anonymous' : b.author.display_name || `@${b.author.handle}`,
+    artist: nameOf(b.author, b.is_anonymous),
     albumTitle: `Poddn · ${getTopic(b.topic)?.name ?? 'For You'}`,
     artworkUrl: b.author.avatar_url ?? (config.demo ? undefined : `${config.webUrl}/icon-512.png`),
   };

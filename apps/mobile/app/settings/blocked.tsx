@@ -1,4 +1,4 @@
-import { timeAgo } from '@poddn/core';
+import { timeAgo, nameOf } from '@poddn/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -44,7 +44,7 @@ export default function Blocked() {
             <View style={styles.row}>
               <Avatar author={item.profile ?? { handle: 'anonymous', display_name: 'Anonymous', avatar_url: null }} size={44} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.name}>{item.profile ? item.profile.display_name : 'An anonymous voice'}</Text>
+                <Text style={styles.name}>{item.profile ? nameOf(item.profile) : 'An anonymous voice'}</Text>
                 <Text style={styles.meta}>{item.profile ? `@${item.profile.handle} · ` : 'Their anonymous posts are hidden · '}blocked {timeAgo(item.created_at)} ago</Text>
               </View>
               <Pressable onPress={() => unblock(item.kind, item.id)} style={styles.btn} accessibilityRole="button" accessibilityLabel="Unblock">

@@ -1,4 +1,4 @@
-import { TOPICS, brandHue, formatCount, type BlurbCard } from '@poddn/core';
+import { TOPICS, brandHue, formatCount, type BlurbCard, nameOf } from '@poddn/core';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useDeferredValue, useState } from 'react';
@@ -81,8 +81,8 @@ export default function Discover() {
                   <Pressable key={p.id} onPress={() => router.push({ pathname: '/u/[handle]', params: { handle: p.handle } })} style={styles.person}>
                     <Avatar author={p} size={44} />
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.personName}>{p.display_name}</Text>
-                      <Text style={styles.personMeta}>@{p.handle} · {formatCount(p.follower_count)} followers</Text>
+                      <Text style={styles.personName}>{nameOf(p)}</Text>
+                      <Text style={styles.personMeta}>{formatCount(p.follower_count)} followers</Text>
                     </View>
                     <Icon name="chevron-right" size={18} color={colors.textTertiary} />
                   </Pressable>

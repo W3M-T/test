@@ -53,10 +53,9 @@ export function ProfileView({ profile, header, self }: { profile: Profile; heade
       </View>
       <View style={styles.info}>
         <View style={styles.nameRow}>
-          <Text style={styles.name}>{profile.display_name || profile.handle}</Text>
+          <Text style={styles.name}>@{profile.handle}</Text>
           {profile.is_verified && <Icon name="verified" size={18} color={colors.verified} />}
         </View>
-        <Text style={styles.handle}>@{profile.handle}</Text>
         {!!profile.bio && <Text style={styles.bio}>{profile.bio}</Text>}
       </View>
       <View style={styles.actions}>

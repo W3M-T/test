@@ -21,7 +21,6 @@ export default function Onboarding() {
   const { profile, setProfile, markOnboarded, signOut } = useSession();
   const [step, setStep] = useState(0);
   const [handle, setHandle] = useState(profile?.handle ?? '');
-  const [name, setName] = useState(profile?.display_name ?? '');
   const [topics, setTopics] = useState<string[]>(profile?.topics ?? []);
   const [busy, setBusy] = useState(false);
   const [month, setMonth] = useState('');
@@ -42,7 +41,7 @@ export default function Onboarding() {
   const finish = async () => {
     setBusy(true);
     try {
-      const p = await getApi().completeOnboarding({ handle, display_name: name.trim() || handle, topics, birthdate: birthdate! });
+      const p = await getApi().completeOnboarding({ handle, display_name: handle, topics, birthdate: birthdate! });
       track('onboarded', { topics: topics.length });
       setProfile(p);
       markOnboarded();
@@ -99,9 +98,6 @@ export default function Onboarding() {
             <Text style={type.hero}>Pick your username</Text>
             <Text style={styles.sub}>This is how people find and mention your voice: {BRAND.webHost}/@{handle || 'you'}</Text>
             <HandleField value={handle} onChange={setHandle} current={profile?.handle} onState={onHandleState} autoFocus />
-            <Glass style={styles.inputBox} intensity={35}>
-              <TextInput value={name} onChangeText={setName} style={styles.input} maxLength={50} placeholder="Display name" placeholderTextColor={colors.textTertiary} />
-            </Glass>
             <GradientButton title="Next" size="lg" onPress={() => setStep(2)} disabled={!handleOk} />
           </>
         )}

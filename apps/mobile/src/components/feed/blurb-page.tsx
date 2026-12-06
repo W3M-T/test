@@ -3,7 +3,7 @@
  * the speaker's voice orb in the middle, and a frosted glass card with who's talking,
  * the quote, live captions and a scrubbable waveform. Swipe for the next voice.
  */
-import { formatDuration, getTopic, KINDS, timeAgo, type BlurbCard } from '@poddn/core';
+import { formatDuration, getTopic, KINDS, timeAgo, type BlurbCard, nameOf } from '@poddn/core';
 import { memo, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn, ZoomOut } from 'react-native-reanimated';
@@ -151,11 +151,11 @@ export const BlurbPage = memo(function BlurbPage({
               <Avatar author={card.author} size={40} />
               <View style={{ flexShrink: 1 }}>
                 <View style={styles.nameRow}>
-                  <Text style={styles.name} numberOfLines={1}>{card.author.display_name}</Text>
+                  <Text style={styles.name} numberOfLines={1}>{nameOf(card.author, card.is_anonymous)}</Text>
                   {card.author.is_verified && <Icon name="verified" size={16} color={colors.verified} filled={false} />}
                 </View>
                 <Text style={styles.meta} numberOfLines={1}>
-                  {card.is_anonymous ? 'Anonymous' : `@${card.author.handle}`} · {timeAgo(card.created_at)}
+                  {card.is_anonymous ? 'Posted anonymously · ' : ''}{timeAgo(card.created_at)}
                 </Text>
               </View>
             </Pressable>

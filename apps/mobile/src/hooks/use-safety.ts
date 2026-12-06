@@ -1,3 +1,4 @@
+import { nameOf } from '@poddn/core';
 /**
  * Report / block / delete menus for blurbs, comments and profiles — one implementation used
  * by the feed, threads, comments and profile screens.
@@ -107,7 +108,7 @@ export function useSafety() {
             },
           }]
         : [
-            { label: 'Report comment', icon: 'flag', destructive: true, onPress: () => report('comment', comment.id, `${comment.author.display_name}’s comment`) },
+            { label: 'Report comment', icon: 'flag', destructive: true, onPress: () => report('comment', comment.id, `${nameOf(comment.author)}’s comment`) },
             ...(comment.author.id
               ? [{ label: `Block @${comment.author.handle}`, icon: 'block' as const, destructive: true, onPress: () => blockProfile(comment.author.id!, `@${comment.author.handle}`) }]
               : []),

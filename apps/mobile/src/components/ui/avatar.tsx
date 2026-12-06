@@ -20,7 +20,7 @@ export function Avatar({
 }) {
   const anonymous = author.handle === 'anonymous';
   const hue = hueFor(author.handle);
-  const initials = (author.display_name || author.handle)
+  const initials = (author.handle || author.display_name)
     .split(/\s+/)
     .map((w) => w[0])
     .join('')

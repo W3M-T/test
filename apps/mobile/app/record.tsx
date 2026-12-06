@@ -3,9 +3,7 @@
  * review step. Fully voice-drivable for glasses: "record" → talk → "done" → "post it".
  * Prefers a Bluetooth mic (your glasses) when one is connected.
  */
-import {
-  DEFAULT_RECORD_KIND, KINDS, MIN_BLURB_MS, RECORDABLE_KINDS, recordCapFor, TOPICS, formatDuration, formatRecordClock, meteringToLevel, type BlurbKind,
-} from '@poddn/core';
+import { DEFAULT_RECORD_KIND, KINDS, MIN_BLURB_MS, RECORDABLE_KINDS, recordCapFor, TOPICS, formatDuration, formatRecordClock, meteringToLevel, type BlurbKind, nameOf } from '@poddn/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus,
@@ -243,7 +241,7 @@ export default function Record() {
           {parent.data && (
             <Glass style={styles.parentCard} intensity={30}>
               <Icon name="reply" size={16} color={colors.textSecondary} />
-              <Text style={styles.parentText} numberOfLines={2}>“{parent.data.title}” — {parent.data.author.display_name}</Text>
+              <Text style={styles.parentText} numberOfLines={2}>“{parent.data.title}” — {nameOf(parent.data.author, parent.data.is_anonymous)}</Text>
             </Glass>
           )}
           <View style={styles.center}>

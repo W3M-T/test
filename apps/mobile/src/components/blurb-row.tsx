@@ -1,4 +1,4 @@
-import { formatCount, formatDuration, getTopic, timeAgo, type BlurbCard, type ListenSource } from '@poddn/core';
+import { formatCount, formatDuration, getTopic, timeAgo, type BlurbCard, type ListenSource, nameOf } from '@poddn/core';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '@/components/ui/avatar';
@@ -45,13 +45,13 @@ export const BlurbRow = memo(function BlurbRow({
   };
 
   return (
-    <Pressable onPress={() => actions.openThread(card)} accessibilityRole="button" accessibilityLabel={`${card.author.display_name}: ${card.title ?? ''}`}>
+    <Pressable onPress={() => actions.openThread(card)} accessibilityRole="button" accessibilityLabel={`${nameOf(card.author, card.is_anonymous)}: ${card.title ?? ''}`}>
       <Glass style={[styles.row, isCurrent && styles.current]} intensity={25}>
         <View style={styles.top}>
           <Avatar author={card.author} size={36} />
           <View style={{ flex: 1 }}>
             <Text style={styles.name} numberOfLines={1}>
-              {card.author.display_name}
+              {nameOf(card.author, card.is_anonymous)}
               {card.author.is_verified ? ' ✓' : ''}
               <Text style={styles.meta}>  · {timeAgo(card.created_at)}{topic ? ` · ${topic.name}` : ''}</Text>
             </Text>

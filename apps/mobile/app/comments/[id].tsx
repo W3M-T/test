@@ -1,4 +1,4 @@
-import { timeAgo } from '@poddn/core';
+import { timeAgo, nameOf } from '@poddn/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -65,7 +65,7 @@ export default function Comments() {
               <Avatar author={item.author} size={38} />
               <View style={{ flex: 1, gap: 3 }}>
                 <Text style={styles.name}>
-                  {item.author.display_name} <Text style={styles.meta}>· {timeAgo(item.created_at)}{item.source === 'alexa' ? ' · via Alexa' : ''}</Text>
+                  {nameOf(item.author)} <Text style={styles.meta}>· {timeAgo(item.created_at)}{item.source === 'alexa' ? ' · via Alexa' : ''}</Text>
                 </Text>
                 <Text style={[styles.body, item.hidden && styles.hiddenBody]}>{item.body}</Text>
                 {item.hidden && <Text style={styles.hiddenNote}>Hidden by moderation — only you can see this.</Text>}

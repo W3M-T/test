@@ -30,7 +30,6 @@ export default function EditProfile() {
   const { profile, setProfile } = useSession();
   const [handle, setHandle] = useState(profile?.handle ?? '');
   const [handleState, setHandleState] = useState<HandleState>({ handle: profile?.handle ?? '', ok: true, checking: false });
-  const [name, setName] = useState(profile?.display_name ?? '');
   const [bio, setBio] = useState(profile?.bio ?? '');
   const [topics, setTopics] = useState<string[]>(profile?.topics ?? []);
   const [avatar, setAvatar] = useState<string | null>(profile?.avatar_url ?? null);
@@ -66,7 +65,7 @@ export default function EditProfile() {
     try {
       const p = await getApi().updateProfile({
         ...(handleChanged ? { handle } : {}),
-        display_name: name.trim() || handle,
+        display_name: handle,
         bio: bio.trim() || null,
         topics,
         avatar_url: avatar,
@@ -91,7 +90,7 @@ export default function EditProfile() {
       <ScreenHeader title="Edit profile" />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]} keyboardShouldPersistTaps="handled">
         <Pressable onPress={pickPhoto} style={styles.avatarWrap} accessibilityRole="button" accessibilityLabel="Change profile photo">
-          <Avatar author={{ handle, display_name: name || handle, avatar_url: avatar }} size={104} ring />
+          <Avatar author={{ handle, display_name: handle, avatar_url: avatar }} size={104} ring />
           <View style={styles.cameraBadge}>
             {uploading ? <ActivityIndicator color={colors.onAccent} size="small" /> : <Icon name="plus" size={16} color={colors.onAccent} />}
           </View>
@@ -100,11 +99,6 @@ export default function EditProfile() {
         {avatar && (
           <Pressable onPress={() => setAvatar(null)}><Text style={styles.removePhoto}>Remove photo</Text></Pressable>
         )}
-
-        <Text style={styles.label}>Name</Text>
-        <Glass style={styles.field} intensity={30}>
-          <TextInput value={name} onChangeText={setName} maxLength={50} placeholder="Display name" placeholderTextColor={colors.textTertiary} style={styles.input} accessibilityLabel="Display name" />
-        </Glass>
 
         <Text style={styles.label}>Username</Text>
         <HandleField value={handle} onChange={setHandle} current={profile.handle} onState={onHandleState} />
