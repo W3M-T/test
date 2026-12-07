@@ -68,11 +68,7 @@ export function AuthNav({ variant = 'site' }: { variant?: 'site' | 'listener' })
       <div className="auth-dropdown" role="menu">
         {state.handle && <Link role="menuitem" href={`/u/${state.handle}`}>Your profile</Link>}
         <Link role="menuitem" href="/listen">Listen</Link>
-        <Link role="menuitem" href="/link">Pair a device</Link>
-        <Link role="menuitem" href="/account/blocked">Blocked accounts</Link>
-        <Link role="menuitem" href="/account/export">Download your data</Link>
-        <Link role="menuitem" href="/account/delete">Delete account</Link>
-        <Link role="menuitem" href="/reset-password">Change password</Link>
+        <Link role="menuitem" href="/settings">Settings</Link>
         <button
           role="menuitem"
           type="button"

@@ -1027,3 +1027,31 @@ input.adm-input { min-width: min(320px, 100%); flex: 1; max-width: 420px; }
 .convo-counter.warn { color: #ffb44d; }
 .convo-toast { margin: 8px 0 0; font-size: 13.5px; color: var(--text-2); text-align: center; }
 .stage-note { margin: 10px 0 0; font-size: 13px; text-align: center; }
+
+/* ---------------------------------------------------------------- /settings */
+.settings { display: flex; flex-direction: column; gap: 22px; }
+.settings-section h2 { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-3); }
+.settings-list { display: flex; flex-direction: column; border-radius: 16px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); overflow: hidden; }
+.settings-row { display: flex; align-items: center; gap: 12px; padding: 13px 14px; min-height: 52px; color: inherit; text-decoration: none; }
+.settings-row + .settings-row { border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.settings-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.settings-text b { font-weight: 650; font-size: 15px; }
+.settings-text span { font-size: 13px; color: var(--text-3); }
+.settings-link:hover, .settings-link:focus-visible { background: rgba(255, 255, 255, 0.05); }
+.settings-link.danger b { color: #ff8a8c; }
+.settings-chevron { color: var(--text-3); font-size: 22px; line-height: 1; }
+.settings-toggle { font-weight: inherit; }
+.settings-toggle input:disabled + .track { opacity: 0.5; }
+.settings-note { margin: 8px 2px 0; font-size: 13px; }
+.rate-picker { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.rate-picker button { border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05); color: var(--text); border-radius: 999px; padding: 6px 10px; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.rate-picker button.on { background: var(--grad); color: var(--on-accent); border-color: transparent; }
+.rate-picker button:disabled { opacity: 0.5; cursor: default; }
+.settings-gear { flex: none; width: 48px; padding: 0; display: grid; place-items: center; }
+.account-back { align-self: flex-start; font-size: 14px; }
+.settings-row-stack { flex-wrap: wrap; }
+.settings-row-stack .settings-text { flex: 1 0 auto; }
+.settings-row-stack .rate-picker { margin-left: auto; }
+.owner-actions { display: flex; gap: 10px; }
+.owner-actions > .btn { min-width: 0; white-space: nowrap; }
+@media (max-width: 480px) { .owner-actions .owner-extra { display: none; } .owner-actions > .btn { padding-left: 12px; padding-right: 12px; } }

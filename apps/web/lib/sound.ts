@@ -27,7 +27,12 @@ const EARCONS = {
 
 export type Earcon = keyof typeof EARCONS;
 
+let earconsOn = true;
+/** Your "Sound effects" setting (lib/settings.ts). Off, earcons stay silent. */
+export function setEarconsEnabled(on: boolean) { earconsOn = on; }
+
 export function earcon(kind: Earcon) {
+  if (!earconsOn) return;
   const c = audioCtx();
   if (!c) return;
   if (c.state === 'suspended') void c.resume();
@@ -49,6 +54,7 @@ export function earcon(kind: Earcon) {
 
 /** Resolves after the earcon has played, so the mic can open without recording it. */
 export function earconThen(kind: Earcon, gapMs = 250): Promise<void> {
+  if (!earconsOn) return Promise.resolve();
   earcon(kind);
   return new Promise((r) => setTimeout(r, EARCONS[kind].length * 85 + gapMs));
 }
