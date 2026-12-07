@@ -6,6 +6,10 @@
  *
  *   {step: 'check', code}                          → {ok, name, handle}   (the code isn't used up)
  *   {step: 'join', code, email, password, handle}  → {ok, name}           (then sign in with the password)
+ *   {step: 'google', idToken}                      → {ok} only if a Poddn account already has that
+ *       Google email. "Continue with Google" on the WWTB sign-in card asks this before Supabase sees
+ *       the token, so a Google login with no account and no code never creates one there (new
+ *       people use "Join with Google" after their code checks out).
  */
 import { handleFormatProblem, normalizeHandle, type HandleCheck } from '@poddn/core';
 import { passwordProblem } from '@/lib/auth';
@@ -23,15 +27,18 @@ export interface WwtbJoinDeps {
   /** Links the account to the code's roster row and uses the code up. */
   redeem(userId: string, code: string): Promise<{ ok: boolean; name?: string; error?: string }>;
   deleteUser(userId: string): Promise<void>;
+  /** The verified email in a Google ID token issued to our web client, or null. */
+  verifyGoogleToken(idToken: string): Promise<{ email: string } | null>;
   log?(message: string): void;
 }
 
-export const JOIN_LIMITS = { checkPerIp: 20, joinPerEmail: 5, joinPerIp: 10 } as const;
+export const JOIN_LIMITS = { checkPerIp: 20, joinPerEmail: 5, joinPerIp: 10, googlePerIp: 30 } as const;
 
 const ok = (body: Record<string, unknown> = {}): FlowResult => ({ status: 200, body: { ok: true, ...body } });
 const fail = (status: number, error: string, extra: Record<string, unknown> = {}): FlowResult => ({ status, body: { ok: false, error, ...extra } });
 const TOO_MANY = 'Too many tries. Wait a while, or ask the admin for help.';
 const BAD_CODE = 'That code doesn’t work. Check it, or ask the admin for a new one.';
+const NO_ACCOUNT = 'There’s no Poddn account for that Google login yet. New to the team? Use “Have a team code? Join here”.';
 const EXISTS = 'There’s already a Poddn account with that email. Sign in with it, then enter your code.';
 
 function str(v: unknown, max = 500): string {
@@ -60,6 +67,19 @@ export async function wwtbJoin(input: Record<string, unknown>, ip: string | null
     const name = await d.peekCode(code);
     if (!name) return fail(400, BAD_CODE, { field: 'code', code: 'bad_code' });
     return ok({ name, handle: await suggestHandle(name, d) });
+  }
+
+  if (step === 'google') {
+    const token = str(input.idToken, 4096);
+    if (!token) return fail(400, 'Google sign-in didn’t work. Try again.');
+    if (!(await d.allow('wwtb_join', d.hash(`wwtb-google:${ip ?? 'unknown'}`), ipHash, JOIN_LIMITS.googlePerIp, JOIN_LIMITS.googlePerIp))) {
+      return fail(429, TOO_MANY, { code: 'rate_limited' });
+    }
+    const google = await d.verifyGoogleToken(token);
+    if (!google) return fail(400, 'Google sign-in didn’t work. Try again.');
+    const account = await d.accountStatus(google.email);
+    if (!account?.confirmed) return fail(404, NO_ACCOUNT, { code: 'no_account' });
+    return ok();
   }
 
   if (step !== 'join') return fail(400, 'Bad request.');

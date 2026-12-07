@@ -25,6 +25,7 @@ function fakeDeps(over: Partial<WwtbJoinDeps> = {}) {
     deleteUser: async (uid) => {
       calls.push(`delete:${uid}`);
     },
+    verifyGoogleToken: async (t) => (t.startsWith('google:') ? { email: t.slice(7) } : null),
     ...over,
   };
   return { d, calls };
@@ -87,5 +88,17 @@ describe('WWTB join with a team code', () => {
     const { d } = fakeDeps({ allow: async (_k, key, ip) => { seen.push(`${key}|${ip}`); return false; } });
     expect((await wwtbJoin(join, '9.9.9.9', d)).status).toBe(429);
     expect(seen).toEqual(['h(wwtb-join:new@example.com)|h(ip:9.9.9.9)']);
+  });
+
+  it('google (WWTB sign-in card): only an existing, confirmed Poddn account may continue', async () => {
+    const { d, calls } = fakeDeps();
+    expect((await wwtbJoin({ step: 'google', idToken: 'google:taken@example.com' }, null, d)).body).toEqual({ ok: true });
+    const none = await wwtbJoin({ step: 'google', idToken: 'google:nobody@example.com' }, null, d);
+    expect(none.body).toMatchObject({ ok: false, code: 'no_account' });
+    expect(none.body.error).toContain('Join here');
+    expect((await wwtbJoin({ step: 'google', idToken: 'google:pending@example.com' }, null, d)).body.ok).toBe(false); // never confirmed
+    expect((await wwtbJoin({ step: 'google', idToken: 'forged' }, null, d)).body.ok).toBe(false);
+    expect((await wwtbJoin({ step: 'google', idToken: 'google:taken@example.com' }, null, fakeDeps({ allow: async () => false }).d)).status).toBe(429);
+    expect(calls).toEqual([]); // nothing is ever created by this step
   });
 });

@@ -58,6 +58,16 @@ function takeCodeFromUrl(): string {
   }
 }
 
+/**
+ * "Continue with Google" on the sign-in card is for people who already have a Poddn account. A
+ * Google login with no account stops here, before Supabase would create one; new teammates join
+ * with their code (and can choose Google there).
+ */
+export async function existingAccountOnly(idToken: string): Promise<string | null> {
+  const res = await postJson('/api/auth/wwtb-join', { step: 'google', idToken });
+  return res.ok ? null : (res.error ?? 'Google sign-in didn’t work. Try again.');
+}
+
 function Title() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center' }}>
@@ -97,7 +107,7 @@ export function SignInCard({ sb, onSignedIn, code = '', onCreate }: { sb: Supaba
         <p className="ds">Use your Poddn account.</p>
       </div>
       <CodeSaved code={code} />
-      {sb ? <SignInPanel sb={sb} onSignedIn={onSignedIn} /> : <div className="nt err">Supabase isn’t configured for this deployment.</div>}
+      {sb ? <SignInPanel sb={sb} onSignedIn={onSignedIn} googlePrecheck={existingAccountOnly} /> : <div className="nt err">Supabase isn’t configured for this deployment.</div>}
       {sb && onCreate ? (
         <p className="t3" style={{ fontSize: 14, textAlign: 'center', margin: 0 }}>
           Have a team code?{' '}

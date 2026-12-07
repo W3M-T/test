@@ -2,6 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { authServerDeps } from '@/lib/auth-server/supabase';
 import { serverEnv } from '@/lib/env';
+import { googleClientId } from '@/lib/google-auth';
 import type { WwtbJoinDeps } from './join';
 
 export function wwtbJoinDeps(): WwtbJoinDeps | null {
@@ -36,6 +37,22 @@ export function wwtbJoinDeps(): WwtbJoinDeps | null {
         return { ok: false, code: 'error', message: msg };
       }
       return { ok: true, userId: data.user.id };
+    },
+    async verifyGoogleToken(idToken) {
+      // Google checks the signature and expiry; we check it was issued to our web client.
+      const aud = googleClientId();
+      if (!aud) return null;
+      try {
+        const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`, { cache: 'no-store' });
+        if (!res.ok) return null;
+        const t = (await res.json()) as { aud?: string; iss?: string; email?: string; email_verified?: string | boolean };
+        const issOk = t.iss === 'accounts.google.com' || t.iss === 'https://accounts.google.com';
+        const verified = t.email_verified === true || t.email_verified === 'true';
+        return t.aud === aud && issOk && verified && t.email ? { email: t.email.toLowerCase() } : null;
+      } catch (e) {
+        log(`google tokeninfo: ${(e as Error).message}`);
+        return null;
+      }
     },
     async redeem(userId, code) {
       const { data, error } = await admin.rpc('wwtb_join_redeem', { p_uid: userId, p_code: code });

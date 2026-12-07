@@ -8,7 +8,7 @@ import { passwordSignIn } from '@/lib/auth-client';
 import { NoteView, PasswordField, type Note } from './AuthBits';
 import { GoogleButton } from './GoogleButton';
 
-export function PasswordSignIn({ sb, onSignedIn, next, intro, allowSignup = true, initialNote = null, google = true }: {
+export function PasswordSignIn({ sb, onSignedIn, next, intro, allowSignup = true, initialNote = null, google = true, googlePrecheck }: {
   sb: SupabaseClient;
   onSignedIn: (user: User) => void;
   /** Where "Forgot password?" and "Create an account" bring people back to. */
@@ -18,6 +18,8 @@ export function PasswordSignIn({ sb, onSignedIn, next, intro, allowSignup = true
   initialNote?: Note;
   /** Offer "Continue with Google" (when it's switched on for the deployment). */
   google?: boolean;
+  /** Checked with Google's token before signing in (WWTB: only existing accounts). */
+  googlePrecheck?: (idToken: string) => Promise<string | null>;
 }) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -51,7 +53,7 @@ export function PasswordSignIn({ sb, onSignedIn, next, intro, allowSignup = true
         hint={<Link href={forgotHref(next)}>Forgot password?</Link>} />
       <button type="submit" className="btn btn-primary" disabled={!ready}>{busy ? 'Logging in…' : 'Log in'}</button>
       <NoteView note={note} />
-      {google && <GoogleButton sb={sb} onSignedIn={onSignedIn} text="continue_with" onError={(m) => setNote({ kind: 'err', text: m })} />}
+      {google && <GoogleButton sb={sb} onSignedIn={onSignedIn} text="continue_with" precheck={googlePrecheck} onError={(m) => setNote({ kind: 'err', text: m })} />}
       {allowSignup && (
         <p className="muted auth-switch">New to Poddn? <Link href={signupHref(next)}>Create an account</Link></p>
       )}

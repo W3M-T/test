@@ -7,11 +7,12 @@ import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { PasswordSignIn } from '@/components/auth/PasswordSignIn';
 
-export function SignInPanel({ sb, onSignedIn, intro, allowSignup = false }: {
+export function SignInPanel({ sb, onSignedIn, intro, allowSignup = false, googlePrecheck }: {
   sb: SupabaseClient;
   onSignedIn: (user: User) => void;
   intro?: string;
   allowSignup?: boolean;
+  googlePrecheck?: (idToken: string) => Promise<string | null>;
 }) {
   const [checking, setChecking] = useState(true);
   const [here, setHere] = useState<string | null>(null);
@@ -25,5 +26,5 @@ export function SignInPanel({ sb, onSignedIn, intro, allowSignup = false }: {
   }, [sb, onSignedIn]);
 
   if (checking) return <p className="muted">Checking your session…</p>;
-  return <PasswordSignIn sb={sb} onSignedIn={onSignedIn} intro={intro} next={here} allowSignup={allowSignup} />;
+  return <PasswordSignIn sb={sb} onSignedIn={onSignedIn} intro={intro} next={here} allowSignup={allowSignup} googlePrecheck={googlePrecheck} />;
 }
