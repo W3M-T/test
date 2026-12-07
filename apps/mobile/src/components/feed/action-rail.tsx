@@ -50,9 +50,18 @@ function RailButton({
   );
 }
 
-/** Height a column rail needs for a given button size (4 buttons + counts + gaps). */
+/** Buttons in the rail: like, reply, comments, save, share. */
+export const RAIL_BUTTONS = 5;
+const RAIL_GAP = 10;
+
+/** Height a column rail needs for a given button size (buttons + counts + gaps). */
 export function railHeight(size: number) {
-  return 4 * (size + 18) + 3 * 10;
+  return RAIL_BUTTONS * (size + 18) + (RAIL_BUTTONS - 1) * RAIL_GAP;
+}
+
+/** Largest button size whose column rail fits in `space`. */
+export function railSizeFor(space: number) {
+  return Math.floor((space - (RAIL_BUTTONS - 1) * RAIL_GAP) / RAIL_BUTTONS) - 18;
 }
 
 export const ActionRail = memo(function ActionRail({
@@ -72,7 +81,7 @@ export const ActionRail = memo(function ActionRail({
     <View style={layout === 'row' ? styles.row : styles.rail}>
       <RailButton icon="heart" label={card.liked ? 'Unlike' : 'Like'} count={card.like_count} active={card.liked} onPress={onLike} {...p} />
       <RailButton icon="mic" label="Reply with your voice" count={card.reply_count} onPress={onReply} {...p} />
-      {layout === 'row' && <RailButton icon="comment" label="Comments" count={card.comment_count} onPress={onComments} {...p} />}
+      <RailButton icon="comment" label="Comments" count={card.comment_count} onPress={onComments} {...p} />
       <RailButton icon="bookmark" label={card.saved ? 'Unsave' : 'Save'} count={card.save_count} active={card.saved} activeColor={colors.warning} onPress={onSave} {...p} />
       <RailButton icon="share" label="Share" count={card.share_count} onPress={onShare} {...p} />
     </View>
@@ -80,7 +89,7 @@ export const ActionRail = memo(function ActionRail({
 });
 
 const styles = StyleSheet.create({
-  rail: { alignItems: 'center', gap: 10 },
+  rail: { alignItems: 'center', gap: RAIL_GAP },
   item: { alignItems: 'center', gap: 3 },
   count: { color: colors.text, fontFamily: fonts.bold, fontSize: 12, textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 4, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },

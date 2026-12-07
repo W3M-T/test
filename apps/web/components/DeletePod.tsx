@@ -17,7 +17,7 @@ export function useOwnsPod(id: string, isAuthorHint = false): boolean {
   useEffect(() => {
     if (isAuthorHint) { setOwns(true); return; }
     const sb = clientIsDemo ? null : browserSupabase();
-    if (!sb || !viewer) { setOwns(false); return; }
+    if (!sb || !viewer || !id) { setOwns(false); return; }
     let live = true;
     void sb.from('blurbs').select('id').eq('id', id).maybeSingle().then(({ data }) => { if (live) setOwns(!!data); });
     return () => { live = false; };

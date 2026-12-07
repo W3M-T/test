@@ -7,7 +7,9 @@
  *   {step: 'check', code}                          → {ok, name, handle}   (the code isn't used up)
  *   {step: 'join', code, email, password, handle}  → {ok, verify: true}: an unconfirmed account and
  *       the usual 6-digit email code; the browser keeps the team code, confirms the email with
- *       verifyOtp, and redeems the code once signed in
+ *       verifyOtp, and redeems the code once signed in. Joining again with the same email (lost
+ *       the email, closed the tab) sends a new code: the never-confirmed sign-up is replaced, as
+ *       Poddn's own sign-up does
  *   {step: 'join-google', code, idToken, handle}   → {ok, name}: the same as 'join' with a verified
  *       Google login instead of email + password (then the browser signs in with the same token,
  *       which Supabase links to this account by its verified email)
@@ -55,7 +57,6 @@ const BAD_CODE = 'That code doesn’t work. Check it, or ask the admin for a new
 const NO_ACCOUNT = 'There’s no Poddn account for that Google login yet. New to the team? Use “Have a team code? Join here”.';
 const EXISTS = 'There’s already a Poddn account with that email. Sign in with it, then enter your code.';
 const GOOGLE_FAILED = 'Google sign-in didn’t work. Try again.';
-const PENDING = 'A sign-up for that email is already waiting for its emailed code. Enter that code on poddn.com, or join with Google.';
 
 function str(v: unknown, max = 500): string {
   return typeof v === 'string' ? v.slice(0, max) : '';
@@ -123,9 +124,11 @@ export async function wwtbJoin(input: Record<string, unknown>, ip: string | null
 
   const existing = await d.accountStatus(email);
   if (existing?.confirmed) return fail(409, EXISTS, { code: 'exists', field: 'email' });
-  // A never-confirmed sign-up for this email: someone else may have started it, so a typed email
-  // never removes it. A verified Google login proves the email is theirs, so that path replaces it.
-  if (existing && step === 'join') return fail(409, PENDING, { code: 'pending', field: 'email' });
+  // A never-confirmed sign-up for this email is replaced below (both paths), so its username is
+  // free to reuse. Replacing it rather than re-sending its old code matters: that account's
+  // password was set by whoever started it, and the person who proves the email must not end up
+  // in an account someone else knows the password to. Poddn's sign-up (/api/auth/signup) already
+  // replaces pending sign-ups the same way, and both are throttled per email.
   if (!(existing && existing.handle === handle)) {
     const check = await d.checkHandle(handle);
     if (!check) return fail(502, 'We couldn’t check that username. Try again.');
@@ -137,6 +140,7 @@ export async function wwtbJoin(input: Record<string, unknown>, ip: string | null
     // (verifyOtp in the browser). The team code is redeemed only after that, so a typed email
     // never gets a confirmed account without proving it's theirs.
     if (!d.send) return fail(503, 'Email isn’t set up on this deployment yet. Try again soon.', { code: 'not_configured' });
+    if (existing) await d.deleteUser(existing.userId); // joining again: a new account and a new code
     const created = await d.createUnconfirmedUser({ email, password: password!, handle });
     if (!created.ok) {
       if (created.code === 'exists') return fail(409, EXISTS, { code: 'exists', field: 'email' });

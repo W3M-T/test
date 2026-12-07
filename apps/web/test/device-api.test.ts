@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { describe, expect, it, vi } from 'vitest';
 import * as h from '@/lib/device-api/handlers';
 import { sha256Hex } from '@/lib/device-api/auth';
-import { demoStore } from '@/lib/store';
+import { demoStore, StoreError, supabaseStore } from '@/lib/store';
 import { fakeStore, SITE, USER_ID } from './helpers';
 
 const MAYA = '00000000-0000-4000-9000-000000000002';
@@ -104,5 +105,91 @@ describe('Device API (live backend)', () => {
     expect(store.setFollow).toHaveBeenCalledWith(USER_ID, '00000000-0000-4000-8000-000000000002', true, MAYA);
     const missing = await h.postLike(post(`/api/v1/blurbs/${MAYA}/like`, {}), deps, MAYA);
     expect(missing.status).toBe(401);
+  });
+});
+
+describe('Device API (errors, topics, throttling)', () => {
+  const PROFILE = '00000000-0000-4000-8000-000000000002';
+
+  it('treats an empty topic as no topic', async () => {
+    const store = fakeStore();
+    const feed = vi.spyOn(store, 'feed');
+    const res = await h.getFeed(req('/api/v1/feed?topic='), { store, siteUrl: SITE });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({ mode: 'for_you', topic: null });
+    expect(feed.mock.calls[0]![0]).toMatchObject({ mode: 'for_you', topic: null });
+  });
+
+  it('never sends an empty topic to get_feed', async () => {
+    const rpc = vi.fn(async () => ({ data: [], error: null }));
+    await supabaseStore({ rpc } as unknown as SupabaseClient, { service: false }).feed({ mode: 'for_you', topic: '' });
+    expect(rpc).toHaveBeenCalledWith('get_feed', expect.objectContaining({ p_topic: null }));
+  });
+
+  it('keeps the database error code on store errors', async () => {
+    const rpc = vi.fn(async () => ({ data: null, error: { message: 'You’re doing that too fast.', code: '53400' } }));
+    const err = await supabaseStore({ rpc } as unknown as SupabaseClient, { service: true }).feed({ mode: 'for_you' }).catch((e) => e);
+    expect(err).toBeInstanceOf(StoreError);
+    expect(err.code).toBe('53400');
+  });
+
+  it('self-follow and blocked follows are client errors, not an unavailable backend', async () => {
+    const rpc = vi.fn(async () => ({ data: true, error: null }));
+    const store = supabaseStore({ rpc } as unknown as SupabaseClient, { service: true });
+    await expect(store.setFollow(USER_ID, USER_ID, true)).rejects.toMatchObject({ name: 'StoreError', code: '22023' });
+    await expect(store.setFollow(USER_ID, PROFILE, true)).rejects.toMatchObject({ name: 'StoreError', code: '42501' });
+
+    const self = await h.postFollow(post(`/api/v1/profiles/${USER_ID}/follow`, { on: true }, 'device-token'), { store: fakeStore({ setFollow: async () => { throw new StoreError("You can't follow yourself.", '22023'); } }), siteUrl: SITE }, USER_ID);
+    expect(self.status).toBe(400);
+    expect((await self.json()).error).toBe("You can't follow yourself.");
+    const blocked = await h.postFollow(post(`/api/v1/profiles/${PROFILE}/follow`, { on: true }, 'device-token'), { store: fakeStore({ setFollow: async () => { throw new StoreError('You can’t follow this person.', '42501'); } }), siteUrl: SITE }, PROFILE);
+    expect(blocked.status).toBe(403);
+    expect(await blocked.json()).toEqual({ code: 'forbidden', error: 'You can’t follow this person.' });
+  });
+
+  it('maps database error codes to HTTP statuses', async () => {
+    const like = async (err: Error) => {
+      const res = await h.postLike(post(`/api/v1/blurbs/${MAYA}/like`, { on: true }, 'device-token'), { store: fakeStore({ setLike: async () => { throw err; } }), siteUrl: SITE }, MAYA);
+      return { status: res.status, body: await res.json() };
+    };
+    expect(await like(new StoreError('You’re doing that too fast. Try again in a little while.', '53400'))).toEqual({ status: 429, body: { code: 'rate_limited', error: 'You’re doing that too fast. Try again in a little while.' } });
+    expect(await like(new StoreError('Your account is suspended.', '42501'))).toMatchObject({ status: 403, body: { error: 'Your account is suspended.' } });
+    expect(await like(new StoreError('permission denied for function resolve_device', '42501'))).toMatchObject({ status: 403, body: { error: 'You can’t do that.' } });
+    expect(await like(new StoreError('insert or update on table "likes" violates foreign key constraint "likes_blurb_id_fkey"', '23503'))).toEqual({ status: 404, body: { code: 'not_found', error: 'Not found.' } });
+    expect(await like(new StoreError('Not found.', 'P0002'))).toMatchObject({ status: 404 });
+    const silent = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await like(new StoreError('connection reset', 'XX000'))).toMatchObject({ status: 500 });
+    silent.mockRestore();
+  });
+
+  it('posts device comments with the app source', async () => {
+    const store = fakeStore();
+    const res = await h.postComment(post(`/api/v1/blurbs/${MAYA}/comments`, { body: 'so true' }, 'device-token'), { store, siteUrl: SITE }, MAYA);
+    expect(res.status).toBe(201);
+    expect(store.addComment).toHaveBeenCalledWith(USER_ID, MAYA, 'so true', 'app');
+  });
+
+  it('throttles pairing start per IP and poll per link and IP', async () => {
+    const store = fakeStore();
+    const allow = vi.fn(async () => false);
+    const deps = { store, siteUrl: SITE, allow };
+    const withIp = (path: string, body: unknown) =>
+      req(path, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', 'x-forwarded-for': '9.9.9.9, 10.0.0.1' } });
+
+    const start = await h.postPairStart(withIp('/api/v1/devices/pair/start', { device_kind: 'glasses' }), deps);
+    expect(start.status).toBe(429);
+    expect(allow).toHaveBeenLastCalledWith('device_pair_start', 'ip:9.9.9.9', '9.9.9.9', h.PAIR_LIMITS.device_pair_start.perKey, h.PAIR_LIMITS.device_pair_start.perIp);
+    expect(store.startLink).not.toHaveBeenCalled();
+
+    const linkId = '22222222-2222-4222-8222-222222222222';
+    const poll = await h.postPairPoll(withIp('/api/v1/devices/pair/poll', { link_id: linkId, poll_secret: 's' }), deps);
+    expect(poll.status).toBe(429);
+    expect((await poll.json()).code).toBe('rate_limited');
+    expect(allow).toHaveBeenLastCalledWith('device_pair_poll', `link:${linkId}`, '9.9.9.9', h.PAIR_LIMITS.device_pair_poll.perKey, h.PAIR_LIMITS.device_pair_poll.perIp);
+    expect(store.pollLink).not.toHaveBeenCalled();
+
+    allow.mockResolvedValue(true);
+    expect((await h.postPairStart(withIp('/api/v1/devices/pair/start', { device_kind: 'glasses' }), deps)).status).toBe(201);
   });
 });

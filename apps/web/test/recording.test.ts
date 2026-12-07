@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { REPLY_MAX_MS } from '@poddn/core';
 import { baseMime, clock, durationProblem, friendlyPostError, pickMimeType, publishPod, uploadPath, type PodClient } from '@/lib/recording';
 
 function fakeClient(over: { uploadError?: string; rpcError?: string } = {}) {
@@ -46,6 +47,17 @@ describe('publishPod (same path as the phone app)', () => {
       p_is_anonymous: true, p_tags: ['toddlers', 'dads'], // known tags only, lower-cased
     });
   });
+  it('posts a voice reply under its parent pod', async () => {
+    const { sb, rpc } = fakeClient();
+    expect(await publishPod(sb, { ...draft, parentId: 'parent-1', maxMs: REPLY_MAX_MS })).toEqual({ ok: true });
+    expect(rpc).toHaveBeenCalledWith('create_blurb', expect.objectContaining({ p_parent_id: 'parent-1', p_is_duet: false }));
+  });
+  it('holds replies to the reply cap', async () => {
+    const { sb, upload } = fakeClient();
+    const res = await publishPod(sb, { ...draft, durationMs: 90_000, parentId: 'parent-1', maxMs: REPLY_MAX_MS });
+    expect(res).toEqual({ ok: false, error: 'Replies can be up to 60 seconds.' });
+    expect(upload).not.toHaveBeenCalled();
+  });
   it('treats a repeated post (retry) as success', async () => {
     const { sb } = fakeClient({ rpcError: 'duplicate key value violates unique constraint' });
     expect(await publishPod(sb, draft)).toEqual({ ok: true });
@@ -63,6 +75,7 @@ describe('publishPod (same path as the phone app)', () => {
   it('maps database errors to plain language', () => {
     expect(friendlyPostError('You’re doing that too fast. Try again in a little while.')).toMatch(/posting fast/);
     expect(friendlyPostError('mime type audio/x-foo is not supported')).toMatch(/format/);
+    expect(friendlyPostError('You can’t reply to that pod.')).toMatch(/may have been removed/);
     expect(friendlyPostError('Something specific')).toBe('Something specific');
   });
 });

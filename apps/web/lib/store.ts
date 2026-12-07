@@ -54,6 +54,20 @@ export class StoreUnavailableError extends Error {
   }
 }
 
+/**
+ * A refused database call, with its Postgres SQLSTATE or PostgREST code (53400 rate limit,
+ * 42501 not allowed, 23503 missing row, P0002 not found, …) so the API can answer with the
+ * right status instead of a 500.
+ */
+export class StoreError extends Error {
+  readonly code: string | null;
+  constructor(message: string, code: string | null = null) {
+    super(message);
+    this.name = 'StoreError';
+    this.code = code;
+  }
+}
+
 // ---------------------------------------------------------------------------- demo
 
 export function demoStore(): DeviceStore {
@@ -86,8 +100,8 @@ export function demoStore(): DeviceStore {
 
 // ---------------------------------------------------------------------------- supabase
 
-function check<T>(res: { data: T; error: { message: string } | null }): T {
-  if (res.error) throw new Error(res.error.message);
+function check<T>(res: { data: T; error: { message: string; code?: string } | null }): T {
+  if (res.error) throw new StoreError(res.error.message, res.error.code || null);
   return res.data;
 }
 
@@ -105,7 +119,7 @@ export function supabaseStore(client: SupabaseClient, opts: { service: boolean }
     async feed(req, viewer) {
       return check(await client.rpc('get_feed', {
         p_mode: req.mode,
-        p_topic: req.topic ?? null,
+        p_topic: req.topic || null, // '' would fail the topic check
         p_limit: req.limit ?? 10,
         p_exclude: req.exclude ?? [],
         p_before: req.before ?? null,
@@ -154,10 +168,11 @@ export function supabaseStore(client: SupabaseClient, opts: { service: boolean }
     },
     async setFollow(userId, profileId, on, sourceBlurbId) {
       needService();
-      if (userId === profileId) throw new StoreUnavailableError("You can't follow yourself.");
+      // Business rules, not an unavailable backend: 400 / 403 through the API's error mapping.
+      if (userId === profileId) throw new StoreError("You can't follow yourself.", '22023');
       if (on) {
         const blocked = check(await client.rpc('is_blocked_between', { a: userId, b: profileId })) as boolean;
-        if (blocked) throw new StoreUnavailableError('You can’t follow this person.');
+        if (blocked) throw new StoreError('You can’t follow this person.', '42501');
         check(await client.from('follows').upsert(
           { follower_id: userId, followee_id: profileId, source_blurb_id: sourceBlurbId ?? null },
           { ignoreDuplicates: true },

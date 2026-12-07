@@ -21,10 +21,24 @@ export function baseMime(mime: string | null | undefined): string {
 const EXT: Record<string, string> = { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/wav': 'wav' };
 export const uploadPath = (uid: string, id: string, mime: string) => `${uid}/${id}.${EXT[baseMime(mime)] ?? 'webm'}`;
 
-export function durationProblem(ms: number): string | null {
+/** `maxMs`: the recorder's cap (pods MAX_BLURB_MS, voice replies REPLY_MAX_MS). */
+export function durationProblem(ms: number, maxMs: number = MAX_BLURB_MS): string | null {
   if (ms < MIN_BLURB_MS) return `That was under ${MIN_BLURB_MS / 1000} seconds. Hold on a little longer.`;
-  if (ms > MAX_BLURB_MS + 1500) return `Pods can be up to ${MAX_BLURB_MINUTES} minutes.`;
+  if (ms > maxMs + 1500) {
+    return maxMs === MAX_BLURB_MS ? `Pods can be up to ${MAX_BLURB_MINUTES} minutes.` : `Replies can be up to ${Math.round(maxMs / 1000)} seconds.`;
+  }
   return null;
+}
+
+/** getUserMedia failures, in words people can act on. */
+export function micError(e: unknown): string {
+  const name = (e as { name?: string })?.name ?? '';
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    return 'Poddn needs your microphone. Allow it in your browser’s site settings (the icon next to the address), then try again.';
+  }
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No microphone found. Plug one in or try another device.';
+  if (name === 'NotReadableError') return 'Your microphone is busy in another app. Close it there and try again.';
+  return 'We couldn’t start the microphone. Try again.';
 }
 
 /** 4_200 → "0:04" */
@@ -47,6 +61,12 @@ export interface PodDraft {
   /** Up to 5 tag slugs (none: Poddn picks). */
   tags?: string[];
   isAnonymous?: boolean;
+  /** A voice reply: the pod it answers. */
+  parentId?: string | null;
+  /** A reply that's also shown in the main feed (a duet). Only with parentId. */
+  isDuet?: boolean;
+  /** The recorder's cap, for the length check (default MAX_BLURB_MS). */
+  maxMs?: number;
 }
 
 export function friendlyPostError(message: string): string {
@@ -57,12 +77,13 @@ export function friendlyPostError(message: string): string {
   if (m.includes('payload too large') || m.includes('exceeded the maximum')) return 'That recording is too big to upload.';
   if (m.includes('failed to fetch') || m.includes('network')) return 'You look offline. Check your connection and press Post again.';
   if (m.includes('jwt') || m.includes('not authenticated') || m.includes('sign in')) return 'Your session expired. Log in again, then press Post.';
+  if (m.includes('reply to that pod')) return 'You can’t reply to that pod. It may have been removed.';
   return message;
 }
 
 /** Upload, then create the pod. Safe to retry with the same draft id (both steps are idempotent). */
 export async function publishPod(sb: PodClient, d: PodDraft): Promise<{ ok: true } | { ok: false; error: string }> {
-  const problem = durationProblem(d.durationMs);
+  const problem = durationProblem(d.durationMs, d.maxMs);
   if (problem) return { ok: false, error: problem };
   const contentType = baseMime(d.mime);
   const path = uploadPath(d.uid, d.id, contentType);
@@ -79,6 +100,7 @@ export async function publishPod(sb: PodClient, d: PodDraft): Promise<{ ok: true
     p_topic: d.topic ?? null,
     p_is_anonymous: !!d.isAnonymous,
     p_tags: cleanTags(d.tags),
+    ...(d.parentId ? { p_parent_id: d.parentId, p_is_duet: !!d.isDuet } : {}),
   });
   if (error && !/duplicate key|already exists/i.test(error.message)) return { ok: false, error: friendlyPostError(error.message) };
   return { ok: true };

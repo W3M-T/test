@@ -8,7 +8,7 @@
 import { createServerClient } from '@supabase/ssr';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
-import { safeNext } from './auth';
+import { LINK_MESSAGES, safeNext } from './auth';
 import { publicEnv } from './env';
 import { isWwtbHost } from './wwtb/host';
 
@@ -60,20 +60,20 @@ export async function handleAuthCallback(req: NextRequest, makeClient: CallbackC
   const code = url.searchParams.get('code');
   const tokenHash = url.searchParams.get('token_hash');
   if (!code && !(tokenHash && type && OTP_TYPES.has(type))) {
-    return NextResponse.redirect(toLogin({ error: 'That link is incomplete. Request a new code.' }));
+    return NextResponse.redirect(toLogin({ error: LINK_MESSAGES.incomplete }));
   }
 
   // Cookies are written onto this response, so build it first and only swap the location on failure.
   const res = NextResponse.redirect(type === 'recovery' && !code ? toLogin({}, '/reset-password') : toLogin({ done: '1' }));
   const client = makeClient(req, res);
-  if (!client) return NextResponse.redirect(toLogin({ error: 'Sign-in isn’t configured on this deployment.' }));
+  if (!client) return NextResponse.redirect(toLogin({ error: LINK_MESSAGES.config }));
 
   const { error } = code
     ? await client.auth.exchangeCodeForSession(code)
     : await client.auth.verifyOtp({ token_hash: tokenHash!, type: type! });
   if (error) {
     const msg = /code verifier|both auth code and code verifier/i.test(error.message)
-      ? 'Open the link in the same browser you requested it from, or type the 6-digit code instead.'
+      ? LINK_MESSAGES.verifier
       : error.message;
     return NextResponse.redirect(toLogin({ error: msg.slice(0, 200) }));
   }

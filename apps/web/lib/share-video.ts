@@ -5,14 +5,18 @@
  */
 import { browserSupabase } from './client-data';
 
-/** 'owner_only': only the pod's author can download or share its video; visitors share the link. */
-export type PodVideo = { status: 'ready'; url: string } | { status: 'rendering' } | { status: 'unavailable' } | { status: 'owner_only' };
+/**
+ * 'owner_only': only the pod's author can download or share its video; visitors share the link.
+ * 'unavailable': you're the owner but there's no video (none can be made, or it took too long).
+ * 'error': we couldn't ask (offline, demo, server error), so we don't know whose pod it is either.
+ */
+export type PodVideo = { status: 'ready'; url: string } | { status: 'rendering' } | { status: 'unavailable' } | { status: 'owner_only' } | { status: 'error' };
 
 export async function podVideo(id: string): Promise<PodVideo> {
   const sb = browserSupabase();
-  if (!sb) return { status: 'unavailable' };
+  if (!sb) return { status: 'error' };
   const { data, error } = await sb.rpc('pod_video', { p_id: id });
-  if (error || !data || typeof data !== 'object') return { status: 'unavailable' };
+  if (error || !data || typeof data !== 'object') return { status: 'error' };
   const d = data as { status?: string; url?: string };
   if (d.status === 'ready' && d.url) return { status: 'ready', url: d.url };
   if (d.status === 'rendering') return { status: 'rendering' };
@@ -30,15 +34,19 @@ export interface WaitOptions {
   onStatus?: (v: PodVideo) => void;
 }
 
-/** Ask for the video and poll while it renders. Resolves 'unavailable' on timeout or abort. */
+/** Ask for the video and poll while it renders. Resolves 'unavailable' on timeout ('error' on abort). */
 export async function waitForVideo(id: string, opts: WaitOptions = {}): Promise<PodVideo> {
   const get = opts.get ?? podVideo;
   const sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   const interval = opts.intervalMs ?? 3000;
   const deadline = Date.now() + (opts.timeoutMs ?? 150_000);
+  let rendering = false;
   for (;;) {
-    if (opts.signal?.aborted) return { status: 'unavailable' };
-    const v = await get(id).catch((): PodVideo => ({ status: 'unavailable' }));
+    if (opts.signal?.aborted) return { status: 'error' };
+    let v = await get(id).catch((): PodVideo => ({ status: 'error' }));
+    // Once it said 'rendering' we know it's the owner's pod: a later failure means no video, not "unknown".
+    if (v.status === 'error' && rendering) v = { status: 'unavailable' };
+    if (v.status === 'rendering') rendering = true;
     opts.onStatus?.(v);
     if (v.status !== 'rendering') return v;
     if (Date.now() + interval > deadline) return { status: 'unavailable' };

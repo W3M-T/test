@@ -71,10 +71,25 @@ describe('WWTB join with a team code', () => {
     expect(calls).toEqual([]);
   });
 
-  it('join: never removes someone’s pending sign-up for a typed email', async () => {
+  it('join: the same email joining again gets a new code (its never-confirmed sign-up is replaced)', async () => {
     const { d, calls } = fakeDeps();
     const r = await wwtbJoin({ ...join, email: 'pending@example.com' }, null, d);
-    expect(r.body).toMatchObject({ ok: false, code: 'pending' });
+    expect(r.body).toEqual({ ok: true, verify: true, email: 'pending@example.com' });
+    expect(calls).toEqual(['delete:u-pending', 'create-unconfirmed:pending@example.com:jason.d', 'email:pending@example.com:has-code:wwtb-link']);
+    expect(calls.some((c) => c.startsWith('redeem') || c.startsWith('create-confirmed'))).toBe(false);
+  });
+
+  it('join: joining again keeps the pending sign-up’s own username available to it', async () => {
+    const { d, calls } = fakeDeps({ checkHandle: async () => ({ handle: 'pend', available: false, reason: 'That username is taken.', suggestions: [] }) });
+    const r = await wwtbJoin({ ...join, email: 'pending@example.com', handle: 'pend' }, null, d);
+    expect(r.body.ok).toBe(true);
+    expect(calls[0]).toBe('delete:u-pending');
+  });
+
+  it('join: a bad request for a pending email leaves that sign-up alone', async () => {
+    const { d, calls } = fakeDeps();
+    expect((await wwtbJoin({ ...join, email: 'pending@example.com', code: 'WXYZ-WXYZ' }, null, d)).body.ok).toBe(false);
+    expect((await wwtbJoin({ ...join, email: 'pending@example.com', handle: 'jason' }, null, d)).body.ok).toBe(false);
     expect(calls).toEqual([]);
   });
 

@@ -6,36 +6,27 @@
  */
 import { getTopic, MAX_BLURB_MINUTES, MAX_BLURB_MS, MAX_TAGS, TAGS, TOPICS } from '@poddn/core';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { loadOwnProfile } from '@/components/auth/ProfileSetup';
 import { MicIcon } from '@/components/Icons';
 import { anonNote, loadAnonStatus, type AnonStatus } from '@/lib/anonymous';
 import { loginHref, signupHref } from '@/lib/auth';
 import { track } from '@/lib/analytics';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
-import { clock, durationProblem, pickMimeType, publishPod, type PodClient } from '@/lib/recording';
+import { clock, publishPod, type PodClient } from '@/lib/recording';
+import { focusOnPlay } from '@/lib/use-playback';
+import { useRecorder } from '@/lib/use-recorder';
 
-type Phase = 'checking' | 'signed-out' | 'needs-profile' | 'idle' | 'recording' | 'review' | 'posting' | 'posted';
-interface Take { blob: Blob; url: string; mime: string; durationMs: number; id: string }
+type Phase = 'checking' | 'signed-out' | 'load-error' | 'needs-profile' | 'ready' | 'posting' | 'posted';
 
 const CAPTION_MAX = 300;
-
-function micError(e: unknown): string {
-  const name = (e as { name?: string })?.name ?? '';
-  if (name === 'NotAllowedError' || name === 'SecurityError') {
-    return 'Poddn needs your microphone. Allow it in your browser’s site settings (the icon next to the address), then try again.';
-  }
-  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No microphone found. Plug one in or try another device.';
-  if (name === 'NotReadableError') return 'Your microphone is busy in another app. Close it there and try again.';
-  return 'We couldn’t start the microphone. Try again.';
-}
 
 /**
  * Chrome's MediaRecorder writes WebM without a duration, so the player shows "Infinity" and its
  * timeline doesn't work until the end has been reached. Seeking far past the end makes the
  * browser scan the file and learn the real length; then we jump back to the start.
  */
-function fixStreamDuration(a: HTMLAudioElement) {
+export function fixStreamDuration(a: HTMLAudioElement) {
   if (Number.isFinite(a.duration)) return;
   const done = () => {
     if (!Number.isFinite(a.duration)) return;
@@ -48,12 +39,9 @@ function fixStreamDuration(a: HTMLAudioElement) {
 
 export function Recorder() {
   const sb = clientIsDemo ? null : browserSupabase();
-  const [phase, setPhase] = useState<Phase>(sb ? 'checking' : 'idle');
+  const [phase, setPhase] = useState<Phase>(sb ? 'checking' : 'ready');
   const [uid, setUid] = useState<string | null>(null);
   const [handle, setHandle] = useState<string | null>(null);
-  const [elapsed, setElapsed] = useState(0);
-  const [level, setLevel] = useState(0);
-  const [take, setTake] = useState<Take | null>(null);
   const [caption, setCaption] = useState('');
   const [topic, setTopic] = useState<string | null>(null);
   const [tags, setTags] = useState<string[]>([]);
@@ -62,40 +50,33 @@ export function Recorder() {
   /** undefined: checking; null: the check failed. */
   const [anonStatus, setAnonStatus] = useState<AnonStatus | null | undefined>(undefined);
   const [postedAnon, setPostedAnon] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [postError, setPostError] = useState<string | null>(null);
+  const recorder = useRecorder({ maxMs: MAX_BLURB_MS });
+  const { take, elapsed, level } = recorder;
+  const error = postError ?? recorder.error;
+  const reviewing = !!take && (phase === 'ready' || phase === 'posting');
 
-  const rec = useRef<MediaRecorder | null>(null);
-  const stream = useRef<MediaStream | null>(null);
-  const audioCtx = useRef<AudioContext | null>(null);
-  const raf = useRef<number | null>(null);
-  const startedAt = useRef(0);
-
+  const [loadTry, setLoadTry] = useState(0);
   useEffect(() => {
     if (!sb) return;
     void sb.auth.getUser().then(async ({ data }) => {
       if (!data.user) { setPhase('signed-out'); return; }
       setUid(data.user.id);
-      const p = await loadOwnProfile(sb, data.user.id);
+      let p;
+      try {
+        p = await loadOwnProfile(sb, data.user.id);
+      } catch {
+        setPhase('load-error');
+        return;
+      }
       setHandle(p?.handle ?? null);
-      setPhase(p && !p.onboarded_at ? 'needs-profile' : 'idle');
+      setPhase(p && !p.onboarded_at ? 'needs-profile' : 'ready');
     });
-  }, [sb]);
-
-  const releaseMic = useCallback(() => {
-    if (raf.current !== null) cancelAnimationFrame(raf.current);
-    raf.current = null;
-    stream.current?.getTracks().forEach((t) => t.stop());
-    stream.current = null;
-    void audioCtx.current?.close().catch(() => undefined);
-    audioCtx.current = null;
-    setLevel(0);
-  }, []);
-
-  useEffect(() => () => { releaseMic(); }, [releaseMic]);
+  }, [sb, loadTry]);
 
   // Whether anonymous posting is open to this account, checked each time a take is ready.
   useEffect(() => {
-    if (phase !== 'review' || !sb || !uid) return;
+    if (!reviewing || !sb || !uid) return;
     let live = true;
     setAnonStatus(undefined);
     void loadAnonStatus(sb).then((s) => {
@@ -104,80 +85,20 @@ export function Recorder() {
       if (!s?.allowed) setAnon(false);
     });
     return () => { live = false; };
-  }, [phase, sb, uid]);
+  }, [reviewing, sb, uid]);
 
   const toggleTag = (slug: string) =>
     setTags((cur) => (cur.includes(slug) ? cur.filter((t) => t !== slug) : cur.length >= MAX_TAGS ? cur : [...cur, slug]));
-  useEffect(() => () => { if (take) URL.revokeObjectURL(take.url); }, [take]);
-
-  const stop = useCallback(() => {
-    if (rec.current && rec.current.state !== 'inactive') rec.current.stop();
-  }, []);
 
   const start = async () => {
-    setError(null);
-    if (typeof window === 'undefined' || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setError('This browser can’t record audio. Try Chrome, Safari, Edge or Firefox.');
-      return;
-    }
-    let s: MediaStream;
-    try {
-      s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-    } catch (e) {
-      setError(micError(e));
-      return;
-    }
-    stream.current = s;
-    const mime = pickMimeType((t) => MediaRecorder.isTypeSupported(t));
-    const r = new MediaRecorder(s, mime ? { mimeType: mime, audioBitsPerSecond: 96_000 } : undefined);
-    const chunks: Blob[] = [];
-    r.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    r.onstop = () => {
-      const durationMs = performance.now() - startedAt.current;
-      releaseMic();
-      const type = r.mimeType || mime || 'audio/webm';
-      const problem = durationProblem(durationMs);
-      if (problem) { setError(problem); setPhase('idle'); setElapsed(0); return; }
-      const blob = new Blob(chunks, { type });
-      setTake({ blob, url: URL.createObjectURL(blob), mime: type, durationMs, id: crypto.randomUUID() });
-      setPhase('review');
-    };
-    rec.current = r;
-
-    // Live level for the ring around the button + the clock + the length cap.
-    try {
-      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = new Ctx();
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 512;
-      ctx.createMediaStreamSource(s).connect(analyser);
-      audioCtx.current = ctx;
-      const buf = new Uint8Array(analyser.fftSize);
-      const tick = () => {
-        analyser.getByteTimeDomainData(buf);
-        let sum = 0;
-        for (const v of buf) sum += ((v - 128) / 128) ** 2;
-        setLevel(Math.min(1, Math.sqrt(sum / buf.length) * 4));
-        const ms = performance.now() - startedAt.current;
-        setElapsed(ms);
-        if (ms >= MAX_BLURB_MS) stop();
-        else raf.current = requestAnimationFrame(tick);
-      };
-      raf.current = requestAnimationFrame(tick);
-    } catch { /* the meter is decoration; recording still works */ }
-
-    startedAt.current = performance.now();
-    setElapsed(0);
-    r.start(1000);
-    setPhase('recording');
-    track(sb, 'record_start');
+    setPostError(null);
+    if (await recorder.start()) track(sb, 'record_start');
   };
 
   const redo = () => {
-    setTake(null);
-    setElapsed(0);
-    setError(null);
-    setPhase('idle');
+    recorder.discard();
+    setPostError(null);
+    setPhase('ready');
   };
 
   /** After posting: start fresh. */
@@ -193,19 +114,29 @@ export function Recorder() {
 
   const post = async () => {
     if (!take) return;
-    if (!sb || !uid) { setError('This is a demo deployment, so posting is switched off.'); return; }
+    if (!sb || !uid) { setPostError('This is a demo deployment, so posting is switched off.'); return; }
     setPhase('posting');
-    setError(null);
+    setPostError(null);
     const isAnonymous = anon && !!anonStatus?.allowed;
     const res = await publishPod(sb as unknown as PodClient, {
       uid, id: take.id, blob: take.blob, mime: take.mime, durationMs: take.durationMs, caption, topic, tags, isAnonymous,
     });
-    if (!res.ok) { setError(res.error); setPhase('review'); return; }
+    if (!res.ok) { setPostError(res.error); setPhase('ready'); return; }
     setPostedAnon(isAnonymous);
     setPhase('posted');
   };
 
   if (phase === 'checking') return <div className="glass form-card rec-card"><p className="muted" style={{ margin: 0 }}>One moment…</p></div>;
+
+  if (phase === 'load-error') {
+    return (
+      <div className="glass form-card rec-card">
+        <span className="eyebrow">Record a pod</span>
+        <p className="muted" style={{ margin: 0 }} role="alert">Couldn’t load your account. Check your connection and try again.</p>
+        <button type="button" className="btn btn-primary" onClick={() => { setPhase('checking'); setLoadTry((n) => n + 1); }}>Try again</button>
+      </div>
+    );
+  }
 
   if (phase === 'signed-out') {
     return (
@@ -248,13 +179,13 @@ export function Recorder() {
     );
   }
 
-  if ((phase === 'review' || phase === 'posting') && take) {
+  if (reviewing && take) {
     const posting = phase === 'posting';
     return (
       <div className="glass form-card rec-card">
         <span className="eyebrow">Listen back · {clock(take.durationMs)}</span>
         <h1>Sound good?</h1>
-        <audio className="rec-audio" src={take.url} controls preload="metadata" onLoadedMetadata={(e) => fixStreamDuration(e.currentTarget)} />
+        <audio className="rec-audio" src={take.url} controls preload="metadata" onPlay={focusOnPlay} onLoadedMetadata={(e) => fixStreamDuration(e.currentTarget)} />
         <div className="field">
           <label htmlFor="rec-caption">Caption <span className="faint">(optional)</span></label>
           <textarea id="rec-caption" className="input rec-caption" maxLength={CAPTION_MAX} rows={2} value={caption}
@@ -309,7 +240,7 @@ export function Recorder() {
     );
   }
 
-  const recording = phase === 'recording';
+  const recording = recorder.state !== 'idle';
   return (
     <div className="glass form-card rec-card rec-stage">
       <span className="eyebrow">{recording ? 'Recording' : 'Record a pod'}</span>
@@ -318,7 +249,7 @@ export function Recorder() {
         type="button"
         className={`rec-button${recording ? ' live' : ''}`}
         style={{ ['--lvl' as string]: level.toFixed(3) }}
-        onClick={() => (recording ? stop() : void start())}
+        onClick={() => (recorder.state === 'recording' ? recorder.stop() : recorder.state === 'idle' ? void start() : undefined)}
         aria-label={recording ? 'Stop recording' : 'Start recording'}
       >
         {recording ? <span className="rec-stop" aria-hidden /> : <MicIcon size={40} />}

@@ -8,6 +8,7 @@ import {
   type ListenRequest, type ListenSource, type PairPollRequest, type PairPollResponse,
   type PairStartRequest, type PairStartResponse, isTopicSlug,
 } from '@poddn/core';
+import { clientIp } from '../auth-server/supabase';
 import type { DeviceStore } from '../store';
 import { deviceUser, randomSecret, sha256Hex } from './auth';
 import { apiError, guard, json, NotFoundError, readJson, UUID_RE } from './http';
@@ -18,6 +19,32 @@ export interface DeviceDeps {
   siteUrl: string;
   /** Injected for tests. */
   secret?: () => string;
+  /**
+   * Throttle for the unauthenticated pairing endpoints (auth_attempt_allowed: records the attempt
+   * and says whether the caller is still under both hourly limits). Absent = no throttle.
+   */
+  allow?: (kind: PairThrottleKind, key: string, ip: string | null, perKey: number, perIp: number) => Promise<boolean>;
+}
+
+export type PairThrottleKind = 'device_pair_start' | 'device_pair_poll';
+
+/**
+ * Per hour. A pairing code lives 10 minutes; a device polling every 2 s makes ~300 polls for one
+ * link, so the poll limits leave room for that (and a few devices behind one address).
+ */
+export const PAIR_LIMITS = {
+  device_pair_start: { perKey: 20, perIp: 20 },
+  device_pair_poll: { perKey: 400, perIp: 1200 },
+} as const;
+
+const PAIR_TOO_MANY = 'Too many pairing attempts from this network. Wait a few minutes and try again.';
+
+/** Key: the caller's IP for start (the only thing we know), the link for poll. */
+async function pairAllowed(req: Request, deps: DeviceDeps, kind: PairThrottleKind, key?: string): Promise<boolean> {
+  if (!deps.allow) return true;
+  const ip = clientIp(req);
+  const { perKey, perIp } = PAIR_LIMITS[kind];
+  return deps.allow(kind, key ?? `ip:${ip ?? 'unknown'}`, ip, perKey, perIp);
 }
 
 const FEED_MODES: FeedMode[] = ['for_you', 'following', 'trending', 'topic'];
@@ -40,7 +67,7 @@ export function getFeed(req: Request, deps: DeviceDeps) {
   return guard(async () => {
     const url = new URL(req.url);
     const modeParam = (url.searchParams.get('mode') ?? 'for_you') as FeedMode;
-    const topic = url.searchParams.get('topic');
+    const topic = url.searchParams.get('topic') || null; // ?topic= (empty) means no topic
     if (!FEED_MODES.includes(modeParam)) return apiError('bad_request', `mode must be one of ${FEED_MODES.join(', ')}`);
     if (topic && !isTopicSlug(topic)) return apiError('bad_request', 'Unknown topic.');
     const mode: FeedMode = topic && modeParam === 'for_you' ? 'topic' : modeParam;
@@ -49,7 +76,7 @@ export function getFeed(req: Request, deps: DeviceDeps) {
     const before = url.searchParams.get('before');
     const viewer = await deviceUser(req, deps.store);
     const items = await deps.store.feed({ mode, topic, limit, exclude, before }, viewer);
-    const body: FeedResponse = { items: items.map((b) => toDeviceBlurb(b, deps.siteUrl)), mode, topic: topic ?? null };
+    const body: FeedResponse = { items: items.map((b) => toDeviceBlurb(b, deps.siteUrl)), mode, topic };
     return json(body);
   });
 }
@@ -140,7 +167,9 @@ export function postComment(req: Request, deps: DeviceDeps, id: string) {
     const user = await requireUser(req, deps);
     if (user instanceof Response) return user;
     if (!(await deps.store.blurb(id, user))) return apiError('not_found', 'Pod not found.');
-    const comment = await deps.store.addComment(user, id, text.slice(0, 500), 'web');
+    // Device API callers are Poddn companion apps (glasses, VR, …), not the website; the Alexa
+    // skill posts through lib/alexa with 'alexa'.
+    const comment = await deps.store.addComment(user, id, text.slice(0, 500), 'app');
     return json({ item: comment }, 201);
   });
 }
@@ -226,6 +255,7 @@ export function postPairStart(req: Request, deps: DeviceDeps) {
     if (!deps.store.writable) {
       return apiError('unauthorized', 'Pairing needs a live backend — this deployment is in demo mode.');
     }
+    if (!(await pairAllowed(req, deps, 'device_pair_start'))) return apiError('rate_limited', PAIR_TOO_MANY);
     const secret = (deps.secret ?? randomSecret)();
     const link = await deps.store.startLink(kind, label, sha256Hex(secret), null);
     const res: PairStartResponse = {
@@ -247,6 +277,7 @@ export function postPairPoll(req: Request, deps: DeviceDeps) {
       return apiError('bad_request', 'link_id and poll_secret are required.');
     }
     if (!deps.store.writable) return apiError('unauthorized', 'Pairing needs a live backend — this deployment is in demo mode.');
+    if (!(await pairAllowed(req, deps, 'device_pair_poll', `link:${body.link_id}`))) return apiError('rate_limited', PAIR_TOO_MANY);
     const token = (deps.secret ?? randomSecret)();
     const res = await deps.store.pollLink(body.link_id, sha256Hex(body.poll_secret), sha256Hex(token));
     let out: PairPollResponse;

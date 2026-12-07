@@ -12,6 +12,10 @@ import { getDeviceStore } from '@/lib/store';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+function isProduction(): boolean {
+  return process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+}
+
 export async function POST(req: Request): Promise<Response> {
   const env = serverEnv();
   const raw = await req.text();
@@ -37,7 +41,14 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   const appId = envelope.context?.System?.application?.applicationId ?? envelope.session?.application?.applicationId;
-  if (env.alexaSkillId && appId !== env.alexaSkillId) {
+  if (!env.alexaSkillId) {
+    // Without a skill id any Alexa skill could call this endpoint and act for linked users, so
+    // production fails closed. Development and tests accept any skill.
+    if (isProduction()) {
+      console.error('[alexa] ALEXA_SKILL_ID is not set; rejecting the request.');
+      return new Response('Alexa skill is not configured', { status: 503 });
+    }
+  } else if (appId !== env.alexaSkillId) {
     return new Response('Unknown skill', { status: 400 });
   }
 

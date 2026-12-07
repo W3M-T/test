@@ -19,7 +19,7 @@ import { useCardView } from '@/lib/card-store';
 import { usePlayer, usePlayerControls } from '@/providers/player';
 import { useSession } from '@/providers/session';
 import { colors, fonts, type } from '@/theme';
-import { ActionRail, railHeight } from './action-rail';
+import { ActionRail, railHeight, railSizeFor } from './action-rail';
 import { LiveCaption } from './live-caption';
 import { VoiceOrb } from './voice-orb';
 
@@ -63,7 +63,7 @@ export const BlurbPage = memo(function BlurbPage({
   // The rail sits between the header and the card; size it to the room it has, and fold it
   // into the card as a row on short screens.
   const railSpace = height - bottomInset - cardH - 14 - (topInset + 64);
-  const railSize = Math.max(40, Math.min(52, Math.floor((railSpace - 30) / 4) - 18));
+  const railSize = Math.max(40, Math.min(52, railSizeFor(railSpace)));
   const railLayout = railSpace >= railHeight(40) ? 'column' : 'row';
   const rail = (layout: 'column' | 'row') => (
     <ActionRail

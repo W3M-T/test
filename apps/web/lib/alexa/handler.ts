@@ -4,7 +4,7 @@
  * AudioPlayer token (see token.ts), so the endpoint is stateless.
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { BRAND, VOICE_HELP, getTopic, matchTopic, narratorIntro, pairingCodeSSML, toGlanceCard, whoIsThis, type BlurbCard, type FeedMode, spokenName } from '@poddn/core';
+import { BRAND, TOPICS, VOICE_HELP, getTopic, matchTopic, narratorIntro, pairingCodeSSML, toGlanceCard, whoIsThis, type BlurbCard, type FeedMode, spokenName } from '@poddn/core';
 import { resolveAudioUrl } from '../audio';
 import type { DeviceStore } from '../store';
 import { decodeToken, encodeToken, type QueueState } from './token';
@@ -83,6 +83,11 @@ const FEED_LABEL: Record<FeedMode, string> = {
   trending: "what's trending",
   topic: 'that topic',
 };
+
+/** The categories PlayTopicIntent knows, as spoken: "venting, tips, wins or questions". */
+const TOPIC_NAMES = TOPICS.map((t) => t.name.toLowerCase());
+const TOPIC_LIST = `${TOPIC_NAMES.slice(0, -1).join(', ')} or ${TOPIC_NAMES[TOPIC_NAMES.length - 1]}`;
+const EXAMPLE_TOPIC = TOPIC_NAMES[0];
 
 function listenerKey(alexaUserId: string | undefined): string | null {
   return alexaUserId ? `alexa:${createHash('sha256').update(alexaUserId).digest('hex').slice(0, 32)}` : null;
@@ -170,7 +175,7 @@ export async function handleAlexa(env: AlexaEnvelope, deps: AlexaDeps): Promise<
           const { id, value } = slotValue(intent, 'topic');
           const topic = (id && getTopic(id)) || (value ? matchTopic(value) : undefined);
           if (!topic) {
-            return speak({ speech: escapeSsml(`I don't know that topic. Try technology, relationships, sports or storytime.`), reprompt: escapeSsml('Which topic?'), end: false });
+            return speak({ speech: escapeSsml(`I don't know that topic. Try ${TOPIC_LIST}.`), reprompt: escapeSsml('Which topic?'), end: false });
           }
           return startFeed('topic', topic.slug, `Here's ${topic.name}.`);
         }
@@ -247,14 +252,14 @@ export async function handleAlexa(env: AlexaEnvelope, deps: AlexaDeps): Promise<
         case 'AMAZON.HelpIntent': {
           const tips = VOICE_HELP.filter((h) => !['reply', 'record'].some((x) => h.say.includes(x))).map((h) => h.say).join(', ');
           return speak({
-            speech: escapeSsml(`${BRAND.name} plays short thoughts from real people. While it's playing you can say: next, back, pause, or ask ${invocation} who is this, like this, save this, or follow them. You can also say: ask ${invocation} to play tech. Try one of: ${tips}. What would you like?`),
-            reprompt: escapeSsml(`Say "play for you", or a topic like "play sports".`),
+            speech: escapeSsml(`${BRAND.name} plays short thoughts from real people. While it's playing you can say: next, back, pause, or ask ${invocation} who is this, like this, save this, or follow them. You can also say: ask ${invocation} to play ${TOPIC_LIST}. Try one of: ${tips}. What would you like?`),
+            reprompt: escapeSsml(`Say "play for you", or a topic like "play ${EXAMPLE_TOPIC}".`),
             end: false,
           });
         }
         case 'AMAZON.FallbackIntent':
         default:
-          return speak({ speech: escapeSsml("Sorry, I didn't get that. You can say next, who is this, or play a topic like tech."), reprompt: escapeSsml('What would you like?'), end: false });
+          return speak({ speech: escapeSsml(`Sorry, I didn't get that. You can say next, who is this, or play a topic like ${EXAMPLE_TOPIC}.`), reprompt: escapeSsml('What would you like?'), end: false });
       }
     }
 
@@ -339,7 +344,12 @@ export async function handleAlexa(env: AlexaEnvelope, deps: AlexaDeps): Promise<
     }
     // Resume / StartOver
     const cur = await deps.store.blurb(state.current, viewer);
-    if (!cur) return startFeed(state.mode, state.topic, `Here's ${FEED_LABEL[state.mode]}.`);
+    if (!cur) {
+      // The pod is gone (deleted / hidden). PlaybackController requests may only carry directives.
+      if (!controller) return startFeed(state.mode, state.topic, `Here's ${FEED_LABEL[state.mode]}.`);
+      const next = await nextFor(deps, state, viewer);
+      return directivesOnly(next ? play(next.blurb, next.state, deps) : []);
+    }
     const offset = kind === 'AMAZON.StartOverIntent' ? 0 : playerOffset;
     return out({ directives: play(cur, state, deps, 'REPLACE_ALL', offset) });
   }

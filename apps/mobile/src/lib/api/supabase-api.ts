@@ -261,7 +261,8 @@ export function createSupabaseApi(sb: SupabaseClient): PoddnApi {
       check(await sb.rpc('unblock', { p_kind: kind, p_id: id }));
     },
     async deleteComment(commentId) {
-      check(await sb.from('comments').delete().eq('id', commentId));
+      // The comment's author or the pod's author; raises otherwise (a plain delete reported success on 0 rows).
+      check(await sb.rpc('delete_comment', { p_id: commentId }));
     },
     async track(event, props = {}) {
       if (!(await uid())) return;

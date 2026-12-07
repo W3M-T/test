@@ -17,9 +17,15 @@ export interface PendingPod {
   created_at: string;
   processing_error: string | null;
   is_anonymous: boolean;
+  removed_reason?: string | null;
 }
 
-export const PENDING_COLUMNS = 'id, status, caption, topic, duration_ms, created_at, processing_error, is_anonymous';
+export const PENDING_COLUMNS = 'id, status, caption, topic, duration_ms, created_at, processing_error, is_anonymous, removed_reason';
+
+/** Pods you deleted yourself are gone, not "removed": they don't belong in the not-live list. */
+export function visiblePending<T extends Pick<PendingPod, 'status' | 'removed_reason'>>(rows: readonly T[]): T[] {
+  return rows.filter((r) => !(r.status === 'removed' && r.removed_reason === 'author'));
+}
 
 /** Your live anonymous pods: nobody else can tell they're yours, so the profile lists them for you. */
 export interface AnonymousPod { id: string; title: string | null; caption: string | null; topic: string | null; duration_ms: number; published_at: string | null; created_at: string }

@@ -31,6 +31,8 @@ const config: ExpoConfig = {
     // v1 ships iPhone-only (no iPad layouts/screenshots yet).
     supportsTablet: false,
     usesAppleSignIn: true,
+    // Which paths open the app on iOS is decided by the site's apple-app-site-association
+    // (apps/web/app/.well-known/apple-app-site-association): /b, /u, /@, /listen and /link.
     associatedDomains: [`applinks:${webHost}`],
     infoPlist: {
       NSMicrophoneUsageDescription: 'Poddn uses your microphone (or your glasses’ mic) to record pods and voice replies.',
@@ -54,6 +56,11 @@ const config: ExpoConfig = {
           { scheme: 'https', host: webHost, pathPrefix: '/b/' },
           { scheme: 'https', host: webHost, pathPrefix: '/u/' },
           { scheme: 'https', host: webHost, pathPattern: '/@.*' },
+          // Handled by app/+native-intent.tsx (listener → feed, device pairing → Settings › Devices).
+          { scheme: 'https', host: webHost, path: '/listen' },
+          { scheme: 'https', host: webHost, pathPrefix: '/listen/' },
+          { scheme: 'https', host: webHost, path: '/link' },
+          { scheme: 'https', host: webHost, pathPrefix: '/link/' },
         ],
         category: ['BROWSABLE', 'DEFAULT'],
       },

@@ -14,8 +14,17 @@ export const dynamic = 'force-dynamic';
 type Params = Promise<{ handle: string }>;
 type Search = Promise<{ tab?: string }>;
 
+/** A malformed escape (e.g. "/u/%E0") would throw; treat it as no such profile. */
+function decodeHandle(raw: string): string {
+  try {
+    return decodeURIComponent(raw).replace(/^@/, '');
+  } catch {
+    return '';
+  }
+}
+
 async function loadProfile(raw: string) {
-  const handle = decodeURIComponent(raw).replace(/^@/, '');
+  const handle = decodeHandle(raw);
   if (!/^[A-Za-z0-9_.]{3,24}$/.test(handle)) return null;
   try {
     return await getReadStore().profile(handle);
@@ -35,7 +44,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function ProfilePage({ params, searchParams }: { params: Params; searchParams: Search }) {
-  const requested = decodeURIComponent((await params).handle).replace(/^@/, '');
+  const requested = decodeHandle((await params).handle);
   const p = await loadProfile(requested);
   if (!p) notFound();
   // Old usernames keep working: send them to the current one.

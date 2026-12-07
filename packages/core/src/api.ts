@@ -74,7 +74,7 @@ export interface ListenRequest {
 
 export interface ApiError {
   error: string;
-  code: 'unauthorized' | 'not_found' | 'bad_request' | 'rate_limited' | 'server_error';
+  code: 'unauthorized' | 'forbidden' | 'not_found' | 'bad_request' | 'rate_limited' | 'server_error';
 }
 
 export const DEVICE_API_ROUTES = {

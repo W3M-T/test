@@ -253,7 +253,8 @@ begin
   assert b.completion_count = 49, 'completions: ' || b.completion_count;
   assert public.refresh_blurb_scores() >= 2, 'refreshed';
   select * into b from public.blurbs where id = '10000000-0000-0000-0000-000000000001';
-  assert abs(b.quality - public.quality_score(61, 49, 0, 1, 1, 1, 1, 1)) < 1e-5, 'quality refreshed';
+  -- follow_from 0: the follow that credited this pod was removed by the block above (20261208000001).
+  assert abs(b.quality - public.quality_score(61, 49, 0, 1, 1, 1, 1, 0)) < 1e-5, 'quality refreshed';
   assert b.tier = 1, 'promoted to rising after first test batch: tier ' || b.tier;
   assert b.trending_score > 0, 'trending velocity';
   -- Service role can read a feed on behalf of a linked device user.

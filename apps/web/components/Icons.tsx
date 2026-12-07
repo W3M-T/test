@@ -190,3 +190,15 @@ export const MoreIcon = (p: P) => (
     <circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none" />
   </svg>
 );
+
+export const CloseIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </svg>
+);
+
+export const SendIcon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M20.5 3.5 10 14M20.5 3.5l-6.6 17-3.9-6.5-6.5-3.9 17-6.6Z" />
+  </svg>
+);

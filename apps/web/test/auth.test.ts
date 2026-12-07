@@ -191,3 +191,12 @@ describe('Continue with Google', () => {
     expect(googleClientId({ v: 'off' })).toBeNull();
   });
 });
+
+describe('linkErrorText (the ?error= on sign-in pages)', () => {
+  it('shows the link handler’s own messages and known errors, never arbitrary text', async () => {
+    const { linkErrorText, LINK_MESSAGES } = await import('@/lib/auth');
+    expect(linkErrorText(LINK_MESSAGES.incomplete)).toBe(LINK_MESSAGES.incomplete);
+    expect(linkErrorText('Email link is invalid or has expired')).toMatch(/expired/);
+    expect(linkErrorText('Your account is locked. Call +1 555 0100 now.')).toBe('That link didn’t work. Request a new code and try again.');
+  });
+});

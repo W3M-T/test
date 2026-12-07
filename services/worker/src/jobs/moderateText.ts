@@ -1,6 +1,6 @@
 /**
  * Screening for comments and profiles (queued by DB triggers on every new comment and every
- * display-name / bio / photo change). Comments are visible immediately and hidden if they fail; without a
+ * username / display-name / bio / photo change). Comments are visible immediately and hidden if they fail; without a
  * moderation provider they stay up (reports are the backstop) — unlike audio, which fails closed.
  */
 import { SAFETY_EMAIL } from '@poddn/core';
@@ -42,6 +42,9 @@ export function avatarPath(url: string): string | null {
   return m ? decodeURIComponent(m[1]!) : null;
 }
 
+/** A username as words for screening: "kill_all.x" → "kill all x". */
+export const handleText = (handle: string) => handle.replace(/[._]+/g, ' ').trim();
+
 export async function moderateCommentJob(job: JobRow, deps: ModerateTextDeps): Promise<TextOutcome> {
   const log = (deps.log ?? silentLogger).child({ job: job.id });
   const id = String(job.payload.comment_id ?? '');
@@ -71,32 +74,43 @@ export async function moderateProfileJob(job: JobRow, deps: ModerateTextDeps): P
   if (!id) return 'skipped';
   const profile = await deps.store.getProfile(id);
   if (!profile) return 'skipped';
-  // Screen fields separately so only the offending one is cleared.
+  // Screen fields separately so only the offending one is cleared. The username is the name
+  // shown everywhere (display_name mirrors it), so it's always screened, with its separators read
+  // as spaces ("kill_all.x" → "kill all x").
+  const handleResult = profile.handle ? await screen(deps, handleText(profile.handle)) : null;
   const nameResult = profile.display_name && profile.display_name !== profile.handle ? await screen(deps, profile.display_name) : null;
   const bioResult = profile.bio ? await screen(deps, profile.bio) : null;
   // Profile photos: any flag (sexual, violence, self-harm) removes the photo. A parenting app
   // shows these next to every pod, so there's no "keep for review" middle ground.
   const photoResult = profile.avatar_url ? await screenImage(deps, profile.avatar_url) : null;
   const patch: Record<string, unknown> = {};
-  if (nameResult?.flagged) patch.display_name = profile.handle;
+  if (nameResult?.flagged && !handleResult?.flagged) patch.display_name = profile.handle;
   if (bioResult?.flagged) patch.bio = null;
   if (photoResult?.flagged) patch.avatar_url = null;
-  if (!Object.keys(patch).length) return nameResult || bioResult || photoResult ? 'clean' : 'skipped';
-  await deps.store.updateProfile(id, patch);
+  // A flagged username is replaced (if it's still the current one) with a neutral generated one.
+  const newHandle = handleResult?.flagged
+    ? await deps.store.rpc<string | null>('clear_flagged_handle', { p_profile_id: id, p_handle: profile.handle })
+    : null;
+  const fields = [...(newHandle ? ['handle'] : []), ...Object.keys(patch)];
+  if (!fields.length) return handleResult || nameResult || bioResult || photoResult ? 'clean' : 'skipped';
+  if (Object.keys(patch).length) await deps.store.updateProfile(id, patch);
   if (photoResult?.flagged) {
     const path = avatarPath(profile.avatar_url!);
     // The photo is already off the profile; a failed delete only leaves an unlinked file.
     if (path) await deps.store.remove('avatars', [path]).catch((e: unknown) => log.warn('could not delete flagged photo', { error: String(e) }));
   }
-  const categories = [...new Set([...(nameResult?.categories ?? []), ...(bioResult?.categories ?? []), ...(photoResult?.categories ?? [])])];
+  const categories = [...new Set([...(newHandle ? handleResult?.categories ?? [] : []), ...(nameResult?.categories ?? []),
+    ...(bioResult?.categories ?? []), ...(photoResult?.categories ?? [])])];
   await deps.store.rpc('log_moderation_event', {
     p_target_type: 'profile',
     p_target_id: id,
     p_action: 'auto_remove',
     p_reason: categories.join(', ') || 'moderation',
-    p_details: { fields: Object.keys(patch), name: nameResult, bio: bioResult, photo: photoResult },
-    p_message: `Part of your profile was removed because it appears to break the community guidelines.${appeal}`,
+    p_details: { fields, handle: newHandle ? handleResult : null, old_handle: newHandle ? profile.handle : undefined, name: nameResult, bio: bioResult, photo: photoResult },
+    p_message: newHandle
+      ? `Your username was changed to @${newHandle} because it appears to break the community guidelines. You can pick a new one in your profile.${appeal}`
+      : `Part of your profile was removed because it appears to break the community guidelines.${appeal}`,
   });
-  log.info('profile text cleared by moderation', { profile: id, fields: Object.keys(patch) });
+  log.info('profile text cleared by moderation', { profile: id, fields });
   return 'cleared';
 }

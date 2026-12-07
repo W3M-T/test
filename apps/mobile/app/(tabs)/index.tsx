@@ -13,13 +13,15 @@ import { colors } from '@/theme';
 type HomeMode = Exclude<FeedMode, 'topic'>;
 
 export default function HomeFeed() {
-  const params = useLocalSearchParams<{ mode?: HomeMode }>();
+  // `t` is a nonce from voice commands: saying "trending" again after tapping another tab must
+  // still switch, even though the `mode` param itself didn't change.
+  const params = useLocalSearchParams<{ mode?: HomeMode; t?: string }>();
   const router = useRouter();
   const [mode, setMode] = useState<HomeMode>(params.mode ?? 'for_you');
   useEffect(() => {
     if (params.mode && params.mode !== mode) setMode(params.mode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.mode]);
+  }, [params.mode, params.t]);
 
   const feed = useFeed(mode);
 

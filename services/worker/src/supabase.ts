@@ -58,6 +58,13 @@ export interface ProfileTextRow {
   avatar_url: string | null;
 }
 
+/** Author-editable fields of a processing blurb (update_blurb), as last read. */
+export interface ProcessingSnapshot {
+  title: string | null;
+  caption: string | null;
+  topic: string | null;
+}
+
 const BLURB_COLUMNS =
   'id, author_id, raw_path, audio_path, audio_bucket, title, caption, topic, tags, status, duration_ms, is_anonymous, transcript, transcript_segments, language';
 
@@ -65,6 +72,12 @@ const BLURB_COLUMNS =
 export interface BlurbStore {
   getBlurb(id: string): Promise<BlurbRow | null>;
   updateBlurb(id: string, patch: Record<string, unknown>): Promise<void>;
+  /**
+   * The final write of processing: applies `patch` only while the blurb is still processing and
+   * its author-editable fields still match `expected` (what was screened). Returns false (and
+   * writes nothing) if the author deleted it, a moderator removed it or it changed meanwhile.
+   */
+  finishProcessing(id: string, patch: Record<string, unknown>, expected: ProcessingSnapshot): Promise<boolean>;
   getComment(id: string): Promise<CommentRow | null>;
   hideComment(id: string, reason: string): Promise<void>;
   getProfile(id: string): Promise<ProfileTextRow | null>;
@@ -93,6 +106,13 @@ export function createBlurbStore(db: Db): BlurbStore {
     async updateBlurb(id, patch) {
       const { error } = await db.from('blurbs').update(patch).eq('id', id);
       if (error) throw new Error(`update blurb ${id}: ${error.message}`);
+    },
+    async finishProcessing(id, patch, expected) {
+      let q = db.from('blurbs').update(patch).eq('id', id).eq('status', 'processing');
+      for (const [column, value] of Object.entries(expected)) q = value === null ? q.is(column, null) : q.eq(column, value);
+      const { data, error } = await q.select('id');
+      if (error) throw new Error(`finish blurb ${id}: ${error.message}`);
+      return Array.isArray(data) && data.length > 0;
     },
     async getComment(id) {
       const { data, error } = await db.from('comments').select('id, body, author_id, hidden_at').eq('id', id).maybeSingle();
@@ -159,8 +179,9 @@ export function createBlurbStore(db: Db): BlurbStore {
 /** The Postgres job queue (claim_job / complete_job / fail_job RPCs). */
 export interface JobQueue {
   claim(workerId: string, types: string[]): Promise<JobRow | null>;
-  complete(id: number): Promise<void>;
-  fail(id: number, error: string): Promise<void>;
+  /** `workerId`: only the worker holding the job can finish it (a re-claimed job isn't ours). */
+  complete(id: number, workerId?: string): Promise<void>;
+  fail(id: number, error: string, workerId?: string): Promise<void>;
 }
 
 export function createJobQueue(db: Db): JobQueue {
@@ -171,12 +192,12 @@ export function createJobQueue(db: Db): JobQueue {
       const rows = (Array.isArray(data) ? data : data ? [data] : []) as JobRow[];
       return rows[0] ?? null;
     },
-    async complete(id) {
-      const { error } = await db.rpc('complete_job', { p_id: id });
+    async complete(id, workerId) {
+      const { error } = await db.rpc('complete_job', { p_id: id, ...(workerId ? { p_worker: workerId } : {}) });
       if (error) throw new Error(`complete_job ${id}: ${error.message}`);
     },
-    async fail(id, message) {
-      const { error } = await db.rpc('fail_job', { p_id: id, p_error: message.slice(0, 2000) });
+    async fail(id, message, workerId) {
+      const { error } = await db.rpc('fail_job', { p_id: id, p_error: message.slice(0, 2000), ...(workerId ? { p_worker: workerId } : {}) });
       if (error) throw new Error(`fail_job ${id}: ${error.message}`);
     },
   };

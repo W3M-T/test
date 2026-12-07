@@ -45,10 +45,16 @@ export default function Onboarding() {
       track('onboarded', { topics: topics.length });
       setProfile(p);
       markOnboarded();
-      router.back();
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
     } catch (e) {
-      toast((e as Error).message.includes('duplicate') ? 'That handle is taken.' : (e as Error).message, 'error');
-      setStep(1);
+      // Stay on this step unless the error is about an earlier one (retrying keeps the inputs).
+      const err = e as Error & { code?: string };
+      const msg = err.message ?? '';
+      const taken = err.code === '23505' || /duplicate/i.test(msg);
+      if (taken || /handle|username/i.test(msg)) setStep(1);
+      else if (err.code === 'underage' || /birth|older/i.test(msg)) setStep(0);
+      toast(taken ? 'That username is taken.' : msg, 'error');
     } finally {
       setBusy(false);
     }

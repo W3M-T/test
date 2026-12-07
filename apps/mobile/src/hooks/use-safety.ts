@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { getApi } from '@/lib/api';
+import { mergeCard, patchCard } from '@/lib/card-store';
 import { track } from '@/lib/analytics';
 import { useActionSheet } from '@/providers/action-sheet';
 import { useSession } from '@/providers/session';
@@ -76,9 +77,15 @@ export function useSafety() {
                 options: [{
                   label: 'Delete', destructive: true,
                   onPress: async () => {
-                    await api.deleteBlurb(card.id).catch((e: Error) => toast(e.message, 'error'));
+                    try {
+                      await api.deleteBlurb(card.id);
+                    } catch (e) {
+                      toast((e as Error).message, 'error');
+                      return;
+                    }
                     refreshAll();
                     qc.invalidateQueries({ queryKey: ['profile-blurbs'] });
+                    qc.invalidateQueries({ queryKey: ['blurb', card.id] });
                     toast('Deleted');
                     opts.onDeleted?.();
                   },
@@ -95,19 +102,32 @@ export function useSafety() {
     });
   }, [api, blockAnonymous, blockProfile, profile, qc, refreshAll, report, share, sheet, toast]);
 
-  const commentMenu = useCallback((comment: Comment, blurbId: string) => {
+  /**
+   * `card` is the pod the comment is on (when the screen has it): its author may delete any
+   * comment on it (the delete_comment RPC enforces the same rule), and its count is patched.
+   */
+  const commentMenu = useCallback((comment: Comment, blurbId: string, card?: BlurbCard | null) => {
     const mine = !!profile && comment.author.id === profile.id;
+    const podAuthor = !!card && (card.viewer.is_author || (!!profile && card.author.id === profile.id));
+    const remove = async () => {
+      try {
+        await api.deleteComment(comment.id);
+      } catch (e) {
+        toast((e as Error).message, 'error');
+        return;
+      }
+      if (card) patchCard(blurbId, { comment_count: Math.max(0, mergeCard(card).comment_count - 1) });
+      qc.invalidateQueries({ queryKey: ['comments', blurbId] });
+      qc.invalidateQueries({ queryKey: ['blurb', blurbId] });
+      toast('Comment deleted');
+    };
+    const deleteOption = { label: 'Delete comment', icon: 'block' as const, destructive: true, onPress: remove };
     sheet({
       title: `“${comment.body.slice(0, 80)}${comment.body.length > 80 ? '…' : ''}”`,
       options: mine
-        ? [{
-            label: 'Delete comment', icon: 'block', destructive: true,
-            onPress: async () => {
-              await api.deleteComment(comment.id).catch((e: Error) => toast(e.message, 'error'));
-              qc.invalidateQueries({ queryKey: ['comments', blurbId] });
-            },
-          }]
+        ? [deleteOption]
         : [
+            ...(podAuthor ? [deleteOption] : []),
             { label: 'Report comment', icon: 'flag', destructive: true, onPress: () => report('comment', comment.id, `${nameOf(comment.author)}’s comment`) },
             ...(comment.author.id
               ? [{ label: `Block @${comment.author.handle}`, icon: 'block' as const, destructive: true, onPress: () => blockProfile(comment.author.id!, `@${comment.author.handle}`) }]

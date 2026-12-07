@@ -10,9 +10,12 @@ import { useActions } from '@/hooks/use-actions';
 import { useSafety } from '@/hooks/use-safety';
 import { track } from '@/lib/analytics';
 import { getApi } from '@/lib/api';
-import { mergeCard, patchCard } from '@/lib/card-store';
+import { mergeCard, patchCard, useCardViewOrNull } from '@/lib/card-store';
 import { useToast } from '@/providers/toast';
 import { colors, fonts } from '@/theme';
+
+/** Page size of get_comments (its default limit). */
+const COMMENTS_PAGE = 50;
 
 export default function Comments() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -27,6 +30,12 @@ export default function Comments() {
   const comments = useQuery({ queryKey: ['comments', id], queryFn: () => api.getComments(id) });
   const blurb = useQuery({ queryKey: ['blurb', id], queryFn: () => api.getBlurb(id) });
 
+  // The list is one page (get_comments returns at most COMMENTS_PAGE); when it's full, the
+  // card's count is the better total.
+  const card = useCardViewOrNull(blurb.data);
+  const loaded = comments.data?.length ?? 0;
+  const count = loaded >= COMMENTS_PAGE && card ? Math.max(loaded, card.comment_count) : loaded;
+
   const send = async () => {
     if (!body.trim() || !requireAuth()) return;
     setSending(true);
@@ -36,6 +45,7 @@ export default function Comments() {
       setBody('');
       if (blurb.data) patchCard(id, { comment_count: mergeCard(blurb.data).comment_count + 1 });
       qc.invalidateQueries({ queryKey: ['comments', id] });
+      qc.invalidateQueries({ queryKey: ['blurb', id] });
     } catch (e) {
       toast((e as Error).message, 'error');
     } finally {
@@ -45,7 +55,7 @@ export default function Comments() {
 
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Text style={styles.title}>{comments.data?.length ?? 0} comments</Text>
+      <Text style={styles.title}>{count} {count === 1 ? 'comment' : 'comments'}</Text>
       {comments.isLoading ? (
         <ActivityIndicator color={colors.accent} style={{ marginTop: 30 }} />
       ) : (
@@ -58,7 +68,7 @@ export default function Comments() {
           renderItem={({ item }) => (
             <Pressable
               style={styles.row}
-              onLongPress={() => safety.commentMenu(item, id)}
+              onLongPress={() => safety.commentMenu(item, id, blurb.data)}
               delayLongPress={350}
               accessibilityHint="Long press for report, block or delete"
             >
@@ -70,7 +80,7 @@ export default function Comments() {
                 <Text style={[styles.body, item.hidden && styles.hiddenBody]}>{item.body}</Text>
                 {item.hidden && <Text style={styles.hiddenNote}>Hidden by moderation — only you can see this.</Text>}
               </View>
-              <Pressable onPress={() => safety.commentMenu(item, id)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Comment options">
+              <Pressable onPress={() => safety.commentMenu(item, id, blurb.data)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Comment options">
                 <Icon name="more" size={16} color={colors.textTertiary} />
               </Pressable>
             </Pressable>

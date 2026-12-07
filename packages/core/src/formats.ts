@@ -30,6 +30,13 @@ export const MIN_BLURB_MS = 3_000;
 export const MAX_BLURB_MS = 180_000;
 /** 3 */
 export const MAX_BLURB_MINUTES = MAX_BLURB_MS / 60_000;
+/**
+ * Longest voice reply the web records: replies answer a pod, so they're kept short. The server
+ * still accepts any pod length (MAX_BLURB_MS) for a reply; this is a recorder limit.
+ */
+export const REPLY_MAX_MS = 60_000;
+/** Longest text comment (comments.body check constraint). */
+export const COMMENT_MAX = 500;
 /** Formats a pod within MAX_BLURB_MS can be: what recorders offer and what pages advertise. */
 export const RECORDABLE_KINDS: readonly BlurbKind[] = BLURB_KINDS.filter((k) => kindForDuration(Math.min(KINDS[k].maxMs, MAX_BLURB_MS)) === k);
 /** A format's recorder cap, never past MAX_BLURB_MS (Extended thought records up to 3:00 today). */

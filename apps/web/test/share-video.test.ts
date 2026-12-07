@@ -26,11 +26,11 @@ describe('waitForVideo', () => {
   it('gives up after the timeout, on errors, and when aborted', async () => {
     expect(await waitForVideo('p', { get: async () => ({ status: 'rendering' }), sleep: noSleep, intervalMs: 1000, timeoutMs: 500 }))
       .toEqual({ status: 'unavailable' });
-    expect(await waitForVideo('p', { get: async () => { throw new Error('offline'); }, sleep: noSleep })).toEqual({ status: 'unavailable' });
+    expect(await waitForVideo('p', { get: async () => { throw new Error('offline'); }, sleep: noSleep })).toEqual({ status: 'error' });
     const ctrl = new AbortController();
     ctrl.abort();
     let calls = 0;
-    expect(await waitForVideo('p', { get: async () => { calls++; return { status: 'rendering' }; }, signal: ctrl.signal })).toEqual({ status: 'unavailable' });
+    expect(await waitForVideo('p', { get: async () => { calls++; return { status: 'rendering' }; }, signal: ctrl.signal })).toEqual({ status: 'error' });
     expect(calls).toBe(0);
   });
 

@@ -39,8 +39,9 @@ export function FeedPager({
     if (!focused || items.length === 0) return;
     if (player.queueKey !== queueKey) {
       controls.setQueue(queueKey, items, visibleIndex.current, { autoplay: autoplay ?? settings.autoplay, source });
-    } else if (items.length > player.queue.length) {
-      controls.append(queueKey, items);
+    } else {
+      // Same feed, new list: next pages, but also removals (a just-blocked author) and refetches.
+      controls.sync(queueKey, items);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focused, items, queueKey]);

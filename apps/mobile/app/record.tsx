@@ -76,6 +76,8 @@ export default function Record() {
   const recordingId = useRef<string>(Crypto.randomUUID());
   const phaseRef = useRef<Phase>('idle');
   phaseRef.current = phase;
+  /** Set synchronously by the first stop() so a second caller can't stop (and upload) twice. */
+  const stoppingRef = useRef(false);
 
   const preview = useAudioPlayer(uri ? { uri } : null);
   const previewStatus = useAudioPlayerStatus(preview);
@@ -125,24 +127,33 @@ export default function Record() {
   }, [controls, recorder, settings.prefer_bluetooth_mic, toast, kind, params.replyTo]);
 
   const stop = useCallback(async () => {
-    if (phaseRef.current !== 'recording') return;
-    const ms = recorder.currentTime * 1000 || rec.durationMillis;
-    await recorder.stop();
-    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' });
+    // The cap check, the button and "done" can all call stop at once: claim it before awaiting.
+    if (phaseRef.current !== 'recording' || stoppingRef.current) return;
+    stoppingRef.current = true;
+    // The server rejects anything over the kind's cap, and the meter can overshoot it slightly.
+    const ms = Math.min(Math.round(recorder.currentTime * 1000 || rec.durationMillis), cap);
+    try {
+      await recorder.stop();
+    } finally {
+      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => {});
+      stoppingRef.current = false;
+    }
     earcon('listen-stop');
     if (ms < MIN_BLURB_MS) {
       toast('That was a bit short — try again.', 'error');
+      phaseRef.current = 'idle';
       setPhase('idle');
       return;
     }
     setDurationMs(ms);
     setUri(recorder.uri);
+    phaseRef.current = 'review';
     setPhase('review');
     if (handsFree) {
       await say('Got it. Say post it to share, or cancel.');
       voice.start();
     }
-  }, [recorder, rec.durationMillis, toast, handsFree, voice]);
+  }, [recorder, rec.durationMillis, cap, toast, handsFree, voice]);
 
   const discard = useCallback(() => {
     preview.pause();
@@ -159,7 +170,7 @@ export default function Record() {
     try {
       const blurb = await api.publish({
         id: recordingId.current,
-        localUri: uri, durationMs, caption: caption.trim() || null, topic, isAnonymous: anonymous,
+        localUri: uri, durationMs: Math.min(Math.round(durationMs), cap), caption: caption.trim() || null, topic, isAnonymous: anonymous,
         parentId: params.replyTo ?? null, isDuet: !!params.replyTo && isDuet, levels: allLevels.current,
       });
       confirm('posted', 'success');
@@ -196,7 +207,7 @@ export default function Record() {
       toast(/network|fetch/i.test(msg) ? 'No connection — your recording is safe. Tap Post to try again.' : msg, 'error');
       setPhase('review');
     }
-  }, [uri, preview, api, durationMs, caption, topic, anonymous, params.replyTo, isDuet, qc, toast, handsFree, router, kind]);
+  }, [uri, preview, api, durationMs, cap, caption, topic, anonymous, params.replyTo, isDuet, qc, toast, handsFree, router]);
 
   // Voice: "done" / "post it" / "cancel" are handled here while this screen is open.
   useEffect(() => {
@@ -225,7 +236,17 @@ export default function Record() {
   }, []);
 
   useEffect(() => () => {
-    if (phaseRef.current === 'recording') recorder.stop().catch(() => {});
+    // Closed mid-recording: stop the mic and hand the audio session back to playback, otherwise the
+    // app stays in record mode (earpiece routing, mic indicator on). A stop() already in flight
+    // resets the mode itself.
+    if (phaseRef.current === 'recording' && !stoppingRef.current) {
+      phaseRef.current = 'idle';
+      recorder.stop()
+        .catch(() => {})
+        .finally(() => {
+          setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => {});
+        });
+    }
   }, [recorder]);
 
   const elapsed = phase === 'recording' ? rec.durationMillis : durationMs;
@@ -269,7 +290,7 @@ export default function Record() {
           )}
           <RecordButton recording={phase === 'recording'} progress={capProgress} onPress={phase === 'recording' ? stop : start} />
           <Text style={styles.hint}>
-            {phase === 'recording' ? 'Tap to stop — or say “done”' : voice.available ? 'Hands-free: say “record”, then “done”' : 'Tap to record'}
+            {phase === 'recording' ? 'Tap to stop — or say “done”' : voice.available && voice.enabled ? 'Hands-free: say “record”, then “done”' : 'Tap to record'}
           </Text>
         </View>
       ) : (

@@ -12,6 +12,7 @@ import { Icon } from '@/components/ui/icon';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { useActions } from '@/hooks/use-actions';
 import { getApi } from '@/lib/api';
+import { useCardViewOrNull } from '@/lib/card-store';
 import { useSafety } from '@/hooks/use-safety';
 import { usePlayer, usePlayerControls } from '@/providers/player';
 import { useToast } from '@/providers/toast';
@@ -34,6 +35,8 @@ export default function BlurbDetail() {
   const replies = useQuery({ queryKey: ['replies', id], queryFn: () => api.getReplies(id) });
   const queue = useMemo(() => (blurb.data ? [blurb.data, ...(replies.data ?? [])] : []), [blurb.data, replies.data]);
   const key = `thread:${id}`;
+  // Optimistic counts (e.g. a comment just added or deleted in the sheet).
+  const view = useCardViewOrNull(blurb.data);
 
   // Conversation mode: the original, then every voice reply, back to back.
   useEffect(() => {
@@ -42,7 +45,7 @@ export default function BlurbDetail() {
       const alreadyPlaying = player.current?.id === blurb.data.id && player.playing;
       controls.setQueue(key, queue, 0, { autoplay: autoplay === '1' || alreadyPlaying || player.playing, source: 'thread' });
     } else {
-      controls.append(key, queue);
+      controls.sync(key, queue);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blurb.data, replies.data]);
@@ -79,7 +82,7 @@ export default function BlurbDetail() {
             <Pressable onPress={() => actions.openComments(b)} accessibilityRole="button" accessibilityLabel="Comments">
               <Glass style={styles.commentBtn} intensity={30}>
                 <Icon name="comment" size={20} />
-                <Text style={styles.commentCount}>{b.comment_count}</Text>
+                <Text style={styles.commentCount}>{view?.comment_count ?? b.comment_count}</Text>
               </Glass>
             </Pressable>
           </View>

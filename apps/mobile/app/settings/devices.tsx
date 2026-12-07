@@ -56,6 +56,17 @@ export default function Devices() {
     }
   };
 
+  const unlink = async (id: string, label: string) => {
+    try {
+      await api.revokeDevice(id);
+      toast(`Unlinked ${label}`);
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    } finally {
+      qc.invalidateQueries({ queryKey: ['devices'] });
+    }
+  };
+
   const digits = code.padEnd(PAIRING_CODE_LENGTH, ' ').split('');
   return (
     <View style={styles.root}>
@@ -94,7 +105,7 @@ export default function Devices() {
                   <Text style={styles.deviceName}>{d.device_label}</Text>
                   <Text style={styles.deviceMeta}>Linked {timeAgo(d.created_at)} ago{d.last_used_at ? ` · used ${timeAgo(d.last_used_at)} ago` : ''}</Text>
                 </View>
-                <Pressable onPress={() => api.revokeDevice(d.id).then(() => qc.invalidateQueries({ queryKey: ['devices'] }))} hitSlop={8} accessibilityLabel={`Unlink ${d.device_label}`}>
+                <Pressable onPress={() => unlink(d.id, d.device_label)} hitSlop={8} accessibilityLabel={`Unlink ${d.device_label}`}>
                   <Text style={styles.unlink}>Unlink</Text>
                 </Pressable>
               </View>
