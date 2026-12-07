@@ -1,10 +1,12 @@
 /**
  * Share videos: a pod as a captioned vertical MP4 (rendered by the worker, see render_video).
- * pod_video() returns it, or queues a render and says 'rendering'; we poll until it's ready.
+ * pod_video() returns it to the pod's owner, or queues a render and says 'rendering'; we poll until
+ * it's ready. Anyone else gets 'owner_only' and shares the link instead.
  */
 import { browserSupabase } from './client-data';
 
-export type PodVideo = { status: 'ready'; url: string } | { status: 'rendering' } | { status: 'unavailable' };
+/** 'owner_only': only the pod's author can download or share its video; visitors share the link. */
+export type PodVideo = { status: 'ready'; url: string } | { status: 'rendering' } | { status: 'unavailable' } | { status: 'owner_only' };
 
 export async function podVideo(id: string): Promise<PodVideo> {
   const sb = browserSupabase();
@@ -14,6 +16,7 @@ export async function podVideo(id: string): Promise<PodVideo> {
   const d = data as { status?: string; url?: string };
   if (d.status === 'ready' && d.url) return { status: 'ready', url: d.url };
   if (d.status === 'rendering') return { status: 'rendering' };
+  if (d.status === 'owner_only') return { status: 'owner_only' };
   return { status: 'unavailable' };
 }
 

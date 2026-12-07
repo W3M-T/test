@@ -1,7 +1,9 @@
 'use client';
 /**
- * Share a pod: as a captioned vertical video (to Instagram, TikTok, a family group chat…), or
- * as a link. The video is made by the worker; if it isn't ready yet we wait for it here.
+ * Share a pod. Its owner can share or download it as a captioned vertical video (Instagram, TikTok,
+ * the family group chat…) or share the link; everyone else, signed in or not, can copy or share the
+ * link. The database decides who the owner is (pod_video() says 'owner_only' to anyone else). The
+ * video is made by the worker; if it isn't ready yet we wait for it here.
  */
 import { nameOf } from '@poddn/core';
 import { useEffect, useMemo, useState } from 'react';
@@ -47,6 +49,8 @@ export function ShareSheet({ pod, onClose }: { pod: ShareTarget; onClose: () => 
   useEffect(() => () => { if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview); }, [preview]);
 
   const ready = video.status === 'ready';
+  // Video options only for the owner; until we know, show just the link options.
+  const owner = video.status === 'ready' || video.status === 'rendering' || video.status === 'unavailable';
 
   async function getFile(): Promise<File | null> {
     if (file) return file;
@@ -109,7 +113,7 @@ export function ShareSheet({ pod, onClose }: { pod: ShareTarget; onClose: () => 
 
   return (
     <Sheet title="Share this pod" onClose={onClose}>
-      <div className="share-video">
+      {owner && <div className="share-video">
         <div className="share-preview" data-state={video.status}>
           {preview ? (
             <video src={preview} muted autoPlay loop playsInline aria-label="Preview of the share video" />
@@ -127,17 +131,19 @@ export function ShareSheet({ pod, onClose }: { pod: ShareTarget; onClose: () => 
                 : 'Making a captioned video of this pod. It usually takes under 30 seconds.'}
           </p>
         </div>
-      </div>
+      </div>}
       <div className="share-buttons">
-        {shareFiles && (
+        {owner && shareFiles && (
           <button type="button" className="btn btn-primary" onClick={shareVideo} disabled={!ready || busy !== null} aria-busy={busy === 'share'}>
             {busy === 'share' ? 'Getting the video…' : tapAgain ? 'Tap to share the video' : 'Share video'}
           </button>
         )}
-        <button type="button" className={`btn ${shareFiles ? 'btn-glass' : 'btn-primary'}`} onClick={download} disabled={!ready || busy !== null} aria-busy={busy === 'download'}>
-          {busy === 'download' ? 'Downloading…' : 'Download video'}
-        </button>
-        <button type="button" className="btn btn-glass" onClick={copyLink}>Copy link</button>
+        {owner && (
+          <button type="button" className={`btn ${shareFiles ? 'btn-glass' : 'btn-primary'}`} onClick={download} disabled={!ready || busy !== null} aria-busy={busy === 'download'}>
+            {busy === 'download' ? 'Downloading…' : 'Download video'}
+          </button>
+        )}
+        <button type="button" className={`btn ${owner ? 'btn-glass' : 'btn-primary'}`} onClick={copyLink}>Copy link</button>
         {typeof navigator !== 'undefined' && 'share' in navigator && (
           <button type="button" className="btn btn-glass" onClick={shareLink}>Share link</button>
         )}

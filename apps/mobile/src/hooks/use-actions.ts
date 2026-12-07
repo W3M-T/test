@@ -120,9 +120,10 @@ export function useActions() {
     }
   }, [api, shareLink, toast]);
 
-  // Video (captioned, for Instagram/TikTok/the family group chat) or link.
+  // The pod's owner: video (captioned, for Instagram/TikTok/the family group chat) or link.
+  // Everyone else shares the link (the server only gives the video to the owner).
   const share = useCallback(async (card: BlurbCard) => {
-    if (Platform.OS === 'web') { await shareLink(card); return; }
+    if (Platform.OS === 'web' || !card.viewer.is_author) { await shareLink(card); return; }
     Alert.alert('Share this pod', 'The video has captions, so it works with the sound off.', [
       { text: 'Share video', onPress: () => void shareAsVideo(card) },
       { text: 'Share link', onPress: () => void shareLink(card) },

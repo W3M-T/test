@@ -52,3 +52,12 @@ describe('videoFileName', () => {
     expect(videoFileName('a'.repeat(30) + ' ' + 'b'.repeat(30), 'x').length).toBeLessThanOrEqual('poddn-.mp4'.length + 48);
   });
 });
+
+describe('share videos are for the owner', () => {
+  it('a visitor gets owner_only straight away: no polling, no video URL', async () => {
+    let calls = 0;
+    const v = await waitForVideo('pod', { get: async () => { calls += 1; return { status: 'owner_only' }; }, sleep: async () => {} });
+    expect(v).toEqual({ status: 'owner_only' });
+    expect(calls).toBe(1);
+  });
+});
