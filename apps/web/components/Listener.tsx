@@ -23,6 +23,7 @@ import { ActionRail, GlassCard } from './BlurbCardView';
 import { Logo, MicIcon, NarratorIcon, PlayIcon } from './Icons';
 import { SafetyMenu } from './safety/Safety';
 import { ShareSheet } from './ShareSheet';
+import { DeletePodButton } from './DeletePod';
 import { ampAt, Aurora, topicHue, VoiceOrb } from './Visuals';
 
 type Tab = Exclude<FeedMode, 'topic'>;
@@ -87,7 +88,12 @@ const FeedPage = memo(function FeedPage(p: PageProps) {
         onShare={() => p.onAction('share', p.index)}
         onReply={() => p.onAction('reply', p.index)}
         onComments={() => p.onAction('comments', p.index)}
-        more={<SafetyMenu blurb={b} variant="rail" onToast={p.onToast} onBlocked={p.onBlocked} />}
+        more={
+          <>
+            <DeletePodButton id={b.id} isAuthor={b.viewer.is_author} variant="rail" onToast={p.onToast} onDeleted={() => p.onBlocked({ kind: 'anonymous', blurbId: b.id })} />
+            <SafetyMenu blurb={b} variant="rail" onToast={p.onToast} onBlocked={p.onBlocked} />
+          </>
+        }
       />
     </section>
   );
@@ -320,7 +326,9 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
         setSharing(b);
         return;
       case 'reply':
-        showToast(b.reply_count > 0 ? `${b.reply_count} voice replies — reply with your voice in the Poddn app` : 'Reply with your voice in the Poddn app');
+        // Recording a voice reply isn't on the web; this opens the replies that exist.
+        if (b.reply_count > 0) window.open(`/b/${b.id}#replies`, '_blank', 'noopener');
+        else showToast('No voice replies on this pod.');
         return;
       case 'comments':
         window.open(`/b/${b.id}#replies`, '_blank', 'noopener');
@@ -537,7 +545,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
           <div className="glass panel">
             <Logo size={44} />
             <h2 style={{ margin: 0 }}>{emptyMessage}</h2>
-            <p className="muted" style={{ margin: 0 }}>Have something to say? Record a pod right here, in the Poddn app, or say “record” on your glasses.</p>
+            <p className="muted" style={{ margin: 0 }}>Have something to say? Record a pod right here.</p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
               <Link href="/record" className="btn btn-primary btn-sm"><MicIcon size={16} /> Record a pod</Link>
               <button className="btn btn-glass btn-sm" onClick={() => void switchFeed('for_you', null)}>Back to For You</button>

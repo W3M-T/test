@@ -113,7 +113,8 @@ export interface RailProps {
   onLike: () => void;
   onSave: () => void;
   onShare: () => void;
-  onReply: () => void;
+  /** Opens the pod's voice replies; the button only shows when it has some. */
+  onReply?: () => void;
   onComments: () => void;
   /** Report / block menu, last in the rail. */
   more?: ReactNode;
@@ -126,10 +127,12 @@ export function ActionRail({ blurb, liked, saved, likeCount, onLike, onSave, onS
         <span className="bubble"><HeartIcon filled={liked} /></span>
         <span className="count">{formatCount(likeCount)}</span>
       </button>
-      <button onClick={onReply} aria-label="Voice replies">
-        <span className="bubble"><ReplyIcon /></span>
-        <span className="count">{formatCount(blurb.reply_count)}</span>
-      </button>
+      {onReply && blurb.reply_count > 0 && (
+        <button onClick={onReply} aria-label="Voice replies">
+          <span className="bubble"><ReplyIcon /></span>
+          <span className="count">{formatCount(blurb.reply_count)}</span>
+        </button>
+      )}
       <button onClick={onComments} aria-label="Comments">
         <span className="bubble"><ChatIcon /></span>
         <span className="count">{formatCount(blurb.comment_count)}</span>
