@@ -10,6 +10,7 @@ import type { EmailOtpType } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
 import { safeNext } from './auth';
 import { publicEnv } from './env';
+import { isWwtbHost } from './wwtb/host';
 
 const OTP_TYPES = new Set<EmailOtpType>(['magiclink', 'signup', 'email', 'invite', 'recovery', 'email_change']);
 
@@ -35,11 +36,15 @@ export const supabaseCallbackClient: CallbackClientFactory = (req, res) => {
 
 export async function handleAuthCallback(req: NextRequest, makeClient: CallbackClientFactory = supabaseCallbackClient): Promise<NextResponse> {
   const url = req.nextUrl;
-  const next = safeNext(url.searchParams.get('next'));
+  // On wwtb.poddn.com (Continue with Google there) people go back to the board, whose gate takes
+  // over (roster check, team code); Poddn's /login page doesn't exist on that host.
+  const wwtb = isWwtbHost(req.headers.get('x-forwarded-host') ?? req.headers.get('host'));
+  const next = safeNext(url.searchParams.get('next'), wwtb ? '/' : undefined);
   const type = url.searchParams.get('type') as EmailOtpType | null;
   // A failed reset link goes back to "Forgot password" so a new code is one tap away.
   const failPage = type === 'recovery' ? '/forgot-password' : '/login';
   const toLogin = (params: Record<string, string>, page = params.error ? failPage : '/login') => {
+    if (wwtb) return new URL(params.error ? '/' : next, url.origin);
     const dest = new URL(page, url.origin);
     dest.searchParams.set('next', next);
     for (const [k, v] of Object.entries(params)) dest.searchParams.set(k, v);

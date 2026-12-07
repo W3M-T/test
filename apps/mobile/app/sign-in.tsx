@@ -1,13 +1,15 @@
 import { BRAND, MIN_AGE } from '@poddn/core';
 import { openLegal } from '@/lib/legal';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Aurora } from '@/components/ui/aurora';
 import { Glass } from '@/components/ui/glass';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { getApi } from '@/lib/api';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { appleAvailable, appleCredential, googleConfigured, googleCredential, SocialCancelled } from '@/lib/social-auth';
 import { useSession } from '@/providers/session';
 import { useToast } from '@/providers/toast';
 import { colors, fonts, type } from '@/theme';
@@ -22,6 +24,26 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const api = getApi();
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const [apple, setApple] = useState(false);
+  const google = mode === 'live' && googleConfigured();
+  useEffect(() => {
+    if (mode === 'live') void appleAvailable().then(setApple);
+  }, [mode]);
+
+  const social = async (provider: 'apple' | 'google') => {
+    setBusy(true);
+    try {
+      const cred = provider === 'apple' ? await appleCredential() : await googleCredential();
+      const p = await api.signInWithIdToken(cred);
+      setProfile(p);
+      toast(`Welcome, @${p.handle}`, 'success');
+      router.back();
+    } catch (e) {
+      if (!(e instanceof SocialCancelled)) toast((e as Error).message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const send = async () => {
     setBusy(true);
@@ -92,7 +114,25 @@ export default function SignIn() {
           )}
         </Glass>
         {step === 'email' ? (
-          <GradientButton title="Email me a code" size="lg" onPress={send} disabled={!validEmail} loading={busy} />
+          <>
+            <GradientButton title="Email me a code" size="lg" onPress={send} disabled={!validEmail} loading={busy} />
+            {apple || google ? <Text style={styles.or}>or</Text> : null}
+            {apple ? (
+              // Apple's own button, as App Review expects.
+              <AppleAuthentication.AppleAuthenticationButton
+                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+                cornerRadius={27}
+                style={styles.social}
+                onPress={() => { if (!busy) void social('apple'); }}
+              />
+            ) : null}
+            {google ? (
+              <Pressable style={[styles.social, styles.google]} onPress={() => social('google')} disabled={busy} accessibilityRole="button" accessibilityLabel="Continue with Google">
+                <Text style={[styles.socialText, styles.googleText]}>G  Continue with Google</Text>
+              </Pressable>
+            ) : null}
+          </>
         ) : (
           <>
             <GradientButton title="Continue" size="lg" onPress={verify} disabled={code.length !== 6} loading={busy} />
@@ -118,6 +158,11 @@ const styles = StyleSheet.create({
   inputBox: { borderRadius: 18, paddingHorizontal: 16, height: 58, justifyContent: 'center', marginTop: 8 },
   input: { color: colors.text, fontFamily: fonts.semibold, fontSize: 18, height: '100%' },
   code: { letterSpacing: 10, fontSize: 26, textAlign: 'center', fontFamily: fonts.bold },
+  or: { color: colors.textTertiary, fontFamily: fonts.semibold, fontSize: 13, textAlign: 'center' },
+  social: { height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center' },
+  google: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#dadce0' },
+  socialText: { fontFamily: fonts.bold, fontSize: 17 },
+  googleText: { color: '#1f1f1f' },
   legalLink: { color: colors.accentSoft, fontFamily: fonts.bold },
   legal: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 12, textAlign: 'center', marginTop: 'auto', marginBottom: 32 },
 });

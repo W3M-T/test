@@ -2,6 +2,7 @@ import { NextRequest, type NextResponse } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
 import { ageFrom, birthdateProblem, callbackUrl, friendlyAuthError, loginHref, safeNext } from '@/lib/auth';
 import { handleAuthCallback, type CallbackAuth } from '@/lib/auth-callback';
+import { googleRedirectTo } from '@/lib/google-auth';
 
 describe('safeNext (no open redirects after sign-in)', () => {
   it('keeps same-site paths with their query', () => {
@@ -100,6 +101,19 @@ describe('GET /auth/callback', () => {
     expect(res.headers.get('set-cookie')).toContain('sb-test-auth-token=session');
   });
 
+  it('on wwtb.poddn.com (Continue with Google), goes back to the board, not Poddn’s /login', async () => {
+    const { auth, factory } = fake();
+    const wreq = (q: string) => new NextRequest(`https://wwtb.poddn.com/auth/callback?${q}`, { headers: { host: 'wwtb.poddn.com' } });
+    let res = await handleAuthCallback(wreq('code=abc&next=%2Frundown'), factory);
+    expect(auth.exchangeCodeForSession).toHaveBeenCalledWith('abc');
+    expect(location(res).href).toBe('https://wwtb.poddn.com/rundown');
+    expect(res.headers.get('set-cookie')).toContain('sb-test-auth-token=session');
+    res = await handleAuthCallback(wreq('code=abc'), factory);
+    expect(location(res).href).toBe('https://wwtb.poddn.com/');
+    res = await handleAuthCallback(wreq('error=access_denied'), factory);
+    expect(location(res).href).toBe('https://wwtb.poddn.com/');
+  });
+
   it('verifies a token_hash link', async () => {
     const { auth, factory } = fake();
     const res = await handleAuthCallback(req('token_hash=th&type=magiclink'), factory);
@@ -161,5 +175,12 @@ describe('GET /auth/callback', () => {
   it('explains when Supabase is not configured', async () => {
     const res = await handleAuthCallback(req('code=abc'), () => null);
     expect(location(res).searchParams.get('error')).toMatch(/configured/);
+  });
+});
+
+describe('Continue with Google', () => {
+  it('comes back to our callback on the same host, with a safe next', () => {
+    expect(googleRedirectTo('https://www.poddn.com', '/u/maya')).toBe('https://www.poddn.com/auth/callback?next=%2Fu%2Fmaya');
+    expect(googleRedirectTo('https://wwtb.poddn.com', 'https://evil.com')).toBe('https://wwtb.poddn.com/auth/callback?next=%2Frecord');
   });
 });

@@ -11,6 +11,7 @@
  */
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { GoogleButton } from '@/components/auth/GoogleButton';
 import { SignInPanel } from '@/components/SignInPanel';
 import { postJson } from '@/lib/auth-client';
 import { browserSupabase } from '@/lib/client-data';
@@ -205,6 +206,15 @@ export function JoinForm({ sb, initialCode = '', onJoined, onBack }: {
           <button type="submit" className="btn bp bw" disabled={busy || !sb}>
             {busy ? 'Setting up…' : 'Join the board'}
           </button>
+          <GoogleButton
+            sb={sb}
+            label="Join with Google instead"
+            className="btn bg bw"
+            next={typeof window === 'undefined' ? '/' : window.location.pathname}
+            // The code waits in this browser while Google signs them in; back here it is redeemed.
+            beforeRedirect={() => storeCode(formatCode(code))}
+            onError={setError}
+          />
           <p className="t3" style={{ fontSize: 12.5, margin: 0, textAlign: 'center' }}>
             This creates your Poddn account. By joining you agree to Poddn’s <a href="https://poddn.com/terms" target="_blank" rel="noreferrer">Terms</a> and{' '}
             <a href="https://poddn.com/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.

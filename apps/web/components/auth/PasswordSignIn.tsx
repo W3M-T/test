@@ -6,8 +6,9 @@ import { useState } from 'react';
 import { forgotHref, signupHref } from '@/lib/auth';
 import { passwordSignIn } from '@/lib/auth-client';
 import { NoteView, PasswordField, type Note } from './AuthBits';
+import { GoogleButton } from './GoogleButton';
 
-export function PasswordSignIn({ sb, onSignedIn, next, intro, allowSignup = true, initialNote = null }: {
+export function PasswordSignIn({ sb, onSignedIn, next, intro, allowSignup = true, initialNote = null, google = true }: {
   sb: SupabaseClient;
   onSignedIn: (user: User) => void;
   /** Where "Forgot password?" and "Create an account" bring people back to. */
@@ -15,6 +16,8 @@ export function PasswordSignIn({ sb, onSignedIn, next, intro, allowSignup = true
   intro?: React.ReactNode;
   allowSignup?: boolean;
   initialNote?: Note;
+  /** Offer "Continue with Google" (when it's switched on for the deployment). */
+  google?: boolean;
 }) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -48,6 +51,7 @@ export function PasswordSignIn({ sb, onSignedIn, next, intro, allowSignup = true
         hint={<Link href={forgotHref(next)}>Forgot password?</Link>} />
       <button type="submit" className="btn btn-primary" disabled={!ready}>{busy ? 'Logging in…' : 'Log in'}</button>
       <NoteView note={note} />
+      {google && <GoogleButton sb={sb} next={next} onError={(m) => setNote({ kind: 'err', text: m })} />}
       {allowSignup && (
         <p className="muted auth-switch">New to Poddn? <Link href={signupHref(next)}>Create an account</Link></p>
       )}

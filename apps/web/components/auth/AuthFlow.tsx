@@ -11,6 +11,7 @@
 import { BRAND, HANDLE_RULES, handleFormatProblem, normalizeHandle, type HandleCheck } from '@poddn/core';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import Link from 'next/link';
+import { GoogleButton } from './GoogleButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EMAIL_RE, forgotHref, friendlyAuthError, loginHref, passwordProblem, PASSWORD_MIN, signupHref } from '@/lib/auth';
 import { checkHandleAvailable, postJson } from '@/lib/auth-client';
@@ -279,6 +280,7 @@ function SignupForm({ sb, next, onAuthed, initialNote }: { sb: SupabaseClient; n
           hint={<span className={pwProblem ? 'bad' : ''}>{pwProblem ?? `At least ${PASSWORD_MIN} characters.`}</span>} />
         <button type="submit" className="btn btn-primary" disabled={!ready}>{busy ? 'Sending code…' : 'Create account'}</button>
         <NoteView note={note} />
+        <GoogleButton sb={sb} next={next} onError={(m) => setNote({ kind: 'err', text: m })} />
         <p className="muted auth-switch">Already have an account? <Link href={loginHref(next)}>Log in</Link></p>
         <Terms />
       </form>
