@@ -11,8 +11,28 @@ export interface PlaybackState {
   src: string | null;
 }
 
+// ------------------------------------------------------------------ audio focus
+/** Anything that makes sound on the page: a player, or the recorder (which owns the mic). */
+export interface AudioOwner { pause: () => void }
+let focus: AudioOwner | null = null;
+
+/** Only one thing plays at a time: taking the focus pauses whoever had it. */
+export function claimAudioFocus(owner: AudioOwner) {
+  if (focus && focus !== owner) {
+    const prev = focus;
+    focus = owner;
+    prev.pause();
+    return;
+  }
+  focus = owner;
+}
+
+export function releaseAudioFocus(owner: AudioOwner) {
+  if (focus === owner) focus = null;
+}
+
 /**
- * One <audio> element for the whole page plus a frame-accurate clock for captions and the
+ * One <audio> element per player plus a frame-accurate clock for captions and the
  * waveform. If a file can't be played (e.g. demo audio not generated yet) it falls back to
  * a silent clock so captions and the scrubber still work.
  */
@@ -26,6 +46,9 @@ export function usePlayback(opts: { onEnded?: () => void; rate?: number } = {}) 
   const [state, setState] = useState<PlaybackState>({ playing: false, timeMs: 0, durationMs: 0, simulated: false, src: null });
   const stateRef = useRef(state);
   stateRef.current = state;
+  // Filled in below, once pause() exists; the owner object itself never changes.
+  const pauseRef = useRef<() => void>(() => undefined);
+  const owner = useRef<AudioOwner>({ pause: () => pauseRef.current() });
 
   const simTime = useCallback(() => {
     const s = sim.current;
@@ -63,6 +86,7 @@ export function usePlayback(opts: { onEnded?: () => void; rate?: number } = {}) 
   }, [loop]);
 
   const startSimulated = useCallback(() => {
+    claimAudioFocus(owner.current);
     sim.current = { on: true, base: sim.current.on ? simTime() : 0, startedAt: performance.now() };
     setState((s) => ({ ...s, simulated: true, playing: true }));
     startLoop();
@@ -72,7 +96,7 @@ export function usePlayback(opts: { onEnded?: () => void; rate?: number } = {}) 
     const a = new Audio();
     a.preload = 'auto';
     audioRef.current = a;
-    const onPlay = () => { setState((s) => ({ ...s, playing: true })); startLoop(); };
+    const onPlay = () => { claimAudioFocus(owner.current); setState((s) => ({ ...s, playing: true })); startLoop(); };
     const onPause = () => { setState((s) => ({ ...s, playing: false, timeMs: a.currentTime * 1000 })); stopLoop(); };
     const onEnd = () => { setState((s) => ({ ...s, playing: false })); stopLoop(); onEnded.current?.(); };
     const onError = () => {
@@ -85,7 +109,9 @@ export function usePlayback(opts: { onEnded?: () => void; rate?: number } = {}) 
     a.addEventListener('pause', onPause);
     a.addEventListener('ended', onEnd);
     a.addEventListener('error', onError);
+    const me = owner.current;
     return () => {
+      releaseAudioFocus(me);
       a.pause();
       a.removeEventListener('play', onPlay);
       a.removeEventListener('pause', onPause);
@@ -111,11 +137,13 @@ export function usePlayback(opts: { onEnded?: () => void; rate?: number } = {}) 
     a.src = src;
     a.playbackRate = rate.current;
     a.currentTime = 0;
+    if (autoplay) claimAudioFocus(owner.current);
     if (autoplay) a.play().catch((e: Error) => { if (e.name !== 'AbortError') setState((s) => ({ ...s, playing: false })); });
   }, [startSimulated]);
 
   const play = useCallback(() => {
     if (sim.current.on) return startSimulated();
+    claimAudioFocus(owner.current);
     audioRef.current?.play().catch(() => {});
   }, [startSimulated]);
 
@@ -128,6 +156,8 @@ export function usePlayback(opts: { onEnded?: () => void; rate?: number } = {}) 
     }
     audioRef.current?.pause();
   }, [simTime]);
+
+  pauseRef.current = pause;
 
   const toggle = useCallback(() => {
     if (stateRef.current.playing) pause();
@@ -153,4 +183,13 @@ export function usePlayback(opts: { onEnded?: () => void; rate?: number } = {}) 
   }, [simTime]);
 
   return { state, load, play, pause, toggle, seek, setRate };
+}
+
+const elementOwners = new WeakMap<HTMLMediaElement, AudioOwner>();
+/** For a plain <audio controls> (a take to listen back to): `onPlay={focusOnPlay}`. */
+export function focusOnPlay(e: { currentTarget: HTMLMediaElement }) {
+  const el = e.currentTarget;
+  let o = elementOwners.get(el);
+  if (!o) { o = { pause: () => el.pause() }; elementOwners.set(el, o); }
+  claimAudioFocus(o);
 }

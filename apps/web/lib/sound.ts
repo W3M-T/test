@@ -20,6 +20,9 @@ const EARCONS = {
   ok: [880],
   listen: [740, 988],
   error: [300, 220],
+  /** Recording starts now (played before the mic opens, so it isn't in the take). */
+  'rec-start': [523, 784],
+  'rec-stop': [784, 523],
 } as const;
 
 export type Earcon = keyof typeof EARCONS;
@@ -42,6 +45,12 @@ export function earcon(kind: Earcon) {
     osc.start(t);
     osc.stop(t + 0.18);
   });
+}
+
+/** Resolves after the earcon has played, so the mic can open without recording it. */
+export function earconThen(kind: Earcon, gapMs = 250): Promise<void> {
+  earcon(kind);
+  return new Promise((r) => setTimeout(r, EARCONS[kind].length * 85 + gapMs));
 }
 
 /** Speak a line; resolves when done (or after a safety timeout). */

@@ -113,7 +113,7 @@ export interface RailProps {
   onLike: () => void;
   onSave: () => void;
   onShare: () => void;
-  /** Opens the pod's voice replies; the button only shows when it has some. */
+  /** Opens the conversation on Voice, to hear replies and record one. */
   onReply?: () => void;
   onComments: () => void;
   /** Report / block menu, last in the rail. */
@@ -127,13 +127,13 @@ export function ActionRail({ blurb, liked, saved, likeCount, onLike, onSave, onS
         <span className="bubble"><HeartIcon filled={liked} /></span>
         <span className="count">{formatCount(likeCount)}</span>
       </button>
-      {onReply && blurb.reply_count > 0 && (
-        <button onClick={onReply} aria-label="Voice replies">
+      {onReply && (
+        <button onClick={onReply} aria-label={blurb.reply_count > 0 ? `Voice replies, ${blurb.reply_count}. Reply with your voice` : 'Reply with your voice'}>
           <span className="bubble"><ReplyIcon /></span>
-          <span className="count">{formatCount(blurb.reply_count)}</span>
+          <span className="count">{blurb.reply_count > 0 ? formatCount(blurb.reply_count) : 'Reply'}</span>
         </button>
       )}
-      <button onClick={onComments} aria-label="Comments">
+      <button onClick={onComments} aria-label={`Comments, ${blurb.comment_count}`}>
         <span className="bubble"><ChatIcon /></span>
         <span className="count">{formatCount(blurb.comment_count)}</span>
       </button>

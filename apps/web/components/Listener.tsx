@@ -24,6 +24,10 @@ import { Logo, MicIcon, NarratorIcon, PlayIcon } from './Icons';
 import { SafetyMenu } from './safety/Safety';
 import { ShareSheet } from './ShareSheet';
 import { DeletePodButton } from './DeletePod';
+import { ConversationPanel } from './conversation/ConversationPanel';
+import type { ConversationController } from './conversation/Conversation';
+import type { ConversationTab } from '@/lib/conversation';
+import { onReplyLive } from '@/lib/pending-replies';
 import { ampAt, Aurora, topicHue, VoiceOrb } from './Visuals';
 
 type Tab = Exclude<FeedMode, 'topic'>;
@@ -37,8 +41,12 @@ const RATES = [0.8, 1, 1.25, 1.5, 2];
 interface Override { liked?: boolean; saved?: boolean; likeDelta?: number }
 type Action = 'like' | 'save' | 'follow' | 'share' | 'reply' | 'comments' | 'toggle';
 
+interface Counts { replies: number; comments: number }
+
 interface PageProps {
   blurb: BlurbCard;
+  /** Counts the conversation panel last saw (fresher than the card). */
+  counts?: Counts;
   index: number;
   active: boolean;
   timeMs: number;
@@ -56,6 +64,10 @@ interface PageProps {
 
 const FeedPage = memo(function FeedPage(p: PageProps) {
   const b = p.blurb;
+  const railBlurb = useMemo(
+    () => (p.counts ? { ...b, reply_count: p.counts.replies, comment_count: p.counts.comments } : b),
+    [b, p.counts],
+  );
   const hue = topicHue(b.topic);
   const time = p.active ? p.timeMs : 0;
   const progress = b.duration_ms > 0 ? time / b.duration_ms : 0;
@@ -79,7 +91,7 @@ const FeedPage = memo(function FeedPage(p: PageProps) {
         />
       </div>
       <ActionRail
-        blurb={b}
+        blurb={railBlurb}
         liked={p.liked}
         saved={p.saved}
         likeCount={p.likeCount}
@@ -99,7 +111,7 @@ const FeedPage = memo(function FeedPage(p: PageProps) {
   );
 });
 
-export default function Listener({ initial, initialMode = 'for_you', initialTopic = null, initialTag = null, pinnedId = null }: {
+export default function Listener({ initial, initialMode = 'for_you', initialTopic = null, initialTag = null, pinnedId = null, initialConversation = null }: {
   initial: BlurbCard[];
   initialMode?: FeedMode;
   initialTopic?: string | null;
@@ -107,6 +119,8 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   initialTag?: string | null;
   /** A pod opened by link (?b=), kept first. */
   pinnedId?: string | null;
+  /** ?c=voice|comments with ?b=: open that pod's conversation (where logging in brings people back). */
+  initialConversation?: ConversationTab | null;
 }) {
   const [mode, setMode] = useState<FeedMode>(initialMode);
   const [topic, setTopic] = useState<string | null>(initialTopic);
@@ -127,6 +141,16 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   const [overrides, setOverrides] = useState<Record<string, Override>>({});
   const [follows, setFollows] = useState<Record<string, boolean>>({});
   const [sharing, setSharing] = useState<BlurbCard | null>(null);
+  const [convo, setConvo] = useState<{ pod: BlurbCard; tab: ConversationTab; autoRecord: 'voice' | 'key' | null } | null>(() => {
+    const pod = pinnedId && initialConversation ? initial.find((b) => b.id === pinnedId) : undefined;
+    return pod ? { pod, tab: initialConversation!, autoRecord: null } : null;
+  });
+  const convoRef = useRef(convo);
+  convoRef.current = convo;
+  const convoCtl = useRef<ConversationController | null>(null);
+  const [counts, setCounts] = useState<Record<string, Counts>>({});
+  /** Whether the pod was playing when the panel opened, to pick it up again on close. */
+  const resumeAfterConvo = useRef(false);
 
   const feedRef = useRef<HTMLDivElement | null>(null);
   const pages = useRef<Map<number, HTMLElement>>(new Map());
@@ -159,7 +183,8 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
         lastPlayed.current = { id: b.id, ms: b.duration_ms, done: true };
         void recordListen(b.id, b.duration_ms, true);
       }
-      goTo(activeRef.current + 1);
+      // With the conversation open, stay on this pod.
+      if (!convoRef.current) goTo(activeRef.current + 1);
     },
   });
   const { state: pb, load, toggle, pause, play, seek, setRate } = playback;
@@ -289,9 +314,34 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   const isSaved = useCallback((b: BlurbCard) => overrides[b.id]?.saved ?? b.viewer.saved, [overrides]);
   const isFollowing = useCallback((b: BlurbCard) => (b.author.id ? follows[b.author.id] ?? b.viewer.following : false), [follows]);
 
+  // ---------------------------------------------------------------- conversation panel
+  const openConvo = useCallback((pod: BlurbCard, tab: ConversationTab, autoRecord: 'voice' | 'key' | null) => {
+    if (convoRef.current) {
+      // Already open: R / "reply" records, C switches to comments.
+      if (autoRecord) convoCtl.current?.voice('record');
+      return;
+    }
+    // (After a spoken "reply" the voice handler has already set this.)
+    if (autoRecord !== 'voice') resumeAfterConvo.current = pbRef.current.playing;
+    setConvo({ pod, tab, autoRecord });
+  }, []);
+  const closeConvo = useCallback(() => {
+    setConvo(null);
+    convoCtl.current = null;
+    if (resumeAfterConvo.current && !pbRef.current.playing) play();
+    resumeAfterConvo.current = false;
+  }, [play]);
+  const onConvoCounts = useCallback((c: Counts) => {
+    const id = convoRef.current?.pod.id;
+    if (!id) return;
+    setCounts((cur) => (cur[id]?.replies === c.replies && cur[id]?.comments === c.comments ? cur : { ...cur, [id]: c }));
+  }, []);
+  useEffect(() => onReplyLive(() => { showToast('Your reply is live.'); earcon('ok'); }), [showToast]);
+
   const act = useCallback((action: Action, index: number) => {
     const b = itemsRef.current[index];
     if (!b) return;
+    if (action === 'reply' || action === 'comments') { openConvo(b, action === 'reply' ? 'voice' : 'comments', null); return; }
     if (!started) setStarted(true);
     switch (action) {
       case 'toggle':
@@ -325,16 +375,10 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
       case 'share':
         setSharing(b);
         return;
-      case 'reply':
-        // Recording a voice reply isn't on the web; this opens the replies that exist.
-        if (b.reply_count > 0) window.open(`/b/${b.id}#replies`, '_blank', 'noopener');
-        else showToast('No voice replies on this pod.');
-        return;
-      case 'comments':
-        window.open(`/b/${b.id}#replies`, '_blank', 'noopener');
+      default:
         return;
     }
-  }, [follows, goTo, handleWrite, overrides, showToast, started, toggle]);
+  }, [follows, goTo, handleWrite, openConvo, overrides, showToast, started, toggle]);
 
   const execute = useCallback((cmd: VoiceCommand) => {
     const i = activeRef.current;
@@ -354,7 +398,21 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
       case 'share': act('share', i); break;
       case 'who': if (b) { showToast(whoIsThis(b)); void say(whoIsThis(b)); } return;
       case 'read_transcript': if (b?.transcript) void say(b.transcript); return;
-      case 'reply': case 'record': act('reply', i); return;
+      case 'reply':
+        if (b) {
+          if (convoRef.current) convoCtl.current?.voice('record');
+          else openConvo(b, 'voice', 'voice');
+          showToast('Recording your reply. Pause when you’re done, or press Stop.');
+        }
+        return;
+      case 'record': window.location.assign('/record'); return;
+      case 'stop_recording': convoCtl.current?.voice('stop'); return;
+      case 'post':
+        if (convoCtl.current?.voice('post')) showToast('Posting your reply…');
+        return;
+      case 'cancel':
+        if (convoCtl.current?.voice('cancel')) showToast('Discarded.');
+        return;
       case 'speed': {
         const nextIdx = cmd.direction === 'normal' ? 1 : Math.max(0, Math.min(RATES.length - 1, rateIdx + (cmd.direction === 'up' ? 1 : -1)));
         setRateIdx(nextIdx);
@@ -370,15 +428,22 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
       showToast(confirm);
       if (narrator && !['next', 'previous', 'play', 'pause'].includes(cmd.type)) void say(confirm);
     }
-  }, [act, goTo, isFollowing, isLiked, isSaved, narrator, pause, play, rateIdx, seek, setRate, showToast, started, switchFeed]);
+  }, [act, goTo, isFollowing, isLiked, isSaved, narrator, openConvo, pause, play, rateIdx, seek, setRate, showToast, started, switchFeed]);
 
   // ---------------------------------------------------------------- voice
   const resumeAfterVoice = useRef(false);
   const speech = useSpeechCommands((alts) => {
+    // While replying, "done", "send" and "yes" mean the recording, not the feed.
+    const ctx = convoRef.current ? convoCtl.current?.voiceContext() ?? {} : {};
     for (const alt of alts) {
-      const cmd = parseVoiceCommand(alt);
+      const cmd = parseVoiceCommand(alt, ctx);
       if (cmd) {
-        if (['pause', 'next', 'previous', 'feed', 'topic'].includes(cmd.type)) resumeAfterVoice.current = false;
+        if (cmd.type === 'reply' && !convoRef.current) {
+          // The panel takes over: the pod picks up again when it closes, not now.
+          resumeAfterConvo.current = resumeAfterVoice.current;
+          resumeAfterVoice.current = false;
+        }
+        if (['pause', 'next', 'previous', 'feed', 'topic', 'reply', 'post', 'cancel', 'stop_recording', 'record'].includes(cmd.type)) resumeAfterVoice.current = false;
         execute(cmd);
         earcon('ok');
         return;
@@ -406,8 +471,17 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-      if (t?.closest?.('[role="dialog"], [role="menu"]')) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      // In the conversation panel, V still talks (to say "send" or "cancel") and R records.
+      if (t?.closest?.('.sheet-panel') && !t.closest('[role="menu"]')) {
+        if ((e.key === 'v' || e.key === 'V') && !e.repeat) startVoice();
+        if ((e.key === 'r' || e.key === 'R') && !e.repeat) {
+          const busy = convoCtl.current?.voiceContext();
+          convoCtl.current?.voice(busy?.recording ? 'stop' : 'record');
+        }
+        return;
+      }
+      if (t?.closest?.('[role="dialog"], [role="menu"]')) return;
       const i = activeRef.current;
       switch (e.key) {
         case 'ArrowDown': case 'j': e.preventDefault(); goTo(i + 1); break;
@@ -418,12 +492,14 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
         case 'f': case 'F': act('follow', i); break;
         case 'v': case 'V': if (!e.repeat) startVoice(); break;
         case 'n': case 'N': setNarrator((n) => { showToast(n ? 'Narrator off' : 'Narrator on'); return !n; }); break;
+        case 'r': case 'R': if (!e.repeat) { const b = itemsRef.current[i]; if (b) openConvo(b, 'voice', 'key'); } break;
+        case 'c': case 'C': { const b = itemsRef.current[i]; if (b) openConvo(b, 'comments', null); break; }
         default: return;
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [act, goTo, showToast, startVoice, started, toggle]);
+  }, [act, goTo, openConvo, showToast, startVoice, started, toggle]);
 
   // ---------------------------------------------------------------- gamepads (Quest controllers)
   useEffect(() => {
@@ -434,6 +510,8 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
       for (const gp of pads) {
         if (!gp) continue;
         const state = prev.get(gp.index) ?? { buttons: [], dir: 0 };
+        // The conversation panel is modal: the feed underneath doesn't move.
+        if (convoRef.current) { prev.set(gp.index, { buttons: gp.buttons.map((b) => b.pressed), dir: 0 }); continue; }
         const vertical = [gp.axes[1] ?? 0, gp.axes[3] ?? 0].reduce((a, v) => (Math.abs(v) > Math.abs(a) ? v : a), 0);
         const dir = vertical > 0.6 ? 1 : vertical < -0.6 ? -1 : 0;
         if (dir !== 0 && state.dir === 0) {
@@ -533,6 +611,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
             liked={isLiked(b)}
             saved={isSaved(b)}
             likeCount={b.like_count + (overrides[b.id]?.likeDelta ?? 0)}
+            counts={counts[b.id]}
             onAction={act}
             onSeek={seekActive}
             register={register}
@@ -575,6 +654,8 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
         <span><kbd>L</kbd> like</span>
         <span><kbd>S</kbd> save</span>
         <span><kbd>F</kbd> follow</span>
+        <span><kbd>R</kbd> reply</span>
+        <span><kbd>C</kbd> comments</span>
         {handsFree && <span><kbd>V</kbd> voice</span>}
         {handsFree && <span><kbd>N</kbd> narrator</span>}
         {pb.simulated && started && <span>· preview audio</span>}
@@ -582,6 +663,23 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
 
       {toast && <div className="glass toast" role="status">{toast}</div>}
       {sharing && <ShareSheet pod={sharing} onClose={() => setSharing(null)} />}
+      {convo && (
+        <ConversationPanel
+          key={convo.pod.id}
+          pod={convo.pod}
+          tab={convo.tab}
+          autoRecord={convo.autoRecord}
+          onClose={closeConvo}
+          onCounts={onConvoCounts}
+          onToast={showToast}
+          controllerRef={convoCtl}
+          onTake={(handsFree) => {
+            if (!handsFree) return;
+            // Hands-free: ask, then listen once for "send" or "cancel".
+            void (narrator ? say('Got it. Say send, or cancel.') : Promise.resolve()).then(() => startVoice());
+          }}
+        />
+      )}
       <AppNav />
     </div>
   );

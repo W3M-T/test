@@ -1,6 +1,7 @@
 import { isTagSlug, isTopicSlug, type BlurbCard, type FeedMode } from '@poddn/core';
 import type { Metadata } from 'next';
 import Listener from '@/components/Listener';
+import { parseTab } from '@/lib/conversation';
 import { getReadStore } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/listen' },
 };
 
-type Search = Promise<{ b?: string; mode?: string; topic?: string; tag?: string }>;
+type Search = Promise<{ b?: string; mode?: string; topic?: string; tag?: string; c?: string }>;
 
 export default async function ListenPage({ searchParams }: { searchParams: Search }) {
   const sp = await searchParams;
@@ -35,7 +36,8 @@ export default async function ListenPage({ searchParams }: { searchParams: Searc
   return (
     <>
       <h1 className="sr-only">Listen to Poddn: a feed of people talking</h1>
-      <Listener initial={items} initialMode={mode} initialTopic={topic} initialTag={tag} pinnedId={pinnedId} />
+      <Listener initial={items} initialMode={mode} initialTopic={topic} initialTag={tag} pinnedId={pinnedId}
+        initialConversation={pinnedId ? parseTab(sp.c) : null} />
     </>
   );
 }

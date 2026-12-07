@@ -1,14 +1,13 @@
-import { BRAND, formatCount, formatDuration, getTopic, tagLabel, timeAgo, nameOf } from '@poddn/core';
+import { BRAND, formatCount, formatDuration, getTopic, tagLabel, nameOf } from '@poddn/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BlurbStage } from '@/components/BlurbStage';
-import { VerifiedIcon } from '@/components/Icons';
 import { AppNav } from '@/components/AppNav';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 import { JsonLd } from '@/components/JsonLd';
 import { SafetyMenu } from '@/components/safety/Safety';
-import { Aurora, Avatar, topicHue } from '@/components/Visuals';
+import { Aurora, topicHue } from '@/components/Visuals';
 import { resolveAudioUrl } from '@/lib/audio';
 import { publicEnv } from '@/lib/env';
 import { podJsonLd } from '@/lib/seo';
@@ -16,6 +15,7 @@ import { getReadStore } from '@/lib/store';
 import { ShareButton } from '@/components/ShareSheet';
 import { Transcript } from '@/components/Transcript';
 import { DeletePodButton } from '@/components/DeletePod';
+import { Conversation } from '@/components/conversation/Conversation';
 
 export const dynamic = 'force-dynamic';
 type Params = Promise<{ id: string }>;
@@ -97,35 +97,11 @@ export default async function BlurbPage({ params }: { params: Params }) {
                 {formatDuration(b.duration_ms)} · {formatCount(b.listen_count)} listens · {formatCount(b.like_count)} likes
               </p>
             </div>
-            {/* Voice replies are recorded in the app (not out yet): show them only when there are some. */}
-            {replies.length > 0 && (
-            <div className="glass panel-block" id="replies">
-              <h2>{`Voice replies (${replies.length})`}</h2>
-              {replies.map((r) => (
-                <Link key={r.id} href={`/b/${r.id}`} className="reply-row">
-                  <Avatar name={r.author.handle} seed={r.author.handle} size={36} anonymous={r.is_anonymous} src={r.author.avatar_url} />
-                  <div className="body">
-                    <div><b>{nameOf(r.author, r.is_anonymous)}</b> {r.author.is_verified && <VerifiedIcon size={14} />} <span className="t">· {formatDuration(r.duration_ms)} · <time dateTime={r.created_at} suppressHydrationWarning>{timeAgo(r.created_at)}</time></span></div>
-                    <p>{r.title ?? r.transcript?.slice(0, 120)}</p>
-                  </div>
-                </Link>
-              ))}
+            <div className="glass panel-block" id="conversation">
+              <h2>Conversation</h2>
+              <Conversation pod={b} variant="inline" initialReplies={replies} initialComments={comments}
+                initialTab={replies.length > 0 || comments.length === 0 ? 'voice' : 'comments'} />
             </div>
-            )}
-            {comments.length > 0 && (
-              <div className="glass panel-block">
-                <h2>Comments</h2>
-                {comments.map((c) => (
-                  <div key={c.id} className="reply-row">
-                    <Avatar name={c.author.handle} seed={c.author.handle} size={32} src={c.author.avatar_url} />
-                    <div className="body">
-                      <div><b>{nameOf(c.author)}</b> <span className="t">· <time dateTime={c.created_at} suppressHydrationWarning>{timeAgo(c.created_at)}</time>{c.source === 'alexa' ? ' · via Alexa' : ''}</span></div>
-                      <p>{c.body}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       </main>

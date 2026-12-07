@@ -944,3 +944,85 @@ input.adm-input { min-width: min(320px, 100%); flex: 1; max-width: 420px; }
 @media (forced-colors: active) {
   .adm-hbar-track i, .adm-chart path { forced-color-adjust: none; }
 }
+
+/* ------------------------------------------------------------------ conversation (replies + comments) */
+.sheet-close { position: absolute; top: 14px; right: 14px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #fff; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--glass-border); }
+.sheet-close:hover, .sheet-close:focus-visible { background: rgba(255, 255, 255, 0.16); }
+.sheet-backdrop.sheet-backdrop-panel { place-items: end center; padding: 0; }
+.sheet.sheet-panel { position: relative; width: 100%; height: 88dvh; max-height: 88dvh; padding: 0; gap: 0; overflow: hidden; border-radius: 24px 24px 0 0; }
+@media (min-width: 900px) {
+  .sheet-backdrop.sheet-backdrop-panel { place-items: stretch end; background: rgba(0, 0, 0, 0.35); }
+  .sheet.sheet-panel { width: 420px; height: 100dvh; max-height: 100dvh; border-radius: 24px 0 0 24px; animation: panel-in 0.22s ease; }
+}
+@keyframes panel-in { from { transform: translateX(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sheet.sheet-panel { animation: none; } }
+
+.convo { display: flex; flex-direction: column; min-height: 0; }
+.convo-panel { height: 100%; }
+.convo-inline { gap: 4px; }
+.convo-head { display: flex; align-items: center; gap: 12px; padding: 18px 60px 12px 20px; }
+.convo-head-text { display: flex; flex-direction: column; min-width: 0; font-size: 13px; }
+.convo-head-text b { font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.convo-tabs { display: flex; gap: 4px; padding: 4px; margin: 0 16px 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); }
+.convo-inline .convo-tabs { margin: 0 0 6px; }
+.convo-tabs button { flex: 1; height: 36px; border: 0; border-radius: 999px; background: none; color: var(--text-2); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.convo-tabs button.active { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.convo-tabs button:focus-visible { outline: 2px solid var(--accent-a); outline-offset: 1px; }
+.convo-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 12px; }
+.convo-inline .convo-list { padding: 4px 0 8px; overflow: visible; }
+.convo-rows { list-style: none; margin: 0; padding: 0; }
+.convo-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.convo-row:first-child { border-top: 0; }
+.convo-row.active .convo-play { background: var(--grad); color: var(--on-accent); border-color: transparent; }
+.convo-play { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #fff; background: rgba(255, 255, 255, 0.1); border: 1px solid var(--glass-border); }
+.convo-play.placeholder { cursor: default; opacity: 0.4; }
+.convo-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.convo-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 14px; }
+.convo-meta a { color: inherit; text-decoration: none; }
+.convo-meta a:hover { text-decoration: underline; }
+.convo-meta .t { font-size: 12.5px; color: var(--text-3); }
+.convo-text { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; }
+.convo-body .caption { margin: 0; font-size: 14.5px; }
+.convo-progress { height: 2px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.convo-progress span { display: block; height: 100%; background: var(--grad); }
+.convo-actions { flex: none; display: flex; align-items: center; gap: 6px; }
+.convo-open { font-size: 13px; font-weight: 700; color: var(--text-2); text-decoration: none; padding: 6px 8px; border-radius: 10px; }
+.convo-open:hover, .convo-open:focus-visible { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.convo-actions .safety-trigger { width: 34px; height: 34px; padding: 0; justify-content: center; }
+.convo-actions .safety-pop { right: 0; }
+.convo-status { margin-left: auto; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, 0.1); }
+.convo-status.tone-warn { background: rgba(255, 180, 60, 0.18); color: #ffd59a; }
+.convo-status.tone-err { background: rgba(255, 77, 79, 0.18); color: #ffc2c3; }
+.convo-row.comment.local-sending { opacity: 0.6; }
+.convo-row.comment.hidden .convo-text { color: var(--text-3); }
+.convo-note { margin: 0; font-size: 12.5px; font-weight: 600; }
+.convo-note.warn { color: #ffd59a; }
+.convo-note.err { color: #ffc2c3; }
+.convo-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; font-size: 13.5px; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--accent-a); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+.convo-empty { display: flex; flex-direction: column; gap: 4px; align-items: center; text-align: center; padding: 28px 12px; font-size: 14.5px; }
+.convo-playall { align-self: flex-start; display: inline-flex; gap: 6px; align-items: center; margin: 4px 0 6px; }
+.convo-more { display: block; margin: 10px auto 4px; }
+.convo-signin { display: flex; flex-direction: column; gap: 12px; padding: 8px 0; }
+
+.convo-dock { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(255, 255, 255, 0.08); background: rgba(10, 10, 12, 0.6); }
+.convo-inline .convo-dock { padding: 14px 0 0; background: none; }
+.convo-dock-row { display: flex; align-items: center; gap: 12px; }
+.convo-dock.review .convo-dock-row:last-child { justify-content: flex-end; }
+.convo-dock-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; }
+.convo-dock-text b { font-size: 15.5px; font-variant-numeric: tabular-nums; }
+.convo-dock-text b.warn { color: #ffb44d; }
+.convo-dock-note { margin: 0; font-size: 14px; }
+.rec-button.small { width: 58px; height: 58px; margin: 0; flex: none; box-shadow: 0 10px 30px rgba(0, 148, 242, 0.35), 0 0 0 calc(var(--lvl) * 16px) rgba(17, 232, 249, 0.18); }
+.rec-button.small.live { box-shadow: 0 10px 30px rgba(255, 77, 94, 0.4), 0 0 0 calc(var(--lvl) * 18px) rgba(255, 77, 94, 0.22); }
+.rec-button.small .rec-stop { width: 18px; height: 18px; border-radius: 5px; }
+.rec-button:disabled { opacity: 0.5; cursor: not-allowed; }
+.convo-anon { font-size: 14px; }
+.convo-input { flex: 1; min-height: 44px; height: 44px; padding: 11px 14px; resize: none; line-height: 22px; }
+.convo-mini-mic { flex: none; width: 40px; height: 40px; color: #fff; }
+.convo-send { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--grad); color: var(--on-accent); }
+.convo-send:disabled { opacity: 0.4; cursor: not-allowed; }
+.convo-dock-foot { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding-left: 52px; }
+.convo-counter { margin-left: auto; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.convo-counter.warn { color: #ffb44d; }
+.convo-toast { margin: 8px 0 0; font-size: 13.5px; color: var(--text-2); text-align: center; }

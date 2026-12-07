@@ -9,11 +9,15 @@ const rail = (replyCount: number) => {
   return renderToStaticMarkup(<ActionRail blurb={b} liked={false} saved={false} likeCount={0} onLike={noop} onSave={noop} onShare={noop} onReply={noop} onComments={noop} />);
 };
 
-describe('action rail: no voice-reply promise on the web', () => {
-  it('hides the voice replies button when a pod has none', () => {
-    expect(rail(0)).not.toContain('aria-label="Voice replies"');
+describe('action rail: voice replies', () => {
+  it('always offers to reply with your voice, even on a pod with no replies yet', () => {
+    const html = rail(0);
+    expect(html).toContain('aria-label="Reply with your voice"');
+    expect(html).toContain('>Reply<');
   });
-  it('shows it (to open the existing replies) when it has some', () => {
-    expect(rail(3)).toContain('aria-label="Voice replies"');
+  it('shows how many replies there are when it has some', () => {
+    const html = rail(3);
+    expect(html).toContain('aria-label="Voice replies, 3. Reply with your voice"');
+    expect(html).toContain('>3<');
   });
 });

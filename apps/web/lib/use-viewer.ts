@@ -15,7 +15,9 @@ export function useViewerId(): string | null | undefined {
     if (!sb) return;
     let live = true;
     void sb.auth.getSession().then(({ data }) => { if (live) setId(data.session?.user.id ?? null); });
-    return () => { live = false; };
+    // Signing in or out on this page (e.g. from the conversation panel) updates every user of this.
+    const { data: sub } = sb.auth.onAuthStateChange((_event, session) => { if (live) setId(session?.user.id ?? null); });
+    return () => { live = false; sub.subscription.unsubscribe(); };
   }, [sb]);
   return id;
 }
