@@ -1,7 +1,7 @@
 /**
  * 1. Signed-in people start on /record, not the landing page ("/" on poddn.com).
  * 2. WWTB, the team board, is served from this app on wwtb.poddn.com: every page path on that host
- *    is rewritten to the /wwtb pages, with noindex, no-referrer, no-store and a nonce CSP. The
+ *    is rewritten to the /wwtb pages, with noindex, origin-only referrers, no-store and a nonce CSP. The
  *    /wwtb paths don't exist on the production poddn.com host.
  * Everything else is untouched; the matcher keeps the proxy off other Poddn pages and assets.
  */
