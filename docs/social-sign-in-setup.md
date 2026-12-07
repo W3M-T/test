@@ -59,10 +59,10 @@ Google doesn't accept wildcard origins, so Vercel previews can't be listed. They
 - **Client IDs:** `app.poddn.mobile` (native). Add a Services ID only if you also want Apple on the web later. That isn't in this scope.
 
 ## 4. Apple
-- **Team ID: unknown.** It isn't in the repo or in Expo, because there's no Poddn EAS project yet.
-- I couldn't confirm that an App ID for `app.poddn.mobile` exists or has the **Sign in with Apple** capability. Please check under developer.apple.com → Identifiers.
-  - If it's missing, create it with Sign in with Apple enabled.
-  - Or let EAS create it on the first build: the `expo-apple-authentication` plugin turns the capability on.
+- **Team ID:** `7ARWF4RSX3` (Pensy Group LLC, the same team as Pensy Mobile).
+  - It's set as `ios.appleTeamId` in `apps/mobile/app.config.ts`, overridable with `APPLE_TEAM_ID`.
+  - It's also set as `submit.production.ios.appleTeamId` in `apps/mobile/eas.json`.
+- **App ID:** none exists for `app.poddn.mobile` yet, and that's deliberate. The first EAS iOS build registers it under that team, with the **Sign in with Apple** capability. The `expo-apple-authentication` plugin and `ios.usesAppleSignIn` request that capability.
 - Native sign-in only needs the bundle ID as Supabase's Apple client ID. No key or Services ID is needed for iOS-only.
 
 ## 5. Implementation (this branch)

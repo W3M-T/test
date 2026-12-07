@@ -25,6 +25,9 @@ const config: ExpoConfig = {
   backgroundColor: '#050505',
   ios: {
     bundleIdentifier: process.env.IOS_BUNDLE_ID ?? 'app.poddn.mobile',
+    // Pensy Group LLC's Apple Developer team. The first EAS build registers the App ID for the
+    // bundle ID under this team, with Sign in with Apple (from expo-apple-authentication).
+    appleTeamId: process.env.APPLE_TEAM_ID ?? '7ARWF4RSX3',
     // v1 ships iPhone-only (no iPad layouts/screenshots yet).
     supportsTablet: false,
     usesAppleSignIn: true,
