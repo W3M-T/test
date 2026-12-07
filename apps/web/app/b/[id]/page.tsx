@@ -15,6 +15,7 @@ import { podJsonLd } from '@/lib/seo';
 import { getReadStore } from '@/lib/store';
 import { ShareButton } from '@/components/ShareSheet';
 import { Transcript } from '@/components/Transcript';
+import { DeletePodButton } from '@/components/DeletePod';
 
 export const dynamic = 'force-dynamic';
 type Params = Promise<{ id: string }>;
@@ -81,6 +82,7 @@ export default async function BlurbPage({ params }: { params: Params }) {
                 <h2>Transcript</h2>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <ShareButton pod={{ id: b.id, title: b.title, is_anonymous: b.is_anonymous, author: { handle: b.author.handle } }} />
+                  <DeletePodButton id={b.id} />
                   <SafetyMenu blurb={b} />
                 </div>
               </div>
@@ -95,9 +97,10 @@ export default async function BlurbPage({ params }: { params: Params }) {
                 {formatDuration(b.duration_ms)} · {formatCount(b.listen_count)} listens · {formatCount(b.like_count)} likes
               </p>
             </div>
+            {/* Voice replies are recorded in the app (not out yet): show them only when there are some. */}
+            {replies.length > 0 && (
             <div className="glass panel-block" id="replies">
-              <h2>{replies.length > 0 ? `Voice replies (${replies.length})` : 'Voice replies'}</h2>
-              {replies.length === 0 && <p className="muted" style={{ margin: 0 }}>No voice replies yet. Be the first.</p>}
+              <h2>{`Voice replies (${replies.length})`}</h2>
               {replies.map((r) => (
                 <Link key={r.id} href={`/b/${r.id}`} className="reply-row">
                   <Avatar name={r.author.handle} seed={r.author.handle} size={36} anonymous={r.is_anonymous} src={r.author.avatar_url} />
@@ -108,6 +111,7 @@ export default async function BlurbPage({ params }: { params: Params }) {
                 </Link>
               ))}
             </div>
+            )}
             {comments.length > 0 && (
               <div className="glass panel-block">
                 <h2>Comments</h2>
