@@ -6,7 +6,7 @@ import { BlurbStage } from '@/components/BlurbStage';
 import { AppNav } from '@/components/AppNav';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 import { JsonLd } from '@/components/JsonLd';
-import { SafetyMenu } from '@/components/safety/Safety';
+import { PodGate, SafetyMenu } from '@/components/safety/Safety';
 import { Aurora, topicHue } from '@/components/Visuals';
 import { resolveAudioUrl } from '@/lib/audio';
 import { publicEnv } from '@/lib/env';
@@ -74,6 +74,7 @@ export default async function BlurbPage({ params }: { params: Params }) {
         <JsonLd data={podJsonLd(b, resolveAudioUrl(b.audio_url, publicEnv().siteUrl))} />
         <h1 className="sr-only">{b.title ? `${nameOf(b.author, b.is_anonymous)}: ${b.title}` : `A pod by ${nameOf(b.author, b.is_anonymous)}`}</h1>
         <Aurora hue={topicHue(b.topic)} />
+        <PodGate pod={b}>
         <div className="container share-grid">
           <BlurbStage blurb={b} orbSize={200} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -104,6 +105,7 @@ export default async function BlurbPage({ params }: { params: Params }) {
             </div>
           </div>
         </div>
+        </PodGate>
       </main>
       <SiteFooter />
       <AppNav />

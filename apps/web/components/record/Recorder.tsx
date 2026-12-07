@@ -17,7 +17,7 @@ import { clock, publishPod, type PodClient } from '@/lib/recording';
 import { focusOnPlay } from '@/lib/use-playback';
 import { useRecorder } from '@/lib/use-recorder';
 
-type Phase = 'checking' | 'signed-out' | 'needs-profile' | 'ready' | 'posting' | 'posted';
+type Phase = 'checking' | 'signed-out' | 'load-error' | 'needs-profile' | 'ready' | 'posting' | 'posted';
 
 const CAPTION_MAX = 300;
 
@@ -56,16 +56,23 @@ export function Recorder() {
   const error = postError ?? recorder.error;
   const reviewing = !!take && (phase === 'ready' || phase === 'posting');
 
+  const [loadTry, setLoadTry] = useState(0);
   useEffect(() => {
     if (!sb) return;
     void sb.auth.getUser().then(async ({ data }) => {
       if (!data.user) { setPhase('signed-out'); return; }
       setUid(data.user.id);
-      const p = await loadOwnProfile(sb, data.user.id);
+      let p;
+      try {
+        p = await loadOwnProfile(sb, data.user.id);
+      } catch {
+        setPhase('load-error');
+        return;
+      }
       setHandle(p?.handle ?? null);
       setPhase(p && !p.onboarded_at ? 'needs-profile' : 'ready');
     });
-  }, [sb]);
+  }, [sb, loadTry]);
 
   // Whether anonymous posting is open to this account, checked each time a take is ready.
   useEffect(() => {
@@ -120,6 +127,16 @@ export function Recorder() {
   };
 
   if (phase === 'checking') return <div className="glass form-card rec-card"><p className="muted" style={{ margin: 0 }}>One moment…</p></div>;
+
+  if (phase === 'load-error') {
+    return (
+      <div className="glass form-card rec-card">
+        <span className="eyebrow">Record a pod</span>
+        <p className="muted" style={{ margin: 0 }} role="alert">Couldn’t load your account. Check your connection and try again.</p>
+        <button type="button" className="btn btn-primary" onClick={() => { setPhase('checking'); setLoadTry((n) => n + 1); }}>Try again</button>
+      </div>
+    );
+  }
 
   if (phase === 'signed-out') {
     return (

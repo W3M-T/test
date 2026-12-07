@@ -7,7 +7,7 @@ import { createBrowserClient } from '@supabase/ssr';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BlurbCard, Comment, FeedRequest, ListenSource } from '@poddn/core';
 import { demoBlurb, demoComments, demoFeed, demoReplies } from './demo-feed';
-import { PENDING_COLUMNS, PENDING_STATUSES, type PendingPod } from './pending';
+import { PENDING_COLUMNS, PENDING_STATUSES, visiblePending, type PendingPod } from './pending';
 import { publicBlurbs } from './visibility';
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
@@ -49,7 +49,20 @@ async function write(fn: (sb: SupabaseClient, uid: string) => PromiseLike<{ erro
   const uid = await currentUserId(sb);
   if (!uid) return 'signin';
   const { error } = await fn(sb, uid);
+  // A duplicate insert (already liked, saved or following, e.g. from another tab) is the state we wanted.
+  if (error && (error as { code?: string }).code === '23505') return 'ok';
   return error ? 'error' : 'ok';
+}
+
+/** Whether the signed-in viewer follows this profile (null: signed out, demo or unknown). */
+export async function fetchFollowing(profileId: string): Promise<boolean | null> {
+  const sb = browserSupabase();
+  if (!sb) return null;
+  const uid = await currentUserId(sb);
+  if (!uid) return null;
+  const { data, error } = await sb.from('follows').select('followee_id').match({ follower_id: uid, followee_id: profileId }).maybeSingle();
+  if (error) return null;
+  return !!data;
 }
 
 export const setLike = (blurbId: string, on: boolean) =>
@@ -142,7 +155,7 @@ export async function fetchMyPendingReplies(podId: string): Promise<PendingPod[]
     .eq('parent_id', podId).eq('author_id', uid).in('status', [...PENDING_STATUSES])
     .order('created_at', { ascending: false }).limit(10);
   if (error) return [];
-  return (data ?? []) as PendingPod[];
+  return visiblePending((data ?? []) as PendingPod[]);
 }
 
 /** Where one of your pods is at (RLS: you can read your own rows whatever their status). */

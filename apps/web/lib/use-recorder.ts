@@ -38,6 +38,7 @@ export function useRecorder({ maxMs, onTake }: { maxMs: number; onTake?: (take: 
   const stream = useRef<MediaStream | null>(null);
   const audioCtx = useRef<AudioContext | null>(null);
   const raf = useRef<number | null>(null);
+  const capTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startedAt = useRef(0);
   const alive = useRef(true);
   const onTakeRef = useRef(onTake);
@@ -55,6 +56,8 @@ export function useRecorder({ maxMs, onTake }: { maxMs: number; onTake?: (take: 
   const releaseMic = useCallback(() => {
     if (raf.current !== null) cancelAnimationFrame(raf.current);
     raf.current = null;
+    if (capTimer.current !== null) clearTimeout(capTimer.current);
+    capTimer.current = null;
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
     void audioCtx.current?.close().catch(() => undefined);
@@ -120,10 +123,13 @@ export function useRecorder({ maxMs, onTake }: { maxMs: number; onTake?: (take: 
       if (!alive.current) return;
       setState('idle');
       const type = r.mimeType || mime || 'audio/webm';
-      const problem = durationProblem(durationMs, maxMs);
+      // Stopping at the cap can land a few ms past it (or later, in a background tab): that's a
+      // full-length take, not a too-long one, so it's kept at the cap.
+      const kept = Math.min(durationMs, maxMs);
+      const problem = durationProblem(kept, maxMs);
       if (problem) { setError(problem); setElapsed(0); return; }
       const blob = new Blob(chunks, { type });
-      const t: Take = { blob, url: URL.createObjectURL(blob), mime: type, durationMs: Math.min(durationMs, maxMs), id: crypto.randomUUID() };
+      const t: Take = { blob, url: URL.createObjectURL(blob), mime: type, durationMs: kept, id: crypto.randomUUID() };
       setTake(t);
       onTakeRef.current?.(t);
     };
@@ -166,6 +172,8 @@ export function useRecorder({ maxMs, onTake }: { maxMs: number; onTake?: (take: 
 
     startedAt.current = performance.now();
     setElapsed(0);
+    // Animation frames pause in a background tab; the cap must hold anyway.
+    capTimer.current = setTimeout(stop, maxMs);
     r.start(1000);
     setState('recording');
     return true;

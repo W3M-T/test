@@ -13,7 +13,7 @@ import type { SupabaseClient, User } from '@supabase/supabase-js';
 import Link from 'next/link';
 import { GoogleButton } from './GoogleButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { EMAIL_RE, forgotHref, friendlyAuthError, loginHref, passwordProblem, PASSWORD_MIN, signupHref } from '@/lib/auth';
+import { EMAIL_RE, forgotHref, friendlyAuthError, linkErrorText, loginHref, passwordProblem, PASSWORD_MIN, signupHref } from '@/lib/auth';
 import { checkHandleAvailable, postJson } from '@/lib/auth-client';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
 import { AuthCard, CodeField, NoteView, PasswordField, type Note } from './AuthBits';
@@ -31,17 +31,18 @@ export function AuthFlow({ mode, next, initialError, fromLink }: { mode: AuthMod
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<OwnProfile | null>(null);
   const [blockedNote, setBlockedNote] = useState<string | null>(null);
-  const initialNote: Note = initialError ? { kind: 'err', text: friendlyAuthError(initialError) } : null;
+  const initialNote: Note = initialError ? { kind: 'err', text: linkErrorText(initialError) } : null;
 
   const go = useCallback(() => { window.location.replace(next); }, [next]);
 
   const route = useCallback(async (u: User, autoContinue: boolean) => {
     if (!sb) return;
     setUser(u);
-    const p = await loadOwnProfile(sb, u.id);
-    setProfile(p);
+    const p = await loadOwnProfile(sb, u.id).catch(() => undefined);
+    setProfile(p ?? null);
     if (p && !p.onboarded_at) { setPhase('profile'); return; }
-    if (autoContinue) { go(); return; }
+    // Couldn't read the profile: don't skip setup by assuming it's done; stay here with Continue.
+    if (autoContinue && p !== undefined) { go(); return; }
     setPhase('signed-in');
   }, [go, sb]);
 
@@ -129,10 +130,14 @@ export function AuthFlow({ mode, next, initialError, fromLink }: { mode: AuthMod
           <NewPasswordForm sb={sb} onDone={onAuthed} />
         </AuthCard>
       ) : (
-        <AuthCard eyebrow="Password" title="That link has expired">
+        <AuthCard eyebrow="Password" title={initialNote ? 'That link has expired' : 'Reset your password'}>
           <NoteView note={initialNote} />
-          <p className="muted" style={{ margin: 0 }}>Reset links work once and expire after an hour. Get a fresh code and you’re back in.</p>
-          <Link href={forgotHref(next)} className="btn btn-primary">Send a new code</Link>
+          <p className="muted" style={{ margin: 0 }}>
+            {initialNote
+              ? 'Reset links work once and expire after an hour. Get a fresh code and you’re back in.'
+              : 'To choose a new password, open the link in your reset email in this browser, or get a code.'}
+          </p>
+          <Link href={forgotHref(next)} className="btn btn-primary">{initialNote ? 'Send a new code' : 'Get a code'}</Link>
         </AuthCard>
       );
   }

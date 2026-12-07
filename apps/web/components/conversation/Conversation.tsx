@@ -269,21 +269,24 @@ export function Conversation({
   currentRef.current = current;
   const repliesRef = useRef(replies);
   repliesRef.current = replies;
+  const simulatedRef = useRef(false);
   const playback = usePlayback({
     onEnded: () => {
       const id = currentRef.current;
       const list = repliesRef.current ?? [];
       const done = list.find((r) => r.id === id);
-      if (done) void recordListen(done.id, done.duration_ms, true);
+      // The demo's silent stand-in isn't a listen.
+      if (done && !simulatedRef.current) void recordListen(done.id, done.duration_ms, true);
       const next = id ? nextInConversation(list, id) : null;
       if (next) start(next.id, next.audio_url, next.duration_ms);
       else setCurrent(null);
     },
   });
   const pb = playback.state;
+  simulatedRef.current = pb.simulated;
   const start = (id: string, src: string | null, durationMs: number) => {
     const prev = list().find((r) => r.id === currentRef.current);
-    if (prev && pb.timeMs > 1000) void recordListen(prev.id, pb.timeMs, false);
+    if (prev && !pb.simulated && pb.timeMs > 1000) void recordListen(prev.id, pb.timeMs, false);
     setCurrent(id);
     playback.load(src, durationMs, true);
   };

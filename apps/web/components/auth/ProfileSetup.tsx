@@ -8,14 +8,16 @@
 import { HANDLE_RULES, handleFormatProblem, MAX_TAGS, normalizeHandle, TAGS, type HandleCheck, MIN_AGE } from '@poddn/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useRef, useState } from 'react';
-import { birthdateProblem } from '@/lib/auth';
+import { ageFrom, birthdateProblem } from '@/lib/auth';
 
 export interface OwnProfile { handle: string; display_name: string; onboarded_at: string | null; topics: string[] }
 
 const MAX_TOPICS = MAX_TAGS;
 
+/** Your profile row; null when there is none. Throws when it couldn't be read (offline, server error). */
 export async function loadOwnProfile(sb: SupabaseClient, uid: string): Promise<OwnProfile | null> {
-  const { data } = await sb.from('profiles').select('handle, display_name, onboarded_at, topics').eq('id', uid).maybeSingle();
+  const { data, error } = await sb.from('profiles').select('handle, display_name, onboarded_at, topics').eq('id', uid).maybeSingle();
+  if (error) throw new Error(error.message);
   return (data as OwnProfile | null) ?? null;
 }
 
@@ -57,8 +59,12 @@ export function ProfileSetup({ sb, profile, onDone, onBlocked, onSignOut }: {
   const handleNote = formatProblem
     ?? (unchanged ? null : checking ? 'Checking…' : check && !check.available ? check.reason : check?.available ? 'Available' : null);
   const handleOk = !formatProblem && (unchanged || check?.available === true);
-  const dobProblem = birthdate ? birthdateProblem(birthdate) : null;
-  const canSubmit = handleOk && !birthdateProblem(birthdate) && !busy;
+  // Only a missing or impossible date stops the form here. An underage date goes to the server,
+  // which applies the age rule (and the account block) itself, so it can't be retried with
+  // another date in the same session.
+  const dobInvalid = !birthdate || ageFrom(birthdate) === null;
+  const dobProblem = birthdate && dobInvalid ? birthdateProblem(birthdate) : null;
+  const canSubmit = handleOk && !dobInvalid && !busy;
 
   const submit = async () => {
     setBusy(true);

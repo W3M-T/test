@@ -16,7 +16,7 @@ import { EditProfileButton } from '@/components/profile/EditProfile';
 import { SafetyMenu } from '@/components/safety/Safety';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
 import { isProfileBlocked, useBlocked, useViewerId } from '@/lib/use-viewer';
-import { ago, ANONYMOUS_COLUMNS, PENDING_COLUMNS, PENDING_STATUSES, pendingStatus, PODS_LIVE_EVENT, wentLive, type AnonymousPod, type PendingPod } from '@/lib/pending';
+import { ago, ANONYMOUS_COLUMNS, PENDING_COLUMNS, PENDING_STATUSES, pendingStatus, PODS_LIVE_EVENT, visiblePending, wentLive, type AnonymousPod, type PendingPod } from '@/lib/pending';
 
 const POLL_MS = 15_000;
 
@@ -55,7 +55,7 @@ export function ProfileActions({ profileId, handle, initialFollow, name, bio, av
     <div style={{ visibility: viewer === undefined ? 'hidden' : 'visible', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
       {/* Following someone you've blocked isn't possible, so don't offer it. */}
       <div style={{ flex: 1, minWidth: 0 }}>
-        {!blocked && <FollowButton profileId={profileId} initial={initialFollow} name={name} />}
+        {!blocked && <FollowButton profileId={profileId} initial={initialFollow} name={name} viewerId={viewer} />}
       </div>
       <SafetyMenu profile={{ id: profileId, handle, display_name: name }} />
     </div>
@@ -79,7 +79,7 @@ export function PendingPods({ profileId }: { profileId: string }) {
         .eq('author_id', profileId).in('status', [...PENDING_STATUSES])
         .order('created_at', { ascending: false }).limit(20);
       if (!live || error) return;
-      const next = (data ?? []) as PendingPod[];
+      const next = visiblePending((data ?? []) as PendingPod[]);
       // A pod that was processing and has left this list went live: re-render the public tiles
       // and reload "Your anonymous pods" (a client list the refresh doesn't touch).
       const someWentLive = wentLive(processingIds.current, next).length > 0;

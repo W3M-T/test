@@ -68,8 +68,9 @@ export function PasswordSignIn({ sb, onSignedIn, next, intro, allowSignup = true
           onError={(m) => setNote({ kind: 'err', text: m })}
           onSignedIn={async (u) => {
             if (finishSetup) {
-              const p = await loadOwnProfile(sb, u.id);
-              if (!p?.onboarded_at) {
+              const p = await loadOwnProfile(sb, u.id).catch(() => undefined);
+              // undefined: couldn't check; carry on and let the page ask again.
+              if (p !== undefined && !p?.onboarded_at) {
                 window.location.assign(loginHref(next ?? window.location.pathname + window.location.search));
                 return;
               }

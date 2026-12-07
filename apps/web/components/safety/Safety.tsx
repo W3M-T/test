@@ -10,9 +10,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { loginHref } from '@/lib/auth';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
 import { block, blockExplainer, REPORT_DETAILS_MAX, submitReport, unblock, type BlockTarget, type SafetyResult } from '@/lib/safety';
-import { isProfileBlocked, refreshBlocked, useBlocked, useViewerId } from '@/lib/use-viewer';
+import { forgetViewerPod, isProfileBlocked, refreshBlocked, useBlocked, useViewerId, useViewerPod } from '@/lib/use-viewer';
 import { MoreIcon } from '../Icons';
 import { Sheet } from '../Sheet';
+import { useOwnsPod } from '../DeletePod';
 
 type ProfileRef = { id: string; handle: string; display_name: string };
 type BlurbRef = Pick<BlurbCard, 'id' | 'is_anonymous' | 'author' | 'viewer'>;
@@ -140,7 +141,9 @@ export function SafetyMenu({ blurb, profile, variant = 'inline', onToast, onBloc
 
   const author: ProfileRef | null = profile
     ?? (blurb && !blurb.is_anonymous && blurb.author.id ? { id: blurb.author.id, handle: blurb.author.handle, display_name: blurb.author.display_name } : null);
-  const isSelf = !!blurb?.viewer.is_author || (!!viewer && !!author && viewer === author.id);
+  // Your own anonymous pod has no author to compare with, so ask whether the row is yours.
+  const ownsPod = useOwnsPod(blurb?.id ?? '', !!blurb?.viewer.is_author);
+  const isSelf = ownsPod || (!!viewer && !!author && viewer === author.id);
   const authorBlocked = isProfileBlocked(blocked, author?.id);
   const blockTarget: BlockTarget | null = author
     ? { kind: 'profile', profileId: author.id, handle: author.handle }
@@ -220,9 +223,34 @@ export function SafetyMenu({ blurb, profile, variant = 'inline', onToast, onBloc
   );
 }
 
+// ------------------------------------------------------------------ pod gate
+/**
+ * On a pod page (rendered for everyone): if you blocked its author, or a block hides it from you
+ * (an anonymous block, or they blocked you), show that instead of the pod.
+ */
+export function PodGate({ pod, children }: { pod: BlurbCard; children: ReactNode }) {
+  const blocked = useBlocked();
+  const mine = useViewerPod(pod.id);
+  const author = !pod.is_anonymous && pod.author.id ? { id: pod.author.id, handle: pod.author.handle, display_name: pod.author.display_name } : null;
+  if (author && isProfileBlocked(blocked, author.id)) {
+    return <BlockGate profile={author} onUnblocked={() => forgetViewerPod(pod.id)}>{children}</BlockGate>;
+  }
+  if (mine === null) {
+    return (
+      <div className="container" style={{ maxWidth: 560 }}>
+        <div className="glass panel-block" style={{ textAlign: 'center' }} data-blocked-notice>
+          <p style={{ margin: '0 0 12px' }}>This pod isn’t available to you. It may have been removed, or a block hides it.</p>
+          <Link href="/listen" className="btn btn-glass btn-sm">Back to listening</Link>
+        </div>
+      </div>
+    );
+  }
+  return <>{children}</>;
+}
+
 // ------------------------------------------------------------------ profile gate
 /** On a profile you blocked: say so, offer Unblock, and hide their pods. */
-export function BlockGate({ profile, children }: { profile: ProfileRef; children: ReactNode }) {
+export function BlockGate({ profile, children, onUnblocked }: { profile: ProfileRef; children: ReactNode; onUnblocked?: () => void }) {
   const blocked = useBlocked();
   const [busy, setBusy] = useState(false);
   if (!isProfileBlocked(blocked, profile.id)) return <>{children}</>;
@@ -237,6 +265,7 @@ export function BlockGate({ profile, children }: { profile: ProfileRef; children
           if (!sb) return;
           setBusy(true);
           await unblock(sb, 'profile', profile.id);
+          onUnblocked?.();
           await refreshBlocked();
           setBusy(false);
         }}

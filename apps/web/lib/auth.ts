@@ -91,6 +91,24 @@ export function birthdateProblem(birthdate: string, today: Date = new Date()): s
   return null;
 }
 
+/** Messages the sign-in link handler itself puts in ?error= (shown as they are). */
+export const LINK_MESSAGES = {
+  incomplete: 'That link is incomplete. Request a new code.',
+  verifier: 'Open the link in the same browser you requested it from, or type the 6-digit code instead.',
+  config: 'Sign-in isn’t configured on this deployment.',
+} as const;
+
+/**
+ * The ?error= on a sign-in page comes from a URL anyone can craft, so only known messages are shown
+ * as written; anything else becomes a known one (never the link's own text).
+ */
+export function linkErrorText(raw: string | null | undefined): string {
+  const r = (raw ?? '').trim();
+  if ((Object.values(LINK_MESSAGES) as string[]).includes(r)) return r;
+  const friendly = friendlyAuthError(r);
+  return friendly === (r || 'Something went wrong. Try again.') ? 'That link didn’t work. Request a new code and try again.' : friendly;
+}
+
 /** Supabase Auth errors → messages people can act on. */
 export function friendlyAuthError(message: string | null | undefined): string {
   const m = (message ?? '').toLowerCase();

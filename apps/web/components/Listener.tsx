@@ -11,6 +11,7 @@ import { brandHue, confirmationFor, narratorIntro, parseVoiceCommand, tagLabel, 
 import Link from 'next/link';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resolveAudioUrl } from '@/lib/audio';
+import { useViewerId } from '@/lib/use-viewer';
 import { browserSupabase, clientIsDemo, fetchFeed, recordListen, setFollow, setLike, setSave, type WriteResult } from '@/lib/client-data';
 import { useHandsFreeDevice } from '@/lib/device';
 import { earcon, say, stopSpeaking } from '@/lib/sound';
@@ -158,8 +159,12 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   itemsRef.current = items;
   const activeRef = useRef(active);
   activeRef.current = active;
+  const viewerId = useViewerId();
   const loadingMore = useRef(false);
-  const lastPlayed = useRef<{ id: string; ms: number; done: boolean } | null>(null);
+  /** Bumped on every feed switch: a response for an older feed is dropped. */
+  const feedSeq = useRef(0);
+  /** The pod being heard: `ms` is time actually played (seeks and the demo's silent clock don't count). */
+  const lastPlayed = useRef<{ id: string; ms: number; lastT: number; done: boolean } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -179,9 +184,10 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   const playback = usePlayback({
     onEnded: () => {
       const b = itemsRef.current[activeRef.current];
-      if (b) {
-        lastPlayed.current = { id: b.id, ms: b.duration_ms, done: true };
-        void recordListen(b.id, b.duration_ms, true);
+      const lp = lastPlayed.current;
+      if (b && lp?.id === b.id && !lp.done) {
+        lp.done = true;
+        void recordListen(b.id, Math.min(lp.ms, b.duration_ms), true);
       }
       // With the conversation open, stay on this pod.
       if (!convoRef.current) goTo(activeRef.current + 1);
@@ -190,8 +196,17 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   const { state: pb, load, toggle, pause, play, seek, setRate } = playback;
   const pbRef = useRef(pb);
   pbRef.current = pb;
-  if (lastPlayed.current && !lastPlayed.current.done && items[active]?.id === lastPlayed.current.id) {
-    lastPlayed.current.ms = pb.timeMs;
+  useEffect(() => {
+    if (pb.failed) showToast('Couldn’t load this pod’s audio. Press play to try again.');
+  }, [pb.failed, showToast]);
+  {
+    const lp = lastPlayed.current;
+    if (lp && !lp.done && items[active]?.id === lp.id) {
+      const d = pb.timeMs - lp.lastT;
+      // Small forward steps while playing are listening; jumps are seeks.
+      if (pb.playing && !pb.simulated && d > 0 && d < 2000) lp.ms += d;
+      lp.lastT = pb.timeMs;
+    }
   }
 
   // ---------------------------------------------------------------- active page tracking
@@ -229,7 +244,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
       return;
     }
     if (!started) return;
-    lastPlayed.current = { id: b.id, ms: 0, done: false };
+    lastPlayed.current = { id: b.id, ms: 0, lastT: 0, done: false };
     let cancelled = false;
     const go = () => { if (!cancelled) load(resolveAudioUrl(b.audio_url), b.duration_ms, true); };
     stopSpeaking();
@@ -251,10 +266,11 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
     const sb = clientIsDemo ? null : browserSupabase();
     if (!sb) return;
     let live = true;
+    const seq = feedSeq.current;
     void sb.auth.getSession().then(async ({ data }) => {
       if (!live || !data.session) return;
       const fresh = await fetchFeed({ mode: initialMode, topic: initialTopic, tag: initialTag, limit: 10 }).catch(() => null);
-      if (!live || !fresh || startedRef.current) return;
+      if (!live || !fresh || startedRef.current || seq !== feedSeq.current) return;
       setItems((cur) => {
         const pin = pinnedId ? cur.find((b) => b.id === pinnedId) : undefined;
         return pin ? [pin, ...fresh.filter((b) => b.id !== pin.id)] : fresh;
@@ -270,32 +286,39 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   useEffect(() => {
     if (exhausted || loadingMore.current || active < items.length - 3) return;
     loadingMore.current = true;
+    const seq = feedSeq.current;
     fetchFeed({ mode, topic, tag, limit: 10, exclude: items.map((b) => b.id) })
       .then((more) => {
+        if (seq !== feedSeq.current) return;
         if (more.length === 0) setExhausted(true);
         else setItems((cur) => [...cur, ...more.filter((m) => !cur.some((c) => c.id === m.id))]);
       })
-      .catch(() => setExhausted(true))
+      // A failed page isn't the end of the feed: the next scroll tries again.
+      .catch(() => { if (seq === feedSeq.current) showToast('Couldn’t load more. Keep scrolling to try again.'); })
       .finally(() => { loadingMore.current = false; });
-  }, [active, items, mode, topic, tag, exhausted]);
+  }, [active, items, mode, topic, tag, exhausted, showToast]);
 
   /** Switch feeds; a tag filter stays unless `nextTag` says otherwise (null clears it). */
   const switchFeed = useCallback(async (nextMode: FeedMode, nextTopic: string | null, nextTag: string | null = null) => {
     stopSpeaking();
     pause();
-    setMode(nextMode);
-    setTopic(nextTopic);
-    setTag(nextTag);
-    setExhausted(false);
+    const seq = ++feedSeq.current;
     try {
       const fresh = await fetchFeed({ mode: nextMode, topic: nextTopic, tag: nextTag, limit: 10 });
+      // Switched again while this was loading: the newer switch wins.
+      if (seq !== feedSeq.current) return;
+      // Change the feed only now, so paging never mixes the old list with the new feed.
+      setMode(nextMode);
+      setTopic(nextTopic);
+      setTag(nextTag);
+      setExhausted(false);
       setItems(fresh);
       setActive(0);
       lastPlayed.current = null;
       feedRef.current?.scrollTo({ top: 0 });
       if (fresh.length === 0) setExhausted(true);
     } catch {
-      showToast('Could not load that feed.');
+      if (seq === feedSeq.current) showToast('Could not load that feed.');
     }
   }, [pause, showToast]);
 
@@ -551,10 +574,13 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   const tabMode: Tab | null = mode === 'topic' ? null : mode;
   const emptyMessage = useMemo(() => {
     if (mode === 'following' && items.length === 0) {
-      return clientIsDemo ? 'Nobody to show yet.' : 'Sign in and follow people to fill this feed.';
+      if (clientIsDemo) return 'Nobody to show yet.';
+      return viewerId
+        ? 'Nothing new from people you follow. Tap Follow on a pod you like to hear more from them.'
+        : 'Log in and follow people to fill this feed.';
     }
     return items.length === 0 ? 'Nothing here yet.' : "You're all caught up.";
-  }, [items.length, mode]);
+  }, [items.length, mode, viewerId]);
 
   return (
     <div className="listener">

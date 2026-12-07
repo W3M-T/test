@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { clientIsDemo } from './client-data';
 
 export interface PlaybackState {
   playing: boolean;
@@ -8,6 +9,8 @@ export interface PlaybackState {
   durationMs: number;
   /** True when the audio file couldn't load and we're running a silent clock instead. */
   simulated: boolean;
+  /** The audio couldn't load (outside the demo, where there's no silent stand-in). */
+  failed: boolean;
   src: string | null;
 }
 
@@ -36,14 +39,21 @@ export function releaseAudioFocus(owner: AudioOwner) {
  * waveform. If a file can't be played (e.g. demo audio not generated yet) it falls back to
  * a silent clock so captions and the scrubber still work.
  */
-export function usePlayback(opts: { onEnded?: () => void; rate?: number } = {}) {
+/**
+ * `simulate`: when audio is missing or won't load, run a silent clock so the experience carries on.
+ * Only the demo (placeholder media) does this by default; for real pods a failure is a failure.
+ */
+export function usePlayback(opts: { onEnded?: () => void; rate?: number; simulate?: boolean } = {}) {
+  const simulate = opts.simulate ?? clientIsDemo;
+  const simulateRef = useRef(simulate);
+  simulateRef.current = simulate;
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const onEnded = useRef(opts.onEnded);
   onEnded.current = opts.onEnded;
   const rate = useRef(opts.rate ?? 1);
   const sim = useRef<{ on: boolean; base: number; startedAt: number | null }>({ on: false, base: 0, startedAt: null });
   const raf = useRef<number | null>(null);
-  const [state, setState] = useState<PlaybackState>({ playing: false, timeMs: 0, durationMs: 0, simulated: false, src: null });
+  const [state, setState] = useState<PlaybackState>({ playing: false, timeMs: 0, durationMs: 0, simulated: false, failed: false, src: null });
   const stateRef = useRef(state);
   stateRef.current = state;
   // Filled in below, once pause() exists; the owner object itself never changes.
@@ -101,8 +111,13 @@ export function usePlayback(opts: { onEnded?: () => void; rate?: number } = {}) 
     const onEnd = () => { setState((s) => ({ ...s, playing: false })); stopLoop(); onEnded.current?.(); };
     const onError = () => {
       if (!a.src) return;
-      // Missing/unplayable file → keep the experience going with a silent clock.
       a.removeAttribute('src');
+      if (!simulateRef.current) {
+        stopLoop();
+        setState((s) => ({ ...s, playing: false, failed: true }));
+        return;
+      }
+      // Demo: missing/unplayable file → keep the experience going with a silent clock.
       startSimulated();
     };
     a.addEventListener('play', onPlay);
@@ -127,7 +142,11 @@ export function usePlayback(opts: { onEnded?: () => void; rate?: number } = {}) 
     stopLoop();
     a.pause();
     sim.current = { on: false, base: 0, startedAt: null };
-    setState({ playing: false, timeMs: 0, durationMs, simulated: false, src });
+    setState({ playing: false, timeMs: 0, durationMs, simulated: false, failed: false, src });
+    if (!src && !simulateRef.current) {
+      setState((s) => ({ ...s, failed: true }));
+      return;
+    }
     if (!src) {
       sim.current = { on: true, base: 0, startedAt: null };
       setState((s) => ({ ...s, simulated: true }));
@@ -143,9 +162,12 @@ export function usePlayback(opts: { onEnded?: () => void; rate?: number } = {}) 
 
   const play = useCallback(() => {
     if (sim.current.on) return startSimulated();
+    // After a failed load, Play tries the file again.
+    const st = stateRef.current;
+    if (st.failed && st.src) return load(st.src, st.durationMs, true);
     claimAudioFocus(owner.current);
     audioRef.current?.play().catch(() => {});
-  }, [startSimulated]);
+  }, [startSimulated, load]);
 
   const pause = useCallback(() => {
     if (sim.current.on) {

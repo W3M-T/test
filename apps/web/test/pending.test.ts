@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, pendingStatus, SLOW_AFTER_MS, wentLive } from '@/lib/pending';
+import { ago, pendingStatus, SLOW_AFTER_MS, visiblePending, wentLive } from '@/lib/pending';
 
 const now = Date.parse('2026-12-05T12:00:00Z');
 const at = (msAgo: number) => new Date(now - msAgo).toISOString();
@@ -45,5 +45,16 @@ describe('wentLive (when the profile reloads its lists)', () => {
   it('nothing went live while everything is still listed, or nothing was processing', () => {
     expect(wentLive(new Set(['a']), [{ id: 'a' }, { id: 'c' }])).toEqual([]);
     expect(wentLive(new Set(), [])).toEqual([]);
+  });
+});
+
+describe('visiblePending', () => {
+  it('drops pods the author deleted but keeps moderator removals', () => {
+    const rows = [
+      { id: 'a', status: 'removed' as const, removed_reason: 'author' },
+      { id: 'b', status: 'removed' as const, removed_reason: 'moderator' },
+      { id: 'c', status: 'processing' as const, removed_reason: null },
+    ];
+    expect(visiblePending(rows).map((r) => r.id)).toEqual(['b', 'c']);
   });
 });
