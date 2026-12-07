@@ -15,7 +15,7 @@ Lean-back Poddn on smart speakers. Invocation name: **“podden”**
 | --- | --- |
 | “Alexa, open Poddn” | Plays For You (announces each speaker) |
 | “Alexa, next / previous / pause / resume / start over” | Built-in AudioPlayer navigation |
-| “Alexa, ask Poddn to play tech” | Topic feed (20 topics + synonyms) |
+| “Alexa, ask Poddn to play wins” | Category feed: venting, tips, wins or questions (+ synonyms such as “rants”, “advice”) |
 | “Alexa, ask Poddn to play trending / following” | Feed switch |
 | “Alexa, ask Poddn who is this” | Speaker + what they said (anonymous stays anonymous) |
 | “Alexa, tell Poddn I like this / save this / follow them” | Needs a linked account |
@@ -40,13 +40,14 @@ ask deploy              # creates/updates the skill + interaction model
 ask smapi get-skill-status -s <skill-id>
 ```
 
-Then set `ALEXA_SKILL_ID=<skill-id>` and `ALEXA_VERIFY_SIGNATURE=true` on Vercel.
+Then set `ALEXA_SKILL_ID=<skill-id>` and `ALEXA_VERIFY_SIGNATURE=true` on Vercel. `ALEXA_SKILL_ID` is
+required in production: without it the endpoint rejects every request (503) rather than accept any skill.
 
 ## Certification checklist
 
 - [x] Request signature + timestamp verification (`lib/alexa/verify.ts`: cert URL rules, SAN
       `echo-api.amazon.com`, chain to a trusted root, `Signature-256`, 150s window)
-- [x] Application id check (`ALEXA_SKILL_ID`)
+- [x] Application id check (`ALEXA_SKILL_ID`; fails closed in production when unset)
 - [x] Required built-ins: Help, Stop, Cancel, NavigateHome, Fallback
 - [x] AudioPlayer built-ins: Pause, Resume, Next, Previous, StartOver; Loop/Shuffle/Repeat answer “not supported”
 - [x] AudioPlayer + PlaybackController requests answer with directives only (no speech)

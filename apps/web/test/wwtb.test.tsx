@@ -226,6 +226,14 @@ describe('WWTB screens', () => {
     expect(html).toContain('Join the board');
   });
 
+  it('a team code saved in the browser is confirmed before it is used', () => {
+    const html = renderToStaticMarkup(<CodeForm who="new@example.com" initial="ABCD-EFGH" confirm onRedeem={async () => null} onSignOut={() => {}} />);
+    expect(html).toContain('Use your team code?');
+    expect(html).toContain('team code <b>ABCD-EFGH</b> as this account?');
+    expect(html).toContain('Yes, join the board');
+    expect(html).toContain('Use a different account');
+  });
+
   it('team codes: formatting and the link', () => {
     expect(formatCode(' abcd efgh ')).toBe('ABCD-EFGH');
     expect(formatCode('abcd-efgh')).toBe('ABCD-EFGH');

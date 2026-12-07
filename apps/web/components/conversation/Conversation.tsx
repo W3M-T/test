@@ -33,6 +33,9 @@ const COMMENTS_PAGE = 50;
 /** Moderation screens a comment within seconds; check yours once after this. */
 const HIDDEN_CHECK_MS = 8_000;
 
+/** get_replies also returns your own replies that aren't live yet; those show as pending rows instead. */
+const isLive = (r: BlurbCard) => !r.status || r.status === 'ready';
+
 export type VoiceAction = 'record' | 'stop' | 'post' | 'cancel';
 export interface ConversationController {
   /** Ask before closing: false keeps it open (a recording was stopped, or a take wasn't thrown away). */
@@ -110,7 +113,7 @@ export function Conversation({
     setRepliesError(false);
     try {
       const list = await fetchReplies(pod.id, null, REPLIES_PAGE);
-      setReplies(sortReplies(list));
+      setReplies(sortReplies(list.filter(isLive)));
       setRepliesDone(list.length < REPLIES_PAGE);
     } catch {
       setRepliesError(true);
@@ -126,7 +129,7 @@ export function Conversation({
     setMoreReplies(true);
     try {
       const more = await fetchReplies(pod.id, last.created_at, REPLIES_PAGE);
-      setReplies((cur) => sortReplies(mergeById(cur ?? [], more)));
+      setReplies((cur) => sortReplies(mergeById(cur ?? [], more.filter(isLive))));
       setRepliesDone(more.length < REPLIES_PAGE);
     } catch { toast('Couldn’t load more replies.'); }
     setMoreReplies(false);

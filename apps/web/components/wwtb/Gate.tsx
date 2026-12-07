@@ -36,7 +36,10 @@ function readStoredCode(): string {
 function storeCode(code: string | null) {
   try {
     if (code) localStorage.setItem(CODE_KEY, code);
-    else localStorage.removeItem(CODE_KEY);
+    else {
+      localStorage.removeItem(CODE_KEY);
+      sessionStorage.removeItem(CODE_KEY);
+    }
   } catch {
     // storage blocked: the code can still be typed after signing in
   }
@@ -161,8 +164,8 @@ export function JoinForm({ sb, initialCode = '', onJoined, onBack }: {
 
   // Email + password: an unconfirmed account and an emailed 6-digit code. The team code waits in
   // this browser; once the email code is confirmed and they're signed in, the gate redeems it.
-  const join = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const join = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     setBusy(true);
     setError(null);
     setField(null);
@@ -218,6 +221,9 @@ export function JoinForm({ sb, initialCode = '', onJoined, onBack }: {
           </div>
           <button type="submit" className="btn bp bw" disabled={busy || otp.length < 6 || !sb}>
             {busy ? 'Checking…' : 'Confirm and join'}
+          </button>
+          <button type="button" className="btn bg bw" disabled={busy || !sb} onClick={() => { setOtp(''); void join(); }}>
+            Email me a new code
           </button>
           <button type="button" className="btn bg bw" onClick={() => { setSentTo(null); setOtp(''); }}>
             Use a different email
@@ -280,11 +286,16 @@ export function JoinForm({ sb, initialCode = '', onJoined, onBack }: {
   );
 }
 
-/** For a signed-in account that isn't on the roster: enter the team code from the admin. */
-export function CodeForm({ who, initial = '', error: initialError = null, onRedeem, onSignOut }: {
+/**
+ * For a signed-in account that isn't on the roster: enter the team code from the admin. With
+ * `confirm`, a code saved in this browser (from a ?code= link) is shown for the person to confirm
+ * first: a code links whichever account redeems it to that roster row, and only once.
+ */
+export function CodeForm({ who, initial = '', error: initialError = null, confirm = false, onRedeem, onSignOut }: {
   who: string | null;
   initial?: string;
   error?: string | null;
+  confirm?: boolean;
   onRedeem: (code: string) => Promise<string | null>;
   onSignOut: () => void;
 }) {
@@ -304,8 +315,14 @@ export function CodeForm({ who, initial = '', error: initialError = null, onRede
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <h1 className="h1">Enter your team code</h1>
-        <p className="ds">You’re signed in{who ? ` as ${who}` : ''}. Enter the code the admin gave you to join the board.</p>
+        <h1 className="h1">{confirm && initial ? 'Use your team code?' : 'Enter your team code'}</h1>
+        {confirm && initial ? (
+          <p className="ds">
+            You’re signed in{who ? ` as ${who}` : ''}. Join the board with team code <b>{initial}</b> as this account? A code can only be used once.
+          </p>
+        ) : (
+          <p className="ds">You’re signed in{who ? ` as ${who}` : ''}. Enter the code the admin gave you to join the board.</p>
+        )}
       </div>
       <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {error ? (
@@ -332,7 +349,7 @@ export function CodeForm({ who, initial = '', error: initialError = null, onRede
           />
         </div>
         <button type="submit" className="btn bp bw" disabled={busy || !code.trim()}>
-          {busy ? 'Checking…' : 'Join the board'}
+          {busy ? 'Checking…' : confirm && initial ? 'Yes, join the board' : 'Join the board'}
         </button>
       </form>
       <button type="button" className="btn bg bw" onClick={onSignOut}>
@@ -350,6 +367,8 @@ export function WwtbGate({ base, children }: { base: string; children: ReactNode
   const [user, setUser] = useState<User | null>(null);
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
+  /** A saved code is waiting for the signed-in person to confirm it (see CodeForm). */
+  const [confirmCode, setConfirmCode] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [fromLink, setFromLink] = useState(false);
@@ -370,6 +389,8 @@ export function WwtbGate({ base, children }: { base: string; children: ReactNode
   }, [fromLink, sb]);
 
   const signOut = useCallback(() => {
+    // A team code is personal: don't leave it in the browser for the next person to sign in.
+    storeCode(null);
     void sb?.auth.signOut().then(() => window.location.assign(base || '/'));
   }, [sb, base]);
 
@@ -390,8 +411,13 @@ export function WwtbGate({ base, children }: { base: string; children: ReactNode
     [base, signOut],
   );
 
-  const onSignedIn = useCallback(
-    (u: User) => {
+  /**
+   * After signing in. A saved team code is redeemed straight away only right after joining with
+   * it (JoinForm: the person just typed that code to make this account); after a plain sign-in it
+   * is shown for them to confirm, so a code saved from a link isn't spent on whoever signs in.
+   */
+  const afterSignIn = useCallback(
+    (u: User, justJoined: boolean) => {
       if (!api) return;
       setUser(u);
       setPhase('checking');
@@ -399,13 +425,16 @@ export function WwtbGate({ base, children }: { base: string; children: ReactNode
         try {
           if (await enter(api, u)) return;
           const saved = readStoredCode();
-          if (saved) {
+          if (saved && justJoined) {
             const r = await api.redeemCode(saved);
             if (r.ok && (await enter(api, u))) return;
             if (!r.ok) {
               storeCode(null);
               setCodeError(r.error ?? null);
             }
+          } else if (saved) {
+            setCode(saved);
+            setConfirmCode(true);
           }
           setPhase('denied');
         } catch (e) {
@@ -416,13 +445,18 @@ export function WwtbGate({ base, children }: { base: string; children: ReactNode
     },
     [api, enter],
   );
+  const onSignedIn = useCallback((u: User) => afterSignIn(u, false), [afterSignIn]);
+  const onJoined = useCallback((u: User) => afterSignIn(u, true), [afterSignIn]);
 
   const redeem = useCallback(
     async (typed: string): Promise<string | null> => {
       if (!api || !user) return 'Sign in first.';
       try {
         const r = await api.redeemCode(formatCode(typed));
-        if (!r.ok) return r.error ?? 'That code doesn’t work.';
+        if (!r.ok) {
+          setConfirmCode(false);
+          return r.error ?? 'That code doesn’t work.';
+        }
         if (await enter(api, user)) return null;
         return 'That code worked, but the board didn’t open. Reload the page.';
       } catch (e) {
@@ -434,11 +468,11 @@ export function WwtbGate({ base, children }: { base: string; children: ReactNode
 
   if (phase === 'ready' && ctx) return <WwtbContext.Provider value={ctx}>{children}</WwtbContext.Provider>;
   if (phase === 'auth') return <SignInCard sb={sb} onSignedIn={onSignedIn} code={code} onCreate={() => setPhase('join')} />;
-  if (phase === 'join') return <JoinForm key={code} sb={sb} initialCode={code} onJoined={onSignedIn} onBack={() => setPhase('auth')} />;
+  if (phase === 'join') return <JoinForm key={code} sb={sb} initialCode={code} onJoined={onJoined} onBack={() => setPhase('auth')} />;
   return (
     <Card>
       {phase === 'checking' ? <p className="ds">Checking the roster…</p> : null}
-      {phase === 'denied' ? <CodeForm who={user?.email ?? null} initial={code} error={codeError} onRedeem={redeem} onSignOut={signOut} /> : null}
+      {phase === 'denied' ? <CodeForm who={user?.email ?? null} initial={code} error={codeError} confirm={confirmCode} onRedeem={redeem} onSignOut={signOut} /> : null}
       {phase === 'error' ? (
         <>
           <div role="alert" className="nt err">

@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { TOPICS } from '@poddn/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { POST as alexaPost } from '@/app/api/alexa/route';
 import { handleAlexa } from '@/lib/alexa/handler';
 import { decodeToken, encodeToken, TOKEN_MAX } from '@/lib/alexa/token';
 import { envelope, fakeStore, intent, LINKED_ALEXA_USER, SITE, USER_ID } from './helpers';
@@ -48,6 +50,37 @@ describe('Alexa skill', () => {
     expect(res.response.outputSpeech).toBeUndefined();
     expect(res.response.shouldEndSession).toBeUndefined();
     expect(playDirective(res).playBehavior).toBe('REPLACE_ALL');
+  });
+
+  it('PlaybackController.Play for a pod that is gone still answers with directives only', async () => {
+    const gone = '00000000-0000-4000-9000-000000000999';
+    const token = encodeToken({ mode: 'for_you', topic: null, current: gone, recent: [] });
+    const res = await handleAlexa(envelope({ type: 'PlaybackController.PlayCommandIssued' }, { token }), { store: fakeStore(), siteUrl: SITE });
+    expect(res.response.outputSpeech).toBeUndefined();
+    expect(res.response.card).toBeUndefined();
+    expect(res.response.reprompt).toBeUndefined();
+    expect(res.response.shouldEndSession).toBeUndefined();
+    expect(decodeToken(playDirective(res).audioItem.stream.token)!.current).not.toBe(gone);
+  });
+
+  it('PlaybackController.Play with nothing left to play returns an empty directives-only response', async () => {
+    const gone = '00000000-0000-4000-9000-000000000999';
+    const token = encodeToken({ mode: 'for_you', topic: null, current: gone, recent: [] });
+    const res = await handleAlexa(envelope({ type: 'PlaybackController.PlayCommandIssued' }, { token }), { store: fakeStore({ feed: async () => [] }), siteUrl: SITE });
+    expect(res).toEqual({ version: '1.0', response: {} });
+  });
+
+  it('suggests only topics that exist', async () => {
+    const names = TOPICS.map((t) => t.name.toLowerCase());
+    const unknown = await handleAlexa(envelope(intent('PlayTopicIntent', { topic: { value: 'astrophysics' } })), { store: fakeStore(), siteUrl: SITE });
+    for (const n of names) expect(unknown.response.outputSpeech?.ssml).toContain(n);
+    const help = await handleAlexa(envelope(intent('AMAZON.HelpIntent')), { store: fakeStore(), siteUrl: SITE });
+    const fallback = await handleAlexa(envelope(intent('AMAZON.FallbackIntent')), { store: fakeStore(), siteUrl: SITE });
+    for (const res of [unknown, help, fallback]) {
+      const spoken = `${res.response.outputSpeech?.ssml} ${res.response.reprompt?.outputSpeech.ssml ?? ''}`;
+      expect(spoken).not.toMatch(/\b(tech|technology|sports|storytime|relationships)\b/);
+    }
+    expect(help.response.outputSpeech?.ssml).toContain(names.at(-1)!);
   });
 
   it('Previous goes back through history', async () => {
@@ -131,5 +164,35 @@ describe('Alexa skill', () => {
     expect(t.length).toBeLessThanOrEqual(TOKEN_MAX);
     expect(decodeToken(t)!.recent.length).toBeGreaterThan(5);
     expect(decodeToken('garbage')).toBeNull();
+  });
+});
+
+describe('Alexa endpoint: skill id check', () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const call = () => alexaPost(new Request(`${SITE}/api/alexa`, { method: 'POST', body: JSON.stringify(envelope({ type: 'SessionEndedRequest' })) }));
+  const setup = (env: Record<string, string>) => {
+    vi.stubEnv('ALEXA_VERIFY_SIGNATURE', 'false');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');
+    vi.stubEnv('ALEXA_SKILL_ID', '');
+    vi.stubEnv('VERCEL_ENV', '');
+    for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+  };
+
+  it('fails closed in production when ALEXA_SKILL_ID is unset', async () => {
+    const silent = vi.spyOn(console, 'error').mockImplementation(() => {});
+    setup({ NODE_ENV: 'production' });
+    expect((await call()).status).toBe(503);
+    setup({ NODE_ENV: 'development', VERCEL_ENV: 'production' });
+    expect((await call()).status).toBe(503);
+    silent.mockRestore();
+  });
+
+  it('stays permissive in development, and checks the id when it is set', async () => {
+    setup({ NODE_ENV: 'development' });
+    expect((await call()).status).toBe(200);
+    setup({ NODE_ENV: 'production', ALEXA_SKILL_ID: 'amzn1.ask.skill.test' });
+    expect((await call()).status).toBe(200);
+    setup({ NODE_ENV: 'production', ALEXA_SKILL_ID: 'amzn1.ask.skill.other' });
+    expect((await call()).status).toBe(400);
   });
 });
