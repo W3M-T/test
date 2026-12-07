@@ -36,3 +36,13 @@ export async function fetchOwnHandle(sb: RpcClient, userId: string): Promise<str
   const { data } = await sb.rpc('get_profile', { p_handle: userId });
   return (data as { handle?: string } | null)?.handle ?? null;
 }
+
+/** Did this account ever sign in with Apple? (Supabase lists linked providers on the user.) */
+export function usesAppleSignIn(user: { app_metadata?: { providers?: unknown }; identities?: { provider: string }[] | null }): boolean {
+  const providers = Array.isArray(user.app_metadata?.providers) ? (user.app_metadata.providers as unknown[]) : [];
+  return providers.includes('apple') || (user.identities ?? []).some((i) => i.provider === 'apple');
+}
+
+/** Apple's guidance (TN3194) for ending Sign in with Apple for an app after the account is deleted. */
+export const APPLE_STOP_USING =
+  'You signed in with Apple. After deleting, also remove Poddn from your Apple ID: on your iPhone, open Settings → your name → Sign-In & Security → Sign in with Apple → Poddn → Stop Using Apple ID.';

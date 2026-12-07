@@ -11,6 +11,7 @@
  */
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { GoogleButton } from '@/components/auth/GoogleButton';
 import { SignInPanel } from '@/components/SignInPanel';
 import { postJson } from '@/lib/auth-client';
 import { browserSupabase } from '@/lib/client-data';
@@ -57,6 +58,17 @@ function takeCodeFromUrl(): string {
   }
 }
 
+/**
+ * "Continue with Google" on the sign-in card is for people who already have a Poddn account: a
+ * Google login with no account is stopped here instead of being signed up, and pointed to joining
+ * with a code (where Google is offered too). This keeps the page honest; access itself is decided
+ * by the database (the roster), whatever account someone has.
+ */
+export async function existingAccountOnly(idToken: string): Promise<string | null> {
+  const res = await postJson('/api/auth/wwtb-join', { step: 'google', idToken });
+  return res.ok ? null : (res.error ?? 'Google sign-in didn’t work. Try again.');
+}
+
 function Title() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center' }}>
@@ -96,7 +108,7 @@ export function SignInCard({ sb, onSignedIn, code = '', onCreate }: { sb: Supaba
         <p className="ds">Use your Poddn account.</p>
       </div>
       <CodeSaved code={code} />
-      {sb ? <SignInPanel sb={sb} onSignedIn={onSignedIn} /> : <div className="nt err">Supabase isn’t configured for this deployment.</div>}
+      {sb ? <SignInPanel sb={sb} onSignedIn={onSignedIn} google googlePrecheck={existingAccountOnly} /> : <div className="nt err">Supabase isn’t configured for this deployment.</div>}
       {sb && onCreate ? (
         <p className="t3" style={{ fontSize: 14, textAlign: 'center', margin: 0 }}>
           Have a team code?{' '}
@@ -125,6 +137,16 @@ export function JoinForm({ sb, initialCode = '', onJoined, onBack }: {
   const [error, setError] = useState<string | null>(null);
   const [field, setField] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Email + password: the address the 6-digit code went to (then the code is entered here). */
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [otp, setOtp] = useState('');
+
+  const problem = (res: { error?: string; field?: string; suggestions?: string[] }) => {
+    setField(res.field ?? null);
+    if (res.field === 'code') setName(null);
+    const tip = Array.isArray(res.suggestions) && res.suggestions.length ? ` Try @${res.suggestions[0]}.` : '';
+    return (res.error ?? 'That didn’t work. Try again.') + tip;
+  };
 
   const check = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -137,25 +159,29 @@ export function JoinForm({ sb, initialCode = '', onJoined, onBack }: {
     setHandle(String(res.handle ?? ''));
   };
 
+  // Email + password: an unconfirmed account and an emailed 6-digit code. The team code waits in
+  // this browser; once the email code is confirmed and they're signed in, the gate redeems it.
   const join = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sb) return;
     setBusy(true);
     setError(null);
     setField(null);
     const res = await postJson('/api/auth/wwtb-join', { step: 'join', code: formatCode(code), email, password, handle });
-    if (!res.ok) {
-      setBusy(false);
-      setField(res.field ?? null);
-      if (res.field === 'code') setName(null);
-      const tip = Array.isArray(res.suggestions) && res.suggestions.length ? ` Try @${res.suggestions[0]}.` : '';
-      return setError((res.error ?? 'That didn’t work. Try again.') + tip);
-    }
-    storeCode(null);
-    const { data, error: err } = await sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    setBusy(false);
+    if (!res.ok) return setError(problem(res));
+    storeCode(formatCode(code));
+    setSentTo(String(res.email ?? email.trim().toLowerCase()));
+  };
+
+  const confirm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sb || !sentTo) return;
+    setBusy(true);
+    setError(null);
+    const { data, error: err } = await sb.auth.verifyOtp({ email: sentTo, token: otp.trim(), type: 'signup' });
     if (err || !data.user) {
       setBusy(false);
-      return setError('Your account is ready. Sign in with your email and password.');
+      return setError(err?.message && /expired|invalid/i.test(err.message) ? 'That code is wrong or has expired. Check the latest email.' : (err?.message ?? 'That code didn’t work.'));
     }
     onJoined(data.user);
   };
@@ -164,7 +190,7 @@ export function JoinForm({ sb, initialCode = '', onJoined, onBack }: {
     <Card>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <h1 className="h1">{name ? `Hi ${name}` : 'Join with your team code'}</h1>
-        <p className="ds">{name ? 'Your code works. Set up your login and you’re on the board.' : 'Enter the code the admin sent you.'}</p>
+        <p className="ds">{name ? 'Your code works. Join with Google, or with your email and a password.' : 'Enter the code the admin sent you.'}</p>
       </div>
       {error ? (
         <div role="alert" className="nt err">
@@ -181,35 +207,71 @@ export function JoinForm({ sb, initialCode = '', onJoined, onBack }: {
             {busy ? 'Checking…' : 'Continue'}
           </button>
         </form>
-      ) : (
-        <form onSubmit={join} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      ) : sentTo ? (
+        <form onSubmit={confirm} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <p className="ds" style={{ margin: 0 }}>
+            We emailed a 6-digit code to <b>{sentTo}</b>. Enter it to confirm your email and join the board.
+          </p>
           <div className="fld">
-            <label htmlFor="join-email">Email</label>
-            <input id="join-email" className="in" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={field === 'email' || undefined} />
+            <label htmlFor="join-otp">Email code</label>
+            <input id="join-otp" className="in" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={10} required value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} style={{ letterSpacing: '.3em', fontWeight: 700 }} />
           </div>
+          <button type="submit" className="btn bp bw" disabled={busy || otp.length < 6 || !sb}>
+            {busy ? 'Checking…' : 'Confirm and join'}
+          </button>
+          <button type="button" className="btn bg bw" onClick={() => { setSentTo(null); setOtp(''); }}>
+            Use a different email
+          </button>
+        </form>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="fld">
             <label htmlFor="join-handle">Username</label>
             <input id="join-handle" className="in" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={24} value={handle} onChange={(e) => setHandle(e.target.value)} aria-invalid={field === 'handle' || undefined} />
             <span className="t3" style={{ fontSize: 13 }}>Your Poddn username. You can keep this one.</span>
           </div>
-          <div className="fld">
-            <label htmlFor="join-password">Password</label>
-            <div style={{ position: 'relative' }}>
-              <input id="join-password" className="in" type={show ? 'text' : 'password'} autoComplete="new-password" required minLength={8} maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={field === 'password' || undefined} style={{ width: '100%', paddingRight: 64 }} />
-              <button type="button" className="lk" onClick={() => setShow(!show)} style={{ position: 'absolute', right: 12, top: 0, bottom: 0, minHeight: 0, background: 'none', border: 0, cursor: 'pointer', color: 'rgba(255,255,255,.76)' }}>
-                {show ? 'Hide' : 'Show'}
-              </button>
+          <GoogleButton
+            sb={sb}
+            text="signup_with"
+            // The server checks the code and the Google login, creates the account with the username
+            // above and links it to the roster row (or removes it again); then this signs in.
+            precheck={async (idToken) => {
+              setError(null);
+              const res = await postJson('/api/auth/wwtb-join', { step: 'join-google', code: formatCode(code), idToken, handle });
+              if (res.ok) {
+                storeCode(null);
+                return null;
+              }
+              return problem(res);
+            }}
+            onSignedIn={onJoined}
+            onError={setError}
+          />
+          <span className="t3" style={{ fontSize: 13, textAlign: 'center' }}>or use your email</span>
+          <form onSubmit={join} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="fld">
+              <label htmlFor="join-email">Email</label>
+              <input id="join-email" className="in" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={field === 'email' || undefined} />
             </div>
-            <span className="t3" style={{ fontSize: 13 }}>At least 8 characters.</span>
-          </div>
-          <button type="submit" className="btn bp bw" disabled={busy || !sb}>
-            {busy ? 'Setting up…' : 'Join the board'}
-          </button>
+            <div className="fld">
+              <label htmlFor="join-password">Password</label>
+              <div style={{ position: 'relative' }}>
+                <input id="join-password" className="in" type={show ? 'text' : 'password'} autoComplete="new-password" required minLength={8} maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={field === 'password' || undefined} style={{ width: '100%', paddingRight: 64 }} />
+                <button type="button" className="lk" onClick={() => setShow(!show)} style={{ position: 'absolute', right: 12, top: 0, bottom: 0, minHeight: 0, background: 'none', border: 0, cursor: 'pointer', color: 'rgba(255,255,255,.76)' }}>
+                  {show ? 'Hide' : 'Show'}
+                </button>
+              </div>
+              <span className="t3" style={{ fontSize: 13 }}>At least 8 characters. We’ll email you a code to confirm it’s your address.</span>
+            </div>
+            <button type="submit" className="btn bg bw" disabled={busy || !sb}>
+              {busy ? 'Sending code…' : 'Email me a code'}
+            </button>
+          </form>
           <p className="t3" style={{ fontSize: 12.5, margin: 0, textAlign: 'center' }}>
             This creates your Poddn account. By joining you agree to Poddn’s <a href="https://poddn.com/terms" target="_blank" rel="noreferrer">Terms</a> and{' '}
             <a href="https://poddn.com/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.
           </p>
-        </form>
+        </div>
       )}
       <button type="button" className="btn bg bw" onClick={onBack}>
         I already have a Poddn account

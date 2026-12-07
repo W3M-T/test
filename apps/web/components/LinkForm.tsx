@@ -53,6 +53,8 @@ export function LinkForm({ initialCode = '' }: { initialCode?: string }) {
           sb={browserSupabase()!}
           next={`/link${code ? `?code=${code}` : ''}`}
           intro="First, log in to the account you want this device on."
+          google
+          finishSetup
           onSignedIn={() => { setStep('code'); setNote({ kind: 'ok', text: 'Logged in. Now enter the code from your device.' }); }}
         />
       )}

@@ -78,8 +78,21 @@ export function createSupabaseApi(sb: SupabaseClient): PoddnApi {
       if (!p) throw new Error('Profile not found.');
       return p;
     },
+    async signInWithIdToken({ provider, token, nonce }) {
+      const { data, error } = await sb.auth.signInWithIdToken({ provider, token, ...(nonce ? { nonce } : {}) });
+      if (error || !data.user) throw new Error(error?.message ?? 'Signing in didn’t work. Try again.');
+      const p = await profileById(data.user.id);
+      if (!p) throw new Error('Profile not found.');
+      return p;
+    },
     async signOut() {
       await sb.auth.signOut();
+    },
+    async signInProviders() {
+      const user = (await sb.auth.getUser()).data.user;
+      if (!user) return [];
+      const listed = Array.isArray(user.app_metadata?.providers) ? (user.app_metadata.providers as string[]) : [];
+      return [...new Set([...listed, ...(user.identities ?? []).map((i) => i.provider)])];
     },
     async updateProfile(patch: ProfilePatch) {
       const id = await requireUid();

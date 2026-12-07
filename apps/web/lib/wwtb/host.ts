@@ -53,7 +53,11 @@ export const WWTB_HEADERS: Record<string, string> = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
 };
 
-/** A strict CSP for WWTB pages: scripts only with this request's nonce; data only from Supabase. */
+/**
+ * A strict CSP for WWTB pages: scripts only with this request's nonce (Google's sign-in script is
+ * loaded by our own nonced code, which 'strict-dynamic' allows); data only from Supabase, plus
+ * accounts.google.com for the "Continue with Google" button's frame, styles and token request.
+ */
 export function wwtbCsp(nonce: string, supabaseUrl: string, opts: { dev?: boolean; https?: boolean } = {}): string {
   let supa = '';
   try {
@@ -65,10 +69,11 @@ export function wwtbCsp(nonce: string, supabaseUrl: string, opts: { dev?: boolea
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${opts.dev ? " 'unsafe-eval'" : ''}`,
-    "style-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    `connect-src 'self'${supa}`,
+    `connect-src 'self'${supa} https://accounts.google.com/gsi/`,
+    'frame-src https://accounts.google.com/gsi/',
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",

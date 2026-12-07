@@ -30,7 +30,7 @@ export function AccountFrame({ eyebrow, title, danger, demoNote, info, children 
       {!sb ? (
         <div className="notice">{demoNote}</div>
       ) : !ctx ? (
-        <SignInPanel sb={sb} onSignedIn={onSignedIn} intro="Log in to your Poddn account to continue." />
+        <SignInPanel sb={sb} onSignedIn={onSignedIn} intro="Log in to your Poddn account to continue." google finishSetup />
       ) : (
         <>
           <p className="faint" style={{ margin: 0, fontSize: 13.5 }}>

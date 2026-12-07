@@ -2,6 +2,7 @@ import { NextRequest, type NextResponse } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
 import { ageFrom, birthdateProblem, callbackUrl, friendlyAuthError, loginHref, safeNext } from '@/lib/auth';
 import { handleAuthCallback, type CallbackAuth } from '@/lib/auth-callback';
+import { googleClientId } from '@/lib/google-auth';
 
 describe('safeNext (no open redirects after sign-in)', () => {
   it('keeps same-site paths with their query', () => {
@@ -100,6 +101,25 @@ describe('GET /auth/callback', () => {
     expect(res.headers.get('set-cookie')).toContain('sb-test-auth-token=session');
   });
 
+  it('on wwtb.poddn.com (Continue with Google), goes back to the board, not Poddn’s /login', async () => {
+    const { auth, factory } = fake();
+    const wreq = (q: string) => new NextRequest(`https://wwtb.poddn.com/auth/callback?${q}`, { headers: { host: 'wwtb.poddn.com' } });
+    let res = await handleAuthCallback(wreq('code=abc&next=%2Frundown'), factory);
+    expect(auth.exchangeCodeForSession).toHaveBeenCalledWith('abc');
+    expect(location(res).href).toBe('https://wwtb.poddn.com/rundown');
+    expect(res.headers.get('set-cookie')).toContain('sb-test-auth-token=session');
+    res = await handleAuthCallback(wreq('code=abc'), factory);
+    expect(location(res).href).toBe('https://wwtb.poddn.com/');
+    res = await handleAuthCallback(wreq('error=access_denied'), factory);
+    expect(location(res).href).toBe('https://wwtb.poddn.com/');
+    // a password-reset link still goes to the reset page (it exists on the WWTB host)
+    res = await handleAuthCallback(wreq('token_hash=th&type=recovery&next=%2F'), factory);
+    expect(location(res).pathname).toBe('/reset-password');
+    expect(location(res).searchParams.get('next')).toBe('/');
+    res = await handleAuthCallback(wreq('type=recovery&error=expired'), factory);
+    expect(location(res).pathname).toBe('/forgot-password');
+  });
+
   it('verifies a token_hash link', async () => {
     const { auth, factory } = fake();
     const res = await handleAuthCallback(req('token_hash=th&type=magiclink'), factory);
@@ -161,5 +181,13 @@ describe('GET /auth/callback', () => {
   it('explains when Supabase is not configured', async () => {
     const res = await handleAuthCallback(req('code=abc'), () => null);
     expect(location(res).searchParams.get('error')).toMatch(/configured/);
+  });
+});
+
+describe('Continue with Google', () => {
+  it('uses the Poddn web client ID unless overridden or switched off', () => {
+    expect(googleClientId({ v: undefined })).toMatch(/^72373325976-.*\.apps\.googleusercontent\.com$/);
+    expect(googleClientId({ v: 'other.apps.googleusercontent.com' })).toBe('other.apps.googleusercontent.com');
+    expect(googleClientId({ v: 'off' })).toBeNull();
   });
 });

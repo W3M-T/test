@@ -8,7 +8,7 @@ export {
 } from '@poddn/core';
 
 /** Shown as "Last updated" on every legal page. Change it whenever a policy changes. */
-export const LEGAL_UPDATED = 'December 6, 2026';
+export const LEGAL_UPDATED = 'December 7, 2026';
 export const LEGAL = {
   /** Account deletion: public immediately; storage purged within this many days. */
   deletionPurgeDays: 30,
@@ -38,7 +38,7 @@ export const PROCESSORS = [
   { name: 'Resend', purpose: 'Sending account emails (confirmation and password-reset codes)' },
   { name: 'OpenAI', purpose: 'Speech-to-text transcription, automated content moderation, and suggesting titles, categories and tags from transcripts' },
   { name: 'Expo', purpose: 'Push notification delivery and app updates' },
-  { name: 'Apple / Google', purpose: 'Push notification delivery to your phone' },
+  { name: 'Apple / Google', purpose: 'Push notification delivery to your phone, and Sign in with Apple / Google if you choose it' },
   { name: 'Amazon (Alexa)', purpose: 'Only if you use the Poddn Alexa skill' },
   { name: 'Sentry', purpose: 'Crash and error reports (if enabled)' },
 ] as const;

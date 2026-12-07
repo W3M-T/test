@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { LEGAL } from '@/lib/legal';
-import { handlesMatch, requestAccountDeletion } from '@/lib/account';
+import { APPLE_STOP_USING, handlesMatch, requestAccountDeletion, usesAppleSignIn } from '@/lib/account';
 import { AccountFrame } from './AccountFrame';
 
 export function DeleteAccount() {
@@ -13,7 +13,7 @@ export function DeleteAccount() {
       demoNote={<>This is a demo deployment, so there are no real accounts to delete. On the live site you log in, type your username to confirm, and the account is deleted.</>}
       info={<DeletionInfo />}
     >
-      {({ sb, handle }) => <DeleteForm sb={sb} handle={handle} />}
+      {({ sb, user, handle }) => <DeleteForm sb={sb} handle={handle} apple={usesAppleSignIn(user)} />}
     </AccountFrame>
   );
 }
@@ -36,7 +36,7 @@ function DeletionInfo() {
   );
 }
 
-function DeleteForm({ sb, handle }: { sb: Parameters<typeof requestAccountDeletion>[0] & { auth: { signOut: () => Promise<unknown> } }; handle: string | null }) {
+function DeleteForm({ sb, handle, apple = false }: { sb: Parameters<typeof requestAccountDeletion>[0] & { auth: { signOut: () => Promise<unknown> } }; handle: string | null; apple?: boolean }) {
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +46,7 @@ function DeleteForm({ sb, handle }: { sb: Parameters<typeof requestAccountDeleti
     return (
       <div className="notice ok" role="status">
         Your account is deleted. Your profile and posts are gone from Poddn now, and the remaining files and records are purged within {LEGAL.deletionPurgeDays} days. You’ve been signed out.
+        {apple && <p style={{ margin: '8px 0 0' }}>{APPLE_STOP_USING}</p>}
       </div>
     );
   }
@@ -64,6 +65,7 @@ function DeleteForm({ sb, handle }: { sb: Parameters<typeof requestAccountDeleti
 
   return (
     <>
+      {apple && <div className="notice" role="note">{APPLE_STOP_USING}</div>}
       <div className="field">
         <label htmlFor="confirm-handle">Type <b>{handle ? `@${handle}` : 'your username'}</b> to confirm</label>
         <input id="confirm-handle" className="input" autoComplete="off" autoCapitalize="none" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={handle ?? 'username'} />
