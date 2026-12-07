@@ -31,6 +31,8 @@ import type { ConversationTab } from '@/lib/conversation';
 import { onReplyLive } from '@/lib/pending-replies';
 import { ampAt, Aurora, topicHue, VoiceOrb } from './Visuals';
 
+const INTRO_KEY = 'poddn.listenIntroSeen';
+
 type Tab = Exclude<FeedMode, 'topic'>;
 const TABS: { mode: Tab; label: string }[] = [
   { mode: 'following', label: 'Following' },
@@ -133,6 +135,19 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   const [items, setItems] = useState<BlurbCard[]>(initial);
   const [active, setActive] = useState(0);
   const [started, setStarted] = useState(false);
+  /** The "how to browse" tip on the start overlay shows once per browser. null until storage is read,
+   *  so a returning listener never sees it flash in before hydration. */
+  const [introSeen, setIntroSeen] = useState<boolean | null>(null);
+  useEffect(() => {
+    let seen = false;
+    try { seen = localStorage.getItem(INTRO_KEY) === '1'; } catch { /* storage blocked: show it */ }
+    setIntroSeen(seen);
+  }, []);
+  useEffect(() => {
+    if (!started || introSeen !== false) return;
+    try { localStorage.setItem(INTRO_KEY, '1'); } catch { /* storage blocked */ }
+    setIntroSeen(true);
+  }, [started, introSeen]);
   const [narrator, setNarrator] = useState(false);
   /** Narrator + voice buttons only on headsets/glasses (lib/device.ts). Keys N and V work everywhere. */
   const handsFree = useHandsFreeDevice();
@@ -665,11 +680,13 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
           <div className="glass panel">
             <button className="big-play" onClick={() => setStarted(true)} aria-label="Start listening"><PlayIcon size={34} /></button>
             <h2>Start listening</h2>
-            <p>
-              {handsFree
-                ? <>Swipe or use ↑ ↓ to move between voices. Press <kbd>V</kbd> or the mic and say “next”, “like that” or “who is this”.</>
-                : <>Swipe or scroll to move between voices. Like what you hear, or tap Record to add your own.</>}
-            </p>
+            {introSeen === false && (
+              <p>
+                {handsFree
+                  ? <>Swipe or use ↑ ↓ to move between voices. Press <kbd>V</kbd> or the mic and say “next”, “like that” or “who is this”.</>
+                  : <>Swipe or scroll to move between voices. Like what you hear, or tap Record to add your own.</>}
+              </p>
+            )}
           </div>
         </div>
       )}
