@@ -93,17 +93,23 @@
 - **App:** they go through the existing onboarding screen.
 
 ### WWTB
-- **New members:** still team-code only.
-- **Sign up with Google (join form):** offered only after a code checks out. `POST /api/auth/wwtb-join {step: 'join-google'}` does the work on the server:
-  - verifies the Google token against Google's keys (JWKS);
-  - creates the account with the typed username and no password;
-  - links it to the roster row, or deletes it again if the code was used in the meantime.
-  - Then the browser signs in with the same token, which Supabase links by the verified email.
-- **Existing members:** can use "Continue with Google" on the sign-in card.
-  - The server first checks, with the same local verification, that a confirmed Poddn account has that Google email. If not, it points them to joining with a code instead of signing them up. It has its own rate limit (`wwtb_google`).
+**Signing in:** email or username and password, or "Continue with Google".
+- Google here is for existing accounts. The server verifies the token locally against Google's keys (JWKS) and checks that a confirmed Poddn account has that Google email.
+  - If none does, it points to joining with a code instead of signing them up. It has its own rate limit (`wwtb_google`).
   - That check is a courtesy in the page. The real guard is the database: `wwtb.viewer()` and the roster decide what any account can see.
+
+**Joining:** the team code first, then either of two ways (`POST /api/auth/wwtb-join`).
+- **Sign up with Google (the main path, `join-google`).** The server:
+  - verifies the Google token and the code;
+  - creates the account confirmed, since Google verified the email, with the typed username and no password;
+  - links it to the roster row, or deletes it again if the code was used in the meantime.
+  - Then the browser signs in with the same token.
+- **Email and password (`join`).** It proves the email first:
+  - The server creates an *unconfirmed* account (`generateLink` signup) and emails the usual 6-digit code. Its one-tap link goes to `wwtb.poddn.com/auth/callback`.
+  - The browser keeps the team code, confirms with `verifyOtp`, and the code is redeemed only once the person is signed in.
+  - No typed email is ever created confirmed.
+  - An existing never-confirmed sign-up for that email is left alone, not deleted.
 - **Callback:** on the WWTB host, `/auth/callback` returns to the board, except password-reset links, which still go to `/reset-password`.
-- **On hold (Jonathan's decision):** team-code join with email and password creates confirmed accounts without proving the email belongs to the person. With Google/Apple auto-linking, a code holder could pre-create someone else's account. Options: Google-only join, or adding the emailed 6-digit code to password join.
 
 ### Settings
 | Where | Variable | Value |

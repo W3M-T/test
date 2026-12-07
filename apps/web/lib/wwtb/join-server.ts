@@ -4,6 +4,7 @@ import { authServerDeps } from '@/lib/auth-server/supabase';
 import { serverEnv } from '@/lib/env';
 import { googleClientId } from '@/lib/google-auth';
 import { verifyGoogleIdToken } from '@/lib/google-verify';
+import { DEFAULT_WWTB_HOST } from './host';
 import type { WwtbJoinDeps } from './join';
 
 export function wwtbJoinDeps(): WwtbJoinDeps | null {
@@ -18,6 +19,9 @@ export function wwtbJoinDeps(): WwtbJoinDeps | null {
     accountStatus: base.accountStatus,
     checkHandle: base.checkHandle,
     deleteUser: base.deleteUser,
+    createUnconfirmedUser: base.createUnconfirmedUser,
+    send: base.send,
+    wwtbOrigin: `https://${DEFAULT_WWTB_HOST}`,
     async allow(kind, keyHash, ipHash, perKey, perIp) {
       const { data, error } = await admin.rpc('auth_attempt_allowed', { p_kind: kind, p_key_hash: keyHash, p_ip_hash: ipHash, p_per_key: perKey, p_per_ip: perIp });
       if (error) { log(`allow: ${error.message}`); return false; } // codes stay guarded if the throttle breaks
@@ -28,9 +32,9 @@ export function wwtbJoinDeps(): WwtbJoinDeps | null {
       if (error) throw new Error(`wwtb_peek_code: ${error.message}`);
       return (data as string | null) ?? null;
     },
-    async createConfirmedUser({ email, password, handle }) {
-      // No password for a Google join: that account signs in with Google.
-      const { data, error } = await admin.auth.admin.createUser({ email, ...(password ? { password } : {}), email_confirm: true, user_metadata: { handle } });
+    async createConfirmedUser({ email, handle }) {
+      // Google joins only (the email is verified by Google); no password: it signs in with Google.
+      const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { handle } });
       if (error || !data.user) {
         const code = (error as { code?: string } | null)?.code ?? '';
         const msg = error?.message ?? 'no user returned';
