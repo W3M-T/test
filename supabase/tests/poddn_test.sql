@@ -180,8 +180,10 @@ begin
   assert (select count(*) from public.get_profile_blurbs('00000000-0000-0000-0000-00000000000b', 'saved')) = 1, 'own saved';
   assert ((public.get_profile('maya')) ->> 'viewer_follows')::boolean, 'profile viewer_follows';
   assert (select count(*) from public.search_profiles('may')) = 2, 'profile search';
-  -- Completed listens drop out of For You.
-  assert (select count(*) from public.get_feed('for_you') where id = '10000000-0000-0000-0000-000000000001') = 0, 'completed excluded';
+  -- Completed listens stay in For You, behind everything not yet heard.
+  assert (select count(*) from public.get_feed('for_you') where id = '10000000-0000-0000-0000-000000000001') = 1, 'heard pod still in the feed';
+  assert (select array_position(array_agg(id), '10000000-0000-0000-0000-000000000001') from public.get_feed('for_you'))
+    = (select count(*) from public.get_feed('for_you')), 'heard pod at the back';
 end $$;
 
 -- Voice reply (duet) to Maya's blurb
