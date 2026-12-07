@@ -49,12 +49,12 @@ describe('WWTB host routing', () => {
     for (const p of ['/_next/static/x.js', '/api/auth/login', '/api/auth/wwtb-join', '/auth/callback', '/forgot-password', '/reset-password']) expect(wwtbRewritePath(p)).toBeNull();
   });
 
-  it('proxy: rewrites with noindex, no-referrer, no-store and a nonce CSP on wwtb.poddn.com', () => {
+  it('proxy: rewrites with noindex, origin-only referrers, no-store and a nonce CSP on wwtb.poddn.com', () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://abc.supabase.co');
     const res = proxy(req('https://wwtb.poddn.com/rundown', { host: 'wwtb.poddn.com' }));
     expect(res.headers.get('x-middleware-rewrite')).toBe('https://wwtb.poddn.com/wwtb/rundown');
     expect(res.headers.get('x-robots-tag')).toBe('noindex, nofollow, noarchive');
-    expect(res.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
     expect(res.headers.get('cache-control')).toMatch(/no-store/);
     expect(res.headers.get('strict-transport-security')).toMatch(/max-age=/);
     const csp = res.headers.get('content-security-policy')!;
@@ -102,7 +102,7 @@ describe('WWTB host routing', () => {
     expect(wwtbMeta.robots).toMatchObject({ index: false, follow: false });
     expect(wwtbMeta.openGraph).toBeNull();
     expect(wwtbMeta.twitter).toBeNull();
-    expect(wwtbMeta.referrer).toBe('no-referrer');
+    expect(wwtbMeta.referrer).toBe('strict-origin-when-cross-origin');
   });
 
   it('CSP has no unsafe-inline scripts and only talks to Supabase (and Google sign-in)', () => {

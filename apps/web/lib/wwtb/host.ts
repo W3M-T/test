@@ -45,7 +45,9 @@ export function wwtbBase(host: string | null | undefined): string {
 /** Security headers on every WWTB response. */
 export const WWTB_HEADERS: Record<string, string> = {
   'X-Robots-Tag': 'noindex, nofollow, noarchive',
-  'Referrer-Policy': 'no-referrer',
+  // Not no-referrer: Google's sign-in frame must see the page's origin. Cross-site requests still
+  // get only the origin (no path or ?code=).
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Cache-Control': 'no-store, max-age=0',
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
