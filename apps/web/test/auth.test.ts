@@ -112,6 +112,12 @@ describe('GET /auth/callback', () => {
     expect(location(res).href).toBe('https://wwtb.poddn.com/');
     res = await handleAuthCallback(wreq('error=access_denied'), factory);
     expect(location(res).href).toBe('https://wwtb.poddn.com/');
+    // a password-reset link still goes to the reset page (it exists on the WWTB host)
+    res = await handleAuthCallback(wreq('token_hash=th&type=recovery&next=%2F'), factory);
+    expect(location(res).pathname).toBe('/reset-password');
+    expect(location(res).searchParams.get('next')).toBe('/');
+    res = await handleAuthCallback(wreq('type=recovery&error=expired'), factory);
+    expect(location(res).pathname).toBe('/forgot-password');
   });
 
   it('verifies a token_hash link', async () => {

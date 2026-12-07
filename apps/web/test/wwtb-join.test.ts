@@ -15,7 +15,7 @@ function fakeDeps(over: Partial<WwtbJoinDeps> = {}) {
     accountStatus: async (e) => users[e] ?? null,
     checkHandle: async (h) => (h === 'jason' ? { handle: h, available: false, reason: 'That username is taken.', suggestions: ['jason.wwtb'] } : { handle: h, available: true, reason: null, suggestions: [] }),
     createConfirmedUser: async (p) => {
-      calls.push(`create:${p.email}:${p.handle}`);
+      calls.push(`create:${p.email}:${p.handle}${p.password ? '' : ':no-password'}`);
       return { ok: true, userId: 'u-new' };
     },
     redeem: async (uid, c) => {
@@ -99,6 +99,25 @@ describe('WWTB join with a team code', () => {
     expect((await wwtbJoin({ step: 'google', idToken: 'google:pending@example.com' }, null, d)).body.ok).toBe(false); // never confirmed
     expect((await wwtbJoin({ step: 'google', idToken: 'forged' }, null, d)).body.ok).toBe(false);
     expect((await wwtbJoin({ step: 'google', idToken: 'google:taken@example.com' }, null, fakeDeps({ allow: async () => false }).d)).status).toBe(429);
-    expect(calls).toEqual([]); // nothing is ever created by this step
+    expect(calls).toEqual([]); // this step only reads
+  });
+
+  it('join-google: a verified Google login plus a good code creates the account with the typed username, no password', async () => {
+    const { d, calls } = fakeDeps();
+    const r = await wwtbJoin({ step: 'join-google', code: 'ABCD-EFGH', idToken: 'google:new@example.com', handle: 'Jay.D' }, null, d);
+    expect(r.body).toEqual({ ok: true, name: 'Jason' });
+    expect(calls).toEqual(['create:new@example.com:jay.d:no-password', 'redeem:u-new:ABCD-EFGH']);
+  });
+
+  it('join-google: refuses a bad token or code, an existing account, a taken username; removes the account if linking fails', async () => {
+    const base = { step: 'join-google', code: 'ABCD-EFGH', idToken: 'google:new@example.com', handle: 'jay.d' };
+    for (const bad of [{ idToken: 'forged' }, { code: 'WXYZ-WXYZ' }, { idToken: 'google:taken@example.com' }, { handle: 'jason' }]) {
+      const { d, calls } = fakeDeps();
+      expect((await wwtbJoin({ ...base, ...bad }, null, d)).body.ok).toBe(false);
+      expect(calls).toEqual([]);
+    }
+    const { d, calls } = fakeDeps({ redeem: async () => ({ ok: false, error: 'used' }) });
+    expect((await wwtbJoin(base, null, d)).body).toMatchObject({ ok: false, field: 'code' });
+    expect(calls).toEqual(['create:new@example.com:jay.d:no-password', 'delete:u-new']);
   });
 });

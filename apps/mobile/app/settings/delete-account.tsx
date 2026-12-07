@@ -3,7 +3,7 @@
  * hidden immediately and fully deleted by the worker (backups roll off within 30 days).
  */
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '@/components/ui/glass';
@@ -22,6 +22,11 @@ export default function DeleteAccount() {
   const { profile, setProfile } = useSession();
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
+  // Apple asks apps to tell Sign in with Apple users how to stop using it for the app (TN3194).
+  const [apple, setApple] = useState(false);
+  useEffect(() => {
+    void getApi().signInProviders().then((p) => setApple(p.includes('apple'))).catch(() => {});
+  }, []);
   if (!profile) return null;
   const matches = typed.trim().replace(/^@/, '').toLowerCase() === profile.handle.toLowerCase();
 
@@ -32,7 +37,7 @@ export default function DeleteAccount() {
       await unregisterPush(api);
       await api.deleteAccount();
       setProfile(null);
-      toast('Your account is being deleted. Goodbye for now.', 'success');
+      toast(apple ? 'Your account is being deleted. Remember to stop using Apple ID for Poddn in Settings.' : 'Your account is being deleted. Goodbye for now.', 'success');
       router.replace('/');
     } catch (e) {
       toast((e as Error).message, 'error');
@@ -59,6 +64,12 @@ export default function DeleteAccount() {
           Everything disappears from Poddn right away and is permanently deleted from our systems shortly after.
           Backups roll off within 30 days. Want a copy first? Use “Download your data” in Settings.
         </Text>
+        {apple ? (
+          <Text style={styles.note}>
+            You signed in with Apple. After deleting, also remove Poddn from your Apple ID: open Settings → your name →
+            Sign-In & Security → Sign in with Apple → Poddn → Stop Using Apple ID.
+          </Text>
+        ) : null}
         <Text style={styles.label}>Type your username to confirm</Text>
         <TextInput
           value={typed}

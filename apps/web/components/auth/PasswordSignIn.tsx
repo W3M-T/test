@@ -3,12 +3,13 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import Link from 'next/link';
 import { useState } from 'react';
-import { forgotHref, signupHref } from '@/lib/auth';
+import { forgotHref, loginHref, signupHref } from '@/lib/auth';
 import { passwordSignIn } from '@/lib/auth-client';
 import { NoteView, PasswordField, type Note } from './AuthBits';
 import { GoogleButton } from './GoogleButton';
+import { loadOwnProfile } from './ProfileSetup';
 
-export function PasswordSignIn({ sb, onSignedIn, next, intro, allowSignup = true, initialNote = null, google = true, googlePrecheck }: {
+export function PasswordSignIn({ sb, onSignedIn, next, intro, allowSignup = true, initialNote = null, google = false, finishSetup = false, googlePrecheck }: {
   sb: SupabaseClient;
   onSignedIn: (user: User) => void;
   /** Where "Forgot password?" and "Create an account" bring people back to. */
@@ -16,8 +17,14 @@ export function PasswordSignIn({ sb, onSignedIn, next, intro, allowSignup = true
   intro?: React.ReactNode;
   allowSignup?: boolean;
   initialNote?: Note;
-  /** Offer "Continue with Google" (when it's switched on for the deployment). */
+  /** Offer "Continue with Google". Off by default: pages for existing accounts opt in. */
   google?: boolean;
+  /**
+   * After a Google sign-in, send an account that hasn't finished Poddn's setup (username, age)
+   * to /login?next=… to finish it first. A Google sign-in can create a brand-new account, and
+   * pages that expect an existing one shouldn't carry on with a half-made one.
+   */
+  finishSetup?: boolean;
   /** Checked with Google's token before signing in (WWTB: only existing accounts). */
   googlePrecheck?: (idToken: string) => Promise<string | null>;
 }) {
@@ -53,7 +60,24 @@ export function PasswordSignIn({ sb, onSignedIn, next, intro, allowSignup = true
         hint={<Link href={forgotHref(next)}>Forgot password?</Link>} />
       <button type="submit" className="btn btn-primary" disabled={!ready}>{busy ? 'Logging in…' : 'Log in'}</button>
       <NoteView note={note} />
-      {google && <GoogleButton sb={sb} onSignedIn={onSignedIn} text="continue_with" precheck={googlePrecheck} onError={(m) => setNote({ kind: 'err', text: m })} />}
+      {google && (
+        <GoogleButton
+          sb={sb}
+          text="continue_with"
+          precheck={googlePrecheck}
+          onError={(m) => setNote({ kind: 'err', text: m })}
+          onSignedIn={async (u) => {
+            if (finishSetup) {
+              const p = await loadOwnProfile(sb, u.id);
+              if (!p?.onboarded_at) {
+                window.location.assign(loginHref(next ?? window.location.pathname + window.location.search));
+                return;
+              }
+            }
+            onSignedIn(u);
+          }}
+        />
+      )}
       {allowSignup && (
         <p className="muted auth-switch">New to Poddn? <Link href={signupHref(next)}>Create an account</Link></p>
       )}

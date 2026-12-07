@@ -44,7 +44,9 @@ export async function handleAuthCallback(req: NextRequest, makeClient: CallbackC
   // A failed reset link goes back to "Forgot password" so a new code is one tap away.
   const failPage = type === 'recovery' ? '/forgot-password' : '/login';
   const toLogin = (params: Record<string, string>, page = params.error ? failPage : '/login') => {
-    if (wwtb) return new URL(params.error ? '/' : next, url.origin);
+    // WWTB has no /login: sign-ins go back to the board. Password-reset pages exist there (they
+    // pass through), so a reset link still lands on /reset-password or /forgot-password.
+    if (wwtb && page === '/login') return new URL(params.error ? '/' : next, url.origin);
     const dest = new URL(page, url.origin);
     dest.searchParams.set('next', next);
     for (const [k, v] of Object.entries(params)) dest.searchParams.set(k, v);

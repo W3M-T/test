@@ -49,6 +49,8 @@ export interface PoddnApi {
   /** Sign in with Apple / Google: an ID token from the native SDK, verified by Supabase. */
   signInWithIdToken(cred: { provider: 'apple' | 'google'; token: string; nonce?: string }): Promise<Profile>;
   signOut(): Promise<void>;
+  /** How the signed-in account can sign in ('email', 'apple', 'google'). */
+  signInProviders(): Promise<string[]>;
   updateProfile(patch: ProfilePatch): Promise<Profile>;
   isOnboarded(): Promise<boolean>;
   /** Live username availability (format, reserved, taken, recently released) + suggestions. */

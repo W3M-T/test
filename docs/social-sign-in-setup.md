@@ -2,13 +2,10 @@
 
 ## 1. Auth stack
 - **Supabase Auth.** Project ref `hrfclqvdkhvrnhpmsnfm`, no custom auth domain.
-- **Supabase callback** (the only Google/Apple redirect URI for the web flow):
-  `https://hrfclqvdkhvrnhpmsnfm.supabase.co/auth/v1/callback`
-- **Web:** Next.js on Vercel.
-  - Browser client: `@supabase/ssr` `createBrowserClient` (PKCE, cookie storage).
-  - Our own callback is `/auth/callback`, which already does `exchangeCodeForSession`.
-- **Native:** Expo with `@supabase/supabase-js`. Today it uses email OTP.
-  - Plan: `signInWithIdToken` with a native Apple or Google token. No browser redirect.
+- **Every social sign-in uses ID tokens.** Web, iOS and Android all hand Google's or Apple's ID token to Supabase `signInWithIdToken`. Nothing uses an OAuth redirect.
+- **Supabase callback:** `https://hrfclqvdkhvrnhpmsnfm.supabase.co/auth/v1/callback`. It's registered on the web client, but only an OAuth redirect flow would use it, and none does today.
+- **Web:** Next.js on Vercel, with Google Identity Services' button.
+- **Native:** Expo with `@supabase/supabase-js`, using the Apple and Google native SDKs. Email codes still work as before.
 
 ## 2. App identifiers
 - **iOS bundle ID:** `app.poddn.mobile`.
@@ -18,21 +15,19 @@
   - The pensygroup Expo account only has `@pensygroup/pensy-mobile`. There's no Poddn EAS project, no builds and no stored credentials (`EAS_PROJECT_ID` is unset).
   - So there's no keystore SHA-1 and no Play App Signing SHA-1.
   - Create the Android OAuth client after `eas init` plus the first Android build, or `eas credentials`, and again for the Play App Signing key once the app is on Play.
-  - Until then the web client ID is enough to write the code.
+  - Until then Google stays hidden on Android (`EXPO_PUBLIC_GOOGLE_ANDROID` isn't `on`).
 
 ## 3. Origins and redirect URIs
 
 ### Google Cloud, Web OAuth client
-**Authorized redirect URIs** (only this one):
-- `https://hrfclqvdkhvrnhpmsnfm.supabase.co/auth/v1/callback`
-
-**Authorized JavaScript origins** (not strictly needed for the redirect flow, but harmless and useful later):
+**Authorized JavaScript origins.** These are required: Google's button only works on an origin listed here, and Google allows no wildcards.
 - `https://www.poddn.com` (production; `poddn.com` 308-redirects here)
 - `https://poddn.com`
 - `https://wwtb.poddn.com`
 - `http://localhost:3000`
+- Each Vercel preview you want to test, listed one by one. For this branch: `https://poddn-git-ccr-773836cb-vuyurc-w3-m-dev.vercel.app`.
 
-Google doesn't accept wildcard origins, so Vercel previews can't be listed. They don't need to be: the redirect goes through Supabase.
+**Authorized redirect URIs:** `https://hrfclqvdkhvrnhpmsnfm.supabase.co/auth/v1/callback`. It's harmless, though the ID-token flow doesn't use it.
 
 ### Google Cloud, iOS OAuth client
 - Bundle ID `app.poddn.mobile`. Team ID is optional here.
@@ -41,7 +36,7 @@ Google doesn't accept wildcard origins, so Vercel previews can't be listed. They
 - Package `app.poddn.mobile` plus the SHA-1 above. Create it later.
 
 ### Supabase dashboard
-**Authentication → URL configuration → Redirect URLs** (allow-list):
+**Authentication → URL configuration → Redirect URLs** (allow-list; for email links and any future redirect flow):
 - `https://www.poddn.com/auth/callback**`
 - `https://poddn.com/auth/callback**`
 - `https://wwtb.poddn.com/auth/callback**`
@@ -50,9 +45,9 @@ Google doesn't accept wildcard origins, so Vercel previews can't be listed. They
 
 **Authentication → Providers → Google:**
 - Enable it.
-- **Client ID:** the *web* client ID, then a comma, then the iOS client ID (and the Android client ID later).
-- **Client secret:** the web client secret.
-- Turn on **"Skip nonce check"**: the native Google SDK on iOS doesn't let us set a nonce.
+- **Client IDs:** the *web* client ID, then a comma, then the iOS client ID (and the Android client ID later).
+- **Client secret:** leave it empty. ID-token sign-in doesn't need one; only an OAuth redirect flow would.
+- Turn on **"Skip nonce check"**: the native Google SDK on iOS doesn't let us set a nonce. The web still sends one.
 
 **Authentication → Providers → Apple:**
 - Enable it.
@@ -64,6 +59,8 @@ Google doesn't accept wildcard origins, so Vercel previews can't be listed. They
   - It's also set as `submit.production.ios.appleTeamId` in `apps/mobile/eas.json`.
 - **App ID:** none exists for `app.poddn.mobile` yet, and that's deliberate. The first EAS iOS build registers it under that team, with the **Sign in with Apple** capability. The `expo-apple-authentication` plugin and `ios.usesAppleSignIn` request that capability.
 - Native sign-in only needs the bundle ID as Supabase's Apple client ID. No key or Services ID is needed for iOS-only.
+- **Scopes:** email only. Poddn shows usernames, so it doesn't ask Apple for a name.
+- **Account deletion (TN3194):** the delete-account screens (web and app) tell people who signed in with Apple to also go to Settings → your name → Sign-In & Security → Sign in with Apple → Poddn → Stop Using Apple ID. Server-side token revocation is a later step.
 
 ## 5. Implementation (this branch)
 
@@ -72,7 +69,8 @@ Google doesn't accept wildcard origins, so Vercel previews can't be listed. They
   - It passes the SHA-256 of a nonce to Apple and the raw nonce to Supabase `signInWithIdToken({ provider: 'apple', token, nonce })`.
   - `ios.usesAppleSignIn` and the plugin add the entitlement.
 - **Google:** `@react-native-google-signin/google-signin`, then `signInWithIdToken({ provider: 'google', token })`.
-  - The button and the native plugin only turn on when `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (and, on iOS, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`) are set.
+  - The Poddn web and iOS client IDs are built in. The `EXPO_PUBLIC_GOOGLE_*_CLIENT_ID` vars override them, or `off` hides Google.
+  - Android stays hidden until `EXPO_PUBLIC_GOOGLE_ANDROID=on` (after the Android OAuth client exists).
   - The iOS URL scheme is derived from the iOS client ID.
 - **Existing email sign-in:** email codes stay as they are.
 
@@ -80,7 +78,10 @@ Google doesn't accept wildcard origins, so Vercel previews can't be listed. They
 - **The button:** Google Identity Services' own "Continue with Google" button, on log in and sign up.
 - **The flow:** the button returns an ID token for the web client, and Supabase `signInWithIdToken` verifies it (with a hashed nonce).
 - **Why this way:** there's no redirect and no client secret, and Google's prompt shows poddn.com.
-- **Requirement:** the page's origin must be listed under the web client's Authorized JavaScript origins. That covers poddn.com, www.poddn.com, wwtb.poddn.com and localhost:3000, plus the preview origin below for testing.
+- **Requirement:** every origin the button is used on must be listed under the web client's Authorized JavaScript origins (section 3), Vercel previews included.
+- **Where it shows:** log in, sign up, the account pages (delete and export) and device linking.
+  - On the account pages and device linking, a Google login that hasn't finished Poddn's setup is sent to `/login` first.
+  - It's not on the admin and moderator consoles.
 - **Hiding it:** the button uses the Poddn web client ID by default. Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID=off` to hide it.
 
 ### Account linking
@@ -93,16 +94,24 @@ Google doesn't accept wildcard origins, so Vercel previews can't be listed. They
 
 ### WWTB
 - **New members:** still team-code only.
-- **Join with Google instead:** offered only after a code checks out. The code waits in the browser while Google signs them in, then it's redeemed and links the account.
-- **Existing members:** can use "Continue with Google" on the sign-in card. The callback on the WWTB host returns to the board, not to Poddn's `/login`.
-- **Known gap:** a Google sign-in on WWTB by someone with no code creates a Poddn account, as Google sign-in does anywhere, but they only reach the code screen. They see nothing.
+- **Sign up with Google (join form):** offered only after a code checks out. `POST /api/auth/wwtb-join {step: 'join-google'}` does the work on the server:
+  - verifies the Google token against Google's keys (JWKS);
+  - creates the account with the typed username and no password;
+  - links it to the roster row, or deletes it again if the code was used in the meantime.
+  - Then the browser signs in with the same token, which Supabase links by the verified email.
+- **Existing members:** can use "Continue with Google" on the sign-in card.
+  - The server first checks, with the same local verification, that a confirmed Poddn account has that Google email. If not, it points them to joining with a code instead of signing them up. It has its own rate limit (`wwtb_google`).
+  - That check is a courtesy in the page. The real guard is the database: `wwtb.viewer()` and the roster decide what any account can see.
+- **Callback:** on the WWTB host, `/auth/callback` returns to the board, except password-reset links, which still go to `/reset-password`.
+- **On hold (Jonathan's decision):** team-code join with email and password creates confirmed accounts without proving the email belongs to the person. With Google/Apple auto-linking, a code holder could pre-create someone else's account. Options: Google-only join, or adding the emailed 6-digit code to password join.
 
-### Env vars to set once the IDs exist
+### Settings
 | Where | Variable | Value |
 | --- | --- | --- |
 | Code defaults | Google web and iOS client IDs | Already built in (public identifiers). The env vars below only override them |
 | EAS / `apps/mobile` | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Optional override, or `off` |
+| EAS / `apps/mobile` | `EXPO_PUBLIC_GOOGLE_ANDROID` | `on` once the Android OAuth client exists |
 | Vercel (poddn) | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Optional override, or `off` |
 | Supabase dashboard | Google provider | Enabled. Client IDs: web first, then iOS. "Skip nonce check" on (native iOS). No secret is needed for ID-token sign-in |
-| Google Cloud, web client | Authorized JavaScript origins | Add `https://poddn-git-ccr-773836cb-vuyurc-w3-m-dev.vercel.app` to test the preview (Google has no wildcards) |
+| Google Cloud, web client | Authorized JavaScript origins | Every origin in section 3, including each preview you test |
 | Supabase dashboard | Apple provider | Client IDs: `app.poddn.mobile` |

@@ -168,6 +168,9 @@ export function createDemoApi(): PoddnApi {
     async sendCode() {
       await wait(400);
     },
+    async signInProviders() {
+      return state.me ? ['email'] : [];
+    },
     async signInWithIdToken() {
       throw new Error('Apple and Google sign-in need a live server. Use the email code in demo mode.');
     },

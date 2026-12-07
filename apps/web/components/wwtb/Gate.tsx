@@ -59,9 +59,10 @@ function takeCodeFromUrl(): string {
 }
 
 /**
- * "Continue with Google" on the sign-in card is for people who already have a Poddn account. A
- * Google login with no account stops here, before Supabase would create one; new teammates join
- * with their code (and can choose Google there).
+ * "Continue with Google" on the sign-in card is for people who already have a Poddn account: a
+ * Google login with no account is stopped here instead of being signed up, and pointed to joining
+ * with a code (where Google is offered too). This keeps the page honest; access itself is decided
+ * by the database (the roster), whatever account someone has.
  */
 export async function existingAccountOnly(idToken: string): Promise<string | null> {
   const res = await postJson('/api/auth/wwtb-join', { step: 'google', idToken });
@@ -107,7 +108,7 @@ export function SignInCard({ sb, onSignedIn, code = '', onCreate }: { sb: Supaba
         <p className="ds">Use your Poddn account.</p>
       </div>
       <CodeSaved code={code} />
-      {sb ? <SignInPanel sb={sb} onSignedIn={onSignedIn} googlePrecheck={existingAccountOnly} /> : <div className="nt err">Supabase isn’t configured for this deployment.</div>}
+      {sb ? <SignInPanel sb={sb} onSignedIn={onSignedIn} google googlePrecheck={existingAccountOnly} /> : <div className="nt err">Supabase isn’t configured for this deployment.</div>}
       {sb && onCreate ? (
         <p className="t3" style={{ fontSize: 14, textAlign: 'center', margin: 0 }}>
           Have a team code?{' '}
@@ -220,8 +221,20 @@ export function JoinForm({ sb, initialCode = '', onJoined, onBack }: {
           <GoogleButton
             sb={sb}
             text="signup_with"
-            // The code waits in this browser while Google signs them in; then it's redeemed.
-            beforeSignIn={() => storeCode(formatCode(code))}
+            // The server checks the code and the Google login, creates the account with the username
+            // above and links it to the roster row (or removes it again); then this signs in.
+            precheck={async (idToken) => {
+              setError(null);
+              const res = await postJson('/api/auth/wwtb-join', { step: 'join-google', code: formatCode(code), idToken, handle });
+              if (res.ok) {
+                storeCode(null);
+                return null;
+              }
+              setField(res.field ?? null);
+              if (res.field === 'code') setName(null);
+              const tip = Array.isArray(res.suggestions) && res.suggestions.length ? ` Try @${res.suggestions[0]}.` : '';
+              return (res.error ?? 'That didn’t work. Try again.') + tip;
+            }}
             onSignedIn={onJoined}
             onError={setError}
           />

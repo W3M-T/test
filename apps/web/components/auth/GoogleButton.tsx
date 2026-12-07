@@ -5,16 +5,15 @@ import { googleClientId, loadGsi, makeNonce } from '@/lib/google-auth';
 
 /**
  * Google's own "Continue with Google" button (Google Identity Services). The ID token it returns
- * is verified by Supabase; then onSignedIn runs like any other sign-in. `beforeSignIn` runs
- * first (WWTB keeps the team code there so it's redeemed straight after).
+ * is verified by Supabase; then onSignedIn runs like any other sign-in. `precheck` runs first
+ * with the token and can stop it (WWTB checks or prepares the account on the server there).
  */
-export function GoogleButton({ sb, onSignedIn, text = 'continue_with', theme = 'filled_black', beforeSignIn, precheck, onError }: {
+export function GoogleButton({ sb, onSignedIn, text = 'continue_with', theme = 'filled_black', precheck, onError }: {
   sb: SupabaseClient | null;
   onSignedIn: (u: User) => void;
   text?: 'continue_with' | 'signin_with' | 'signup_with';
   theme?: 'outline' | 'filled_black' | 'filled_blue';
-  beforeSignIn?: () => void;
-  /** Runs with Google's token before Supabase sees it; a message stops the sign-in (nothing is created). */
+  /** Runs with Google's token before it goes to Supabase; a returned message stops the sign-in here. */
   precheck?: (idToken: string) => Promise<string | null>;
   onError?: (message: string) => void;
 }) {
@@ -22,8 +21,8 @@ export function GoogleButton({ sb, onSignedIn, text = 'continue_with', theme = '
   const [busy, setBusy] = useState(false);
   const clientId = googleClientId();
   // Latest callbacks without re-rendering Google's button.
-  const cb = useRef({ onSignedIn, beforeSignIn, precheck, onError });
-  cb.current = { onSignedIn, beforeSignIn, precheck, onError };
+  const cb = useRef({ onSignedIn, precheck, onError });
+  cb.current = { onSignedIn, precheck, onError };
 
   useEffect(() => {
     if (!clientId || !sb || !box.current) return;
@@ -46,7 +45,6 @@ export function GoogleButton({ sb, onSignedIn, text = 'continue_with', theme = '
               cb.current.onError?.(stop);
               return;
             }
-            cb.current.beforeSignIn?.();
             const { data, error } = await sb.auth.signInWithIdToken({ provider: 'google', token: credential, nonce: nonce.raw });
             setBusy(false);
             if (error || !data.user) cb.current.onError?.(error?.message ?? 'Google sign-in didn’t work. Try again.');

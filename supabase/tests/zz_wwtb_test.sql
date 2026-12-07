@@ -304,7 +304,7 @@ begin
   assert (public.wwtb_join_redeem('b7700000-0000-0000-0000-000000000006', c) ->> 'ok')::boolean, 'join links';
   assert (select user_id from wwtb.members where id = m) = 'b7700000-0000-0000-0000-000000000006', 'linked to the new account';
   assert public.wwtb_peek_code(c) is null, 'used up';
-  insert into public.auth_attempts (kind, key_hash) values ('wwtb_join', 'x');
+  insert into public.auth_attempts (kind, key_hash) values ('wwtb_join', 'x'), ('wwtb_google', 'y');
 end $$;
 
 -- ------------------------------------------------------------------ not reachable except through the API wrappers

@@ -116,7 +116,7 @@ export function AuthFlow({ mode, next, initialError, fromLink }: { mode: AuthMod
     case 'login':
       return (
         <AuthCard eyebrow="Log in" title="Welcome back">
-          <PasswordSignIn sb={sb} next={next} onSignedIn={onAuthed} initialNote={initialNote} />
+          <PasswordSignIn sb={sb} next={next} onSignedIn={onAuthed} initialNote={initialNote} google />
         </AuthCard>
       );
     case 'signup':

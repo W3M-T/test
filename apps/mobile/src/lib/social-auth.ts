@@ -7,7 +7,8 @@
  *           bundle ID is listed as a client ID on Supabase's Apple provider.
  *   Google: EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID (the token's audience, listed first on Supabase's
  *           Google provider) and, on iOS, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID. Android uses the web
- *           client ID plus an Android client registered with the signing SHA-1.
+ *           client ID plus an Android client registered with the signing SHA-1; it stays hidden
+ *           on Android until EXPO_PUBLIC_GOOGLE_ANDROID=on.
  */
 import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
@@ -27,9 +28,15 @@ const pick = (env: string | undefined, fallback: string) => (env === 'off' ? '' 
 const GOOGLE_WEB_CLIENT_ID = pick(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID, '72373325976-38247jbaq4q0tuat6vdp68londvemj82.apps.googleusercontent.com');
 const GOOGLE_IOS_CLIENT_ID = pick(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID, '72373325976-2pp1an0k9pv1ius4mtjarglmkdcen7ur.apps.googleusercontent.com');
 
+// Android needs its own OAuth client (package + signing SHA-1) in Google Cloud before sign-in can
+// work; that comes after the first EAS Android build. Until then Google stays off on Android.
+const GOOGLE_ANDROID_READY = process.env.EXPO_PUBLIC_GOOGLE_ANDROID === 'on';
+
 export function googleConfigured(): boolean {
-  if (Platform.OS === 'web' || !GOOGLE_WEB_CLIENT_ID) return false;
-  return Platform.OS !== 'ios' || !!GOOGLE_IOS_CLIENT_ID;
+  if (!GOOGLE_WEB_CLIENT_ID) return false;
+  if (Platform.OS === 'ios') return !!GOOGLE_IOS_CLIENT_ID;
+  if (Platform.OS === 'android') return GOOGLE_ANDROID_READY;
+  return false;
 }
 
 export async function appleAvailable(): Promise<boolean> {
@@ -42,20 +49,19 @@ export async function appleAvailable(): Promise<boolean> {
   }
 }
 
-export async function appleCredential(): Promise<IdTokenCredential & { fullName: string | null }> {
+/** Email only: Poddn shows usernames, never real names, so it doesn't ask Apple for one. */
+export async function appleCredential(): Promise<IdTokenCredential> {
   const Apple = await import('expo-apple-authentication');
   // Apple gets the SHA-256 of the nonce; Supabase gets the raw nonce and checks it matches.
   const nonce = Crypto.randomUUID();
   const hashed = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, nonce);
   try {
     const c = await Apple.signInAsync({
-      requestedScopes: [Apple.AppleAuthenticationScope.FULL_NAME, Apple.AppleAuthenticationScope.EMAIL],
+      requestedScopes: [Apple.AppleAuthenticationScope.EMAIL],
       nonce: hashed,
     });
     if (!c.identityToken) throw new Error('Apple didn’t return a sign-in token. Try again.');
-    // Apple shares the name only the first time someone signs in to the app.
-    const fullName = [c.fullName?.givenName, c.fullName?.familyName].filter(Boolean).join(' ') || null;
-    return { provider: 'apple', token: c.identityToken, nonce, fullName };
+    return { provider: 'apple', token: c.identityToken, nonce };
   } catch (e) {
     if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') throw new SocialCancelled();
     throw e;

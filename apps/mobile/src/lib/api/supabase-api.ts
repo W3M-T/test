@@ -88,6 +88,12 @@ export function createSupabaseApi(sb: SupabaseClient): PoddnApi {
     async signOut() {
       await sb.auth.signOut();
     },
+    async signInProviders() {
+      const user = (await sb.auth.getUser()).data.user;
+      if (!user) return [];
+      const listed = Array.isArray(user.app_metadata?.providers) ? (user.app_metadata.providers as string[]) : [];
+      return [...new Set([...listed, ...(user.identities ?? []).map((i) => i.provider)])];
+    },
     async updateProfile(patch: ProfilePatch) {
       const id = await requireUid();
       const { onboarded, ...rest } = patch;
