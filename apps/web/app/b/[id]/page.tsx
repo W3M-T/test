@@ -14,6 +14,7 @@ import { publicEnv } from '@/lib/env';
 import { podJsonLd } from '@/lib/seo';
 import { getReadStore } from '@/lib/store';
 import { ShareButton } from '@/components/ShareSheet';
+import { Transcript } from '@/components/Transcript';
 
 export const dynamic = 'force-dynamic';
 type Params = Promise<{ id: string }>;
@@ -78,9 +79,12 @@ export default async function BlurbPage({ params }: { params: Params }) {
             <div className="glass panel-block">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
                 <h2>Transcript</h2>
-                <SafetyMenu blurb={b} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <ShareButton pod={{ id: b.id, title: b.title, is_anonymous: b.is_anonymous, author: { handle: b.author.handle } }} />
+                  <SafetyMenu blurb={b} />
+                </div>
               </div>
-              <p className="transcript">{b.transcript ?? 'Transcript is being prepared…'}</p>
+              <Transcript text={b.transcript} />
               {(b.tags?.length ?? 0) > 0 && (
                 <nav className="pod-tags" aria-label="Tags" style={{ marginTop: 14 }}>
                   {b.tags!.map((t) => <Link key={t} href={`/listen?tag=${encodeURIComponent(t)}`}>{tagLabel(t)}</Link>)}
@@ -90,15 +94,6 @@ export default async function BlurbPage({ params }: { params: Params }) {
                 {topic ? <Link href={`/listen?topic=${topic.slug}`} style={{ color: 'inherit' }}>{topic.name}</Link> : null}{topic ? ' · ' : ''}
                 {formatDuration(b.duration_ms)} · {formatCount(b.listen_count)} listens · {formatCount(b.like_count)} likes
               </p>
-            </div>
-            <div className="glass panel-block">
-              <h2>Join the conversation</h2>
-              <p className="muted" style={{ marginTop: 0 }}>Reply with your own voice — on your phone, or just say “reply” on your glasses.</p>
-              <div className="open-app">
-                <a className="btn btn-primary" href={`poddn://blurb/${b.id}`}>Open in the app</a>
-                <Link className="btn btn-glass" href={`/listen?b=${b.id}`}>Keep listening</Link>
-                <ShareButton pod={{ id: b.id, title: b.title, is_anonymous: b.is_anonymous, author: { handle: b.author.handle } }} />
-              </div>
             </div>
             <div className="glass panel-block" id="replies">
               <h2>{replies.length > 0 ? `Voice replies (${replies.length})` : 'Voice replies'}</h2>
