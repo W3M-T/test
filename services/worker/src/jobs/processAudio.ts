@@ -58,6 +58,23 @@ export async function processAudioJob(job: JobRow, deps: ProcessAudioDeps): Prom
   }
 
   const dir = await mkdtemp(join(tmpdir(), 'poddn-'));
+  // Where the processed file was uploaded, until the blurb row points at it.
+  let uploadedTo: string | null = null;
+  let finished = false;
+  const removeUpload = async () => {
+    if (!uploadedTo) return;
+    const bucket = uploadedTo;
+    const path = processedPath(blurb.id);
+    uploadedTo = null;
+    try {
+      // Another run of this job may have finished first and published this same path: keep it.
+      const row = await deps.store.getBlurb(blurb.id);
+      if (row && row.status !== 'processing' && row.audio_bucket === bucket && row.audio_path === path) return;
+      await deps.store.remove(bucket, [path]);
+    } catch (err) {
+      log.warn('could not delete unused processed audio', { bucket, error: errorMessage(err) });
+    }
+  };
   try {
     if (!blurb.raw_path) throw new PermanentError('Upload is missing');
     const raw = await deps.store.download(RAW_BUCKET, blurb.raw_path);
@@ -113,48 +130,77 @@ export async function processAudioJob(job: JobRow, deps: ProcessAudioDeps): Prom
     }
 
     // --- moderation: transcript + caption + title together, fail closed
-    let moderation: ModerationResult | null = null;
-    let verdict: Verdict;
-    if (!deps.moderator) verdict = { kind: 'hold', reason: 'moderation_unavailable' };
-    else if (!withinBudget) verdict = { kind: 'hold', reason: 'over_budget' };
-    else if (!transcript) verdict = { kind: 'hold', reason: 'no_transcript' };
-    else {
-      const text = [title, blurb.caption, transcript].filter((s): s is string => !!s?.trim()).join('\n\n');
+    const screen = async (screenTitle: string | null, caption: string | null): Promise<{ verdict: Verdict; moderation: ModerationResult | null }> => {
+      if (!deps.moderator) return { verdict: { kind: 'hold', reason: 'moderation_unavailable' }, moderation: null };
+      if (!withinBudget) return { verdict: { kind: 'hold', reason: 'over_budget' }, moderation: null };
+      if (!transcript) return { verdict: { kind: 'hold', reason: 'no_transcript' }, moderation: null };
+      const text = [screenTitle, caption, transcript].filter((s): s is string => !!s?.trim()).join('\n\n');
       try {
-        moderation = await deps.moderator.moderate(text);
+        const result = await deps.moderator.moderate(text);
         await budget.record('openai', 'moderation', 1, PRICES.moderationPerCall);
-        verdict = moderation.remove ? { kind: 'remove' } : moderation.flagged ? { kind: 'hold', reason: 'flagged' } : { kind: 'publish' };
+        return {
+          verdict: result.remove ? { kind: 'remove' } : result.flagged ? { kind: 'hold', reason: 'flagged' } : { kind: 'publish' },
+          moderation: result,
+        };
       } catch (err) {
         if (!finalAttempt) throw err;
         log.warn('moderation failed on the final attempt; holding for review', { error: errorMessage(err) });
-        verdict = { kind: 'hold', reason: 'moderation_error' };
+        return { verdict: { kind: 'hold', reason: 'moderation_error' }, moderation: null };
       }
-    }
+    };
+    let screened = { title, caption: blurb.caption };
+    let { verdict, moderation } = await screen(screened.title, screened.caption);
 
-    // --- store: public bucket only when published; everything else stays private
+    // --- store: public bucket only when published; everything else stays private.
+    // The author can edit the caption, title and category, or delete the pod, while it processes,
+    // and a moderator can remove it. Re-read right before writing: a pod that's no longer
+    // processing is left alone, the author's edits win over suggestions, and new text is screened
+    // again. The final write only lands if nothing changed since that read.
     const path = processedPath(blurb.id);
-    const bucket = verdict.kind === 'publish' ? AUDIO_BUCKET : QUARANTINE_BUCKET;
-    await deps.store.upload(bucket, path, await readFile(outputPath), AUDIO_CONTENT_TYPE);
-
-    const status = verdict.kind === 'publish' ? 'ready' : verdict.kind === 'hold' ? 'held' : 'removed';
-    await deps.store.updateBlurb(blurb.id, {
-      status,
-      audio_bucket: bucket,
-      audio_path: path,
-      audio_url: verdict.kind === 'publish' ? deps.store.publicUrl(AUDIO_BUCKET, path) : null,
-      held_reason: verdict.kind === 'hold' ? verdict.reason : null,
-      removed_reason: verdict.kind === 'remove' ? 'moderation' : null,
-      duration_ms: audio.durationMs,
-      waveform: audio.peaks,
-      transcript,
-      transcript_segments: segments,
-      title: title ? title.slice(0, 140) : null,
-      topic,
-      tags,
-      language,
-      moderation: moderation ?? (verdict.kind === 'hold' ? { held: verdict.reason } : null),
-      processing_error: null,
-    });
+    const output = await readFile(outputPath);
+    let status: 'ready' | 'held' | 'removed' | null = null;
+    for (let round = 0; round < 3 && !status; round++) {
+      const current = await deps.store.getBlurb(blurb.id);
+      if (!current || current.status !== 'processing') {
+        log.info('blurb changed while processing; not publishing', { status: current?.status ?? 'missing' });
+        await deps.store.remove(RAW_BUCKET, [blurb.raw_path]).catch((err: unknown) => log.warn('could not delete raw upload', { error: errorMessage(err) }));
+        return 'skipped';
+      }
+      const finalTitle = current.title ?? title;
+      const finalTopic = current.topic ?? topic;
+      if (finalTitle !== screened.title || current.caption !== screened.caption) {
+        screened = { title: finalTitle, caption: current.caption };
+        ({ verdict, moderation } = await screen(screened.title, screened.caption));
+      }
+      const bucket = verdict.kind === 'publish' ? AUDIO_BUCKET : QUARANTINE_BUCKET;
+      if (uploadedTo !== bucket) {
+        if (uploadedTo) await removeUpload();
+        await deps.store.upload(bucket, path, output, AUDIO_CONTENT_TYPE);
+        uploadedTo = bucket;
+      }
+      const next = verdict.kind === 'publish' ? 'ready' : verdict.kind === 'hold' ? 'held' : 'removed';
+      const written = await deps.store.finishProcessing(blurb.id, {
+        status: next,
+        audio_bucket: bucket,
+        audio_path: path,
+        audio_url: verdict.kind === 'publish' ? deps.store.publicUrl(AUDIO_BUCKET, path) : null,
+        held_reason: verdict.kind === 'hold' ? verdict.reason : null,
+        removed_reason: verdict.kind === 'remove' ? 'moderation' : null,
+        duration_ms: audio.durationMs,
+        waveform: audio.peaks,
+        transcript,
+        transcript_segments: segments,
+        title: finalTitle ? finalTitle.slice(0, 140) : null,
+        topic: finalTopic,
+        tags,
+        language,
+        moderation: moderation ?? (verdict.kind === 'hold' ? { held: verdict.reason } : null),
+        processing_error: null,
+      }, { title: current.title, caption: current.caption, topic: current.topic });
+      if (written) status = next;
+    }
+    if (!status) throw new Error('The pod kept changing while it was being processed'); // retried
+    finished = true;
 
     if (verdict.kind !== 'publish') {
       const categories = moderation?.categories ?? [];
@@ -181,11 +227,14 @@ export async function processAudioJob(job: JobRow, deps: ProcessAudioDeps): Prom
   } catch (err) {
     if (err instanceof PermanentError) {
       log.warn('permanent processing failure', { error: err.message });
-      await deps.store.updateBlurb(blurb.id, { status: 'failed', processing_error: err.message.slice(0, 500) });
+      // Marks it failed (only if still processing), tells the author and queues removal of the upload.
+      await deps.store.rpc('mark_processing_failed', { p_id: blurb.id, p_error: err.message.slice(0, 500), p_user_reason: err.message });
       return 'failed';
     }
     throw err; // transient: the runner calls fail_job, which retries with backoff
   } finally {
+    // Not published (deleted or removed meanwhile, or an error): don't leave the file behind.
+    if (!finished) await removeUpload();
     await rm(dir, { recursive: true, force: true });
   }
 }

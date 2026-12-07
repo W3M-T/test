@@ -85,7 +85,7 @@ export class JobRunner {
     try {
       if (!handler) throw new Error(`no handler for job type ${job.type}`);
       await handler(job);
-      await this.opts.queue.complete(job.id);
+      await this.opts.queue.complete(job.id, this.opts.workerId);
       this.status.processed++;
       this.status.last_job = { id: job.id, type: job.type, ok: true, at: new Date().toISOString(), ms: Date.now() - started };
     } catch (err) {
@@ -94,7 +94,7 @@ export class JobRunner {
       this.log.error('job failed', { job: job.id, type: job.type, attempt: job.attempts, error: errorMessage(err) });
       this.opts.onError?.(err, { job: job.id, type: job.type, attempt: job.attempts, blurb: job.blurb_id });
       try {
-        await this.opts.queue.fail(job.id, errorMessage(err));
+        await this.opts.queue.fail(job.id, errorMessage(err), this.opts.workerId);
       } catch (e) {
         this.log.error('could not record job failure', { job: job.id, error: errorMessage(e) });
       }

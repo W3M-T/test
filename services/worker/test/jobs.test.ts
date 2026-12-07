@@ -168,13 +168,77 @@ describe('process_audio job', () => {
     expect(fake.blurbs.get(BLURB)).toMatchObject({ status: 'held', held_reason: 'no_transcript', transcript: null, transcript_segments: [] });
   }, 60_000);
 
-  it('marks unreadable uploads failed without retrying', async () => {
-    const fake = fakeSupabase({ blurbs: [baseBlurb], files: { [`uploads/${RAW}`]: Buffer.from('not audio at all') } });
+  it('marks unreadable uploads failed without retrying, and tells the author', async () => {
+    const fake = fakeSupabase({
+      blurbs: [baseBlurb], files: { [`uploads/${RAW}`]: Buffer.from('not audio at all') },
+      // mark_processing_failed(): failed if still processing + notification + upload cleanup job.
+      rpc: { mark_processing_failed: (a) => { fake.blurbs.set(BLURB, { ...fake.blurbs.get(BLURB)!, status: 'failed', processing_error: a.p_error }); return true; } },
+    });
     const outcome = await processAudioJob(job(), { store: createBlurbStore(fake.db), transcriber, moderator: cleanModerator, enricher });
     expect(outcome).toBe('failed');
     expect(fake.blurbs.get(BLURB)!.status).toBe('failed');
     expect(String(fake.blurbs.get(BLURB)!.processing_error)).toMatch(/Could not read the recording/);
+    const call = fake.rpcCalls.find((c) => c.name === 'mark_processing_failed');
+    expect(call?.args).toMatchObject({ p_id: BLURB });
+    expect(String(call?.args.p_user_reason)).toMatch(/Could not read the recording/);
   });
+
+  it('does not resurrect a pod deleted or removed while it was processing', async () => {
+    const fake = await setup();
+    // The author deletes it while moderation runs.
+    const slow: Moderator = {
+      async moderate(text) {
+        fake.blurbs.set(BLURB, { ...fake.blurbs.get(BLURB)!, status: 'removed', removed_reason: 'author' });
+        return cleanModerator.moderate(text);
+      },
+    };
+    expect(await processAudioJob(job(), { store: createBlurbStore(fake.db), transcriber, moderator: slow, enricher })).toBe('skipped');
+    expect(fake.blurbs.get(BLURB)).toMatchObject({ status: 'removed', removed_reason: 'author' });
+    expect(fake.blurbs.get(BLURB)!.audio_url).toBeUndefined();
+    expect(fake.files.has(`audio/blurbs/${BLURB}.m4a`)).toBe(false);
+    expect(fake.files.has(`uploads/${RAW}`)).toBe(false);
+  }, 60_000);
+
+  it('deletes its upload when the pod is removed between the upload and the final write', async () => {
+    const fake = await setup();
+    const store = createBlurbStore(fake.db);
+    const racing = {
+      ...store,
+      async upload(bucket: string, path: string, data: Buffer, type: string) {
+        await store.upload(bucket, path, data, type);
+        fake.blurbs.set(BLURB, { ...fake.blurbs.get(BLURB)!, status: 'removed', removed_reason: 'moderator' });
+      },
+    };
+    expect(await processAudioJob(job(), { store: racing, transcriber, moderator: cleanModerator, enricher })).toBe('skipped');
+    expect(fake.blurbs.get(BLURB)).toMatchObject({ status: 'removed', removed_reason: 'moderator' });
+    expect(fake.blurbs.get(BLURB)!.audio_url).toBeUndefined();
+    expect(fake.files.has(`audio/blurbs/${BLURB}.m4a`)).toBe(false);
+    expect(moderationEvents(fake)).toHaveLength(0);
+  }, 60_000);
+
+  it('screens a caption edited during processing again, and keeps the author\'s edits', async () => {
+    const fake = await setup({ caption: 'nice caption' });
+    const seen: string[] = [];
+    const picky: Moderator = {
+      async moderate(text) {
+        seen.push(text);
+        if (seen.length === 1) {
+          // The author edits the caption, title and category after the first screening.
+          fake.blurbs.set(BLURB, { ...fake.blurbs.get(BLURB)!, caption: 'offensive caption', title: 'My own title', topic: 'wins' });
+        }
+        return text.includes('offensive') ? flaggingModerator.moderate(text) : cleanModerator.moderate(text);
+      },
+    };
+    expect(await processAudioJob(job(), { store: createBlurbStore(fake.db), transcriber, moderator: picky, enricher })).toBe('held');
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).toContain('offensive caption');
+    expect(seen[1]).toContain('My own title');
+    expect(fake.blurbs.get(BLURB)).toMatchObject({
+      status: 'held', held_reason: 'flagged', audio_bucket: 'quarantine', caption: 'offensive caption', title: 'My own title', topic: 'wins',
+    });
+    expect(fake.files.has(`audio/blurbs/${BLURB}.m4a`)).toBe(false);
+    expect(fake.files.has(`quarantine/blurbs/${BLURB}.m4a`)).toBe(true);
+  }, 60_000);
 
   it('skips blurbs that are no longer processing', async () => {
     const fake = fakeSupabase({ blurbs: [{ ...baseBlurb, status: 'removed' }] });
@@ -230,6 +294,30 @@ describe('text moderation jobs', () => {
     expect(out).toBe('cleared');
     expect(fake.tables.profiles!.get(AUTHOR)).toMatchObject({ display_name: 'Maya', bio: null });
     expect(moderationEvents(fake)[0]?.args).toMatchObject({ p_target_type: 'profile', p_action: 'auto_remove' });
+    expect(fake.rpcCalls.find((c) => c.name === 'clear_flagged_handle')).toBeUndefined();
+  });
+
+  it('screens the username and replaces a flagged one', async () => {
+    const fake = fakeSupabase({
+      profiles: [{ id: AUTHOR, handle: 'offensive_name', display_name: 'offensive_name', bio: 'Mom of two' }],
+      rpc: { clear_flagged_handle: () => 'user1a2b3c4d' },
+    });
+    const seen: string[] = [];
+    const picky: Moderator = {
+      async moderate(text) {
+        seen.push(text);
+        return text.includes('offensive') ? flaggingModerator.moderate(text) : cleanModerator.moderate(text);
+      },
+    };
+    const out = await moderateProfileJob(job({ type: 'moderate_profile', blurb_id: null, payload: { profile_id: AUTHOR } }),
+      { store: createBlurbStore(fake.db), moderator: picky });
+    expect(out).toBe('cleared');
+    expect(seen).toContain('offensive name'); // separators read as spaces
+    expect(fake.rpcCalls.find((c) => c.name === 'clear_flagged_handle')?.args).toEqual({ p_profile_id: AUTHOR, p_handle: 'offensive_name' });
+    expect(fake.tables.profiles!.get(AUTHOR)).toMatchObject({ bio: 'Mom of two' });
+    const ev = moderationEvents(fake)[0]?.args;
+    expect(ev).toMatchObject({ p_target_type: 'profile', p_action: 'auto_remove', p_reason: 'harassment' });
+    expect(String(ev?.p_message)).toMatch(/username was changed to @user1a2b3c4d/);
   });
 });
 
@@ -260,7 +348,8 @@ describe('profile photo moderation', () => {
   it('keeps a clean photo, and skips photos when the provider can only read text', async () => {
     const fake = fakeSupabase({ profiles: [{ id: AUTHOR, handle: 'maya', display_name: 'maya', bio: null, avatar_url: url }] });
     expect(await moderateProfileJob(pj(), { store: createBlurbStore(fake.db), moderator: photoModerator(false) })).toBe('clean');
-    expect(await moderateProfileJob(pj(), { store: createBlurbStore(fake.db), moderator: cleanModerator })).toBe('skipped');
+    // The photo is skipped; the username is still screened (text).
+    expect(await moderateProfileJob(pj(), { store: createBlurbStore(fake.db), moderator: cleanModerator })).toBe('clean');
     expect(fake.tables.profiles!.get(AUTHOR)!.avatar_url).toBe(url);
   });
 
@@ -386,6 +475,9 @@ describe('job runner', () => {
     }) as never;
     expect(await runner.tick()).toBe(true);
     expect(fake.rpcCalls.filter((c) => c.name === 'complete_job')).toHaveLength(1);
+    // Only the worker holding the job may finish it.
+    expect(fake.rpcCalls.find((c) => c.name === 'complete_job')?.args).toEqual({ p_id: 7, p_worker: 'test' });
+    expect(fail?.args).toMatchObject({ p_worker: 'test' });
     expect(fake.blurbs.get(BLURB)!.status).toBe('ready');
     expect(runner.status).toMatchObject({ processed: 1, failed: 1, in_flight: 0 });
   }, 60_000);

@@ -56,14 +56,23 @@ export function fakeSupabase(init: {
             maybeSingle: async () => ({ data: rows.get(id) ?? null, error: null }),
           }),
         }),
-        update: (patch: Row) => ({
-          eq: async (_c: string, id: string) => {
-            const row = rows.get(id);
-            if (!row) return { error: { message: 'not found' } };
-            rows.set(id, { ...row, ...patch });
-            return { error: null };
-          },
-        }),
+        // update(patch).eq(...).is(...)[.select()] — filters are column = value (is: null).
+        update: (patch: Row) => {
+          const filters: [string, unknown][] = [];
+          const run = async (select: boolean) => {
+            const matched = [...rows.entries()].filter(([, r]) => filters.every(([c, v]) => (r[c] ?? null) === v));
+            if (!matched.length && !select) return { error: { message: 'not found' } };
+            for (const [key, row] of matched) rows.set(key, { ...row, ...patch });
+            return { data: select ? matched.map(([key]) => ({ id: key })) : null, error: null };
+          };
+          const builder = {
+            eq(c: string, v: unknown) { filters.push([c, v]); return builder; },
+            is(c: string, v: unknown) { filters.push([c, v]); return builder; },
+            select: () => run(true),
+            then: (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) => run(false).then(ok, bad),
+          };
+          return builder;
+        },
       };
     },
     storage: {
