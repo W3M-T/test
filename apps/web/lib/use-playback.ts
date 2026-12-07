@@ -43,13 +43,21 @@ export function releaseAudioFocus(owner: AudioOwner) {
  * `simulate`: when audio is missing or won't load, run a silent clock so the experience carries on.
  * Only the demo (placeholder media) does this by default; for real pods a failure is a failure.
  */
-export function usePlayback(opts: { onEnded?: () => void; rate?: number; simulate?: boolean } = {}) {
+export function usePlayback(opts: {
+  onEnded?: () => void;
+  /** The browser refused to start sound without a tap (autoplay rules). */
+  onBlocked?: () => void;
+  rate?: number;
+  simulate?: boolean;
+} = {}) {
   const simulate = opts.simulate ?? clientIsDemo;
   const simulateRef = useRef(simulate);
   simulateRef.current = simulate;
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const onEnded = useRef(opts.onEnded);
   onEnded.current = opts.onEnded;
+  const onBlocked = useRef(opts.onBlocked);
+  onBlocked.current = opts.onBlocked;
   const rate = useRef(opts.rate ?? 1);
   const sim = useRef<{ on: boolean; base: number; startedAt: number | null }>({ on: false, base: 0, startedAt: null });
   const raf = useRef<number | null>(null);
@@ -157,7 +165,11 @@ export function usePlayback(opts: { onEnded?: () => void; rate?: number; simulat
     a.playbackRate = rate.current;
     a.currentTime = 0;
     if (autoplay) claimAudioFocus(owner.current);
-    if (autoplay) a.play().catch((e: Error) => { if (e.name !== 'AbortError') setState((s) => ({ ...s, playing: false })); });
+    if (autoplay) a.play().catch((e: Error) => {
+      if (e.name === 'AbortError') return;
+      setState((s) => ({ ...s, playing: false }));
+      if (e.name === 'NotAllowedError') onBlocked.current?.();
+    });
   }, [startSimulated]);
 
   const play = useCallback(() => {

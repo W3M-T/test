@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { FollowButton } from '@/components/FollowButton';
-import { MicIcon } from '@/components/Icons';
+import { MicIcon, SettingsIcon } from '@/components/Icons';
 import { CareNotice } from '@/components/profile/CareNotice';
 import { EditProfileButton } from '@/components/profile/EditProfile';
 import { SafetyMenu } from '@/components/safety/Safety';
@@ -31,6 +31,9 @@ export function ProfileActions({ profileId, handle, initialFollow, name, bio, av
   const viewer = useViewerId();
   const blocked = isProfileBlocked(useBlocked(), profileId);
   const [saved, setSaved] = useState<string | null>(null);
+  // "Edit profile" in Settings links here with ?edit=1 to open the editor straight away.
+  const [editRequested, setEditRequested] = useState(false);
+  useEffect(() => { setEditRequested(new URLSearchParams(window.location.search).get('edit') === '1'); }, []);
   useEffect(() => {
     if (!saved) return;
     const t = setTimeout(() => setSaved(null), 5000);
@@ -39,11 +42,14 @@ export function ProfileActions({ profileId, handle, initialFollow, name, bio, av
   if (viewer === profileId) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div className="owner-actions">
           <Link href="/record" className="btn btn-primary" style={{ flex: 1 }}>
-            <MicIcon size={18} /> Record a pod
+            <MicIcon size={18} /> Record<span className="owner-extra"> a pod</span>
           </Link>
-          <EditProfileButton userId={profileId} handle={handle} name={name} bio={bio} avatarUrl={avatarUrl} onSaved={setSaved} />
+          <EditProfileButton userId={profileId} handle={handle} name={name} bio={bio} avatarUrl={avatarUrl} onSaved={setSaved} autoOpen={editRequested} />
+          <Link href="/settings" className="btn btn-glass settings-gear" aria-label="Settings" title="Settings">
+            <SettingsIcon size={20} />
+          </Link>
         </div>
         {saved && <span className="faint" role="status" style={{ fontSize: 13, textAlign: 'center' }}>{saved}</span>}
         <CareNotice />

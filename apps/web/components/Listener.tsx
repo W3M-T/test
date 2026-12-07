@@ -17,6 +17,7 @@ import { useHandsFreeDevice } from '@/lib/device';
 import { earcon, say, stopSpeaking } from '@/lib/sound';
 import { usePlayback } from '@/lib/use-playback';
 import { useSpeechCommands } from '@/lib/use-speech';
+import { nearestRateIndex, PLAYBACK_RATES, updateMySettings, useMySettings } from '@/lib/settings';
 import type { BlockTarget } from '@/lib/safety';
 import { AppNav } from './AppNav';
 import { AuthNav } from './auth/AuthNav';
@@ -39,7 +40,7 @@ const TABS: { mode: Tab; label: string }[] = [
   { mode: 'for_you', label: 'For You' },
   { mode: 'trending', label: 'Trending' },
 ];
-const RATES = [0.8, 1, 1.25, 1.5, 2];
+const RATES = PLAYBACK_RATES;
 
 interface Override { liked?: boolean; saved?: boolean; likeDelta?: number }
 type Action = 'like' | 'save' | 'follow' | 'share' | 'reply' | 'comments' | 'toggle';
@@ -148,6 +149,9 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
     try { localStorage.setItem(INTRO_KEY, '1'); } catch { /* storage blocked */ }
     setIntroSeen(true);
   }, [started, introSeen]);
+  /** Your saved Listening settings (the same ones as the phone app); defaults when signed out. */
+  const mySettings = useMySettings();
+  const saved = 'settings' in mySettings ? mySettings.settings : null;
   const [narrator, setNarrator] = useState(false);
   /** Narrator + voice buttons only on headsets/glasses (lib/device.ts). Keys N and V work everywhere. */
   const handsFree = useHandsFreeDevice();
@@ -207,10 +211,40 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
       // With the conversation open, stay on this pod.
       if (!convoRef.current) goTo(activeRef.current + 1);
     },
+    // Autoplay was refused (the browser wants a tap first): bring back the Start listening button.
+    onBlocked: () => { if (autoStarted.current) { autoStarted.current = false; setStarted(false); } },
   });
   const { state: pb, load, toggle, pause, play, seek, setRate } = playback;
   const pbRef = useRef(pb);
   pbRef.current = pb;
+
+  // ---------------------------------------------------------------- your Listening settings
+  // Narrator and speed follow your saved settings, and changing them here saves them.
+  useEffect(() => { if (saved) setNarrator(saved.narrator); }, [saved?.narrator]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!saved) return;
+    const i = nearestRateIndex(saved.playback_rate);
+    setRateIdx(i);
+    setRate(RATES[i]!);
+  }, [saved?.playback_rate, setRate]); // eslint-disable-line react-hooks/exhaustive-deps
+  const changeNarrator = useCallback((next: boolean) => {
+    setNarrator(next);
+    void updateMySettings({ narrator: next });
+  }, []);
+  // Autoplay: start without the Start listening button when the browser allows sound already
+  // (you've clicked or tapped on the site this visit). A fresh page load always needs one tap,
+  // and a first-time listener sees the button once for its tip.
+  const autoStarted = useRef(false);
+  const autoChecked = useRef(false);
+  useEffect(() => {
+    if (autoChecked.current || !saved || introSeen === null || items.length === 0) return;
+    autoChecked.current = true;
+    const activation = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+    if (saved.autoplay && introSeen && activation?.hasBeenActive && !startedRef.current) {
+      autoStarted.current = true;
+      setStarted(true);
+    }
+  }, [saved, introSeen, items.length]);
   useEffect(() => {
     if (pb.failed) showToast('Couldn’t load this pod’s audio. Press play to try again.');
   }, [pb.failed, showToast]);
@@ -455,6 +489,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
         const nextIdx = cmd.direction === 'normal' ? 1 : Math.max(0, Math.min(RATES.length - 1, rateIdx + (cmd.direction === 'up' ? 1 : -1)));
         setRateIdx(nextIdx);
         setRate(RATES[nextIdx]!);
+        void updateMySettings({ playback_rate: RATES[nextIdx]! });
         showToast(`${RATES[nextIdx]}×`);
         return;
       }
@@ -529,7 +564,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
         case 's': case 'S': act('save', i); break;
         case 'f': case 'F': act('follow', i); break;
         case 'v': case 'V': if (!e.repeat) startVoice(); break;
-        case 'n': case 'N': setNarrator((n) => { showToast(n ? 'Narrator off' : 'Narrator on'); return !n; }); break;
+        case 'n': case 'N': changeNarrator(!narrator); showToast(narrator ? 'Narrator off' : 'Narrator on'); break;
         case 'r': case 'R': if (!e.repeat) { const b = itemsRef.current[i]; if (b) openConvo(b, 'voice', 'key'); } break;
         case 'c': case 'C': { const b = itemsRef.current[i]; if (b) openConvo(b, 'comments', null); break; }
         default: return;
@@ -537,7 +572,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [act, goTo, openConvo, showToast, startVoice, started, toggle]);
+  }, [act, changeNarrator, goTo, narrator, openConvo, showToast, startVoice, started, toggle]);
 
   // ---------------------------------------------------------------- gamepads (Quest controllers)
   useEffect(() => {
@@ -612,7 +647,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
           <div className="tools">
             {handsFree && (
               <>
-                <button className={`icon-btn${narrator ? ' on' : ''}`} onClick={() => { setNarrator((n) => !n); showToast(narrator ? 'Narrator off' : 'Narrator on — each speaker is announced'); }} aria-pressed={narrator} aria-label="Narrator" title="Narrator (N)">
+                <button className={`icon-btn${narrator ? ' on' : ''}`} onClick={() => { changeNarrator(!narrator); showToast(narrator ? 'Narrator off' : 'Narrator on — each speaker is announced'); }} aria-pressed={narrator} aria-label="Narrator" title="Narrator (N)">
                   <NarratorIcon size={20} />
                 </button>
                 <button className={`icon-btn${speech.listening ? ' listening' : ''}`} onClick={startVoice} aria-label="Voice command" title="Voice command (V)">

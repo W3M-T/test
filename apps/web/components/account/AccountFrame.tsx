@@ -1,13 +1,16 @@
 'use client';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
+import Link from 'next/link';
 import { useCallback, useState, type ReactNode } from 'react';
 import { SignInPanel } from '@/components/SignInPanel';
 import { fetchOwnHandle } from '@/lib/account';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
 
 /** Signs the user in (existing accounts only) and hands their id + handle to the page. */
-export function AccountFrame({ eyebrow, title, danger, demoNote, info, children }: {
+export function AccountFrame({ eyebrow, title, danger, demoNote, info, children, backToSettings = true }: {
   eyebrow: string;
+  /** A "← Settings" link at the top (every account page except Settings itself). */
+  backToSettings?: boolean;
   title: string;
   danger?: boolean;
   demoNote: ReactNode;
@@ -24,6 +27,7 @@ export function AccountFrame({ eyebrow, title, danger, demoNote, info, children 
 
   return (
     <div className={`glass form-card${danger ? ' danger-zone' : ''}`} style={{ width: 'min(520px, 100%)' }}>
+      {backToSettings && <Link href="/settings" className="mod-link account-back">← Settings</Link>}
       <span className="eyebrow">{eyebrow}</span>
       <h1>{title}</h1>
       {info}

@@ -8,15 +8,25 @@ import { browserSupabase } from '@/lib/client-data';
 import { squareJpeg } from '@/lib/image';
 import { BIO_MAX, bioLength, bioProblem, cleanBio, photoProblem, removePhoto, saveBio, savePhoto, type ProfileClient } from '@/lib/profile-edit';
 
-export function EditProfileButton({ userId, handle, name, bio, avatarUrl, onSaved }: {
+export function EditProfileButton({ userId, handle, name, bio, avatarUrl, onSaved, autoOpen = false }: {
   userId: string;
   handle: string;
   name: string;
   bio: string | null;
   avatarUrl: string | null;
   onSaved: (message: string) => void;
+  /** Open the editor straight away (arriving from Settings → Edit profile). */
+  autoOpen?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!autoOpen) return;
+    setOpen(true);
+    // Drop ?edit=1 so a refresh or Back doesn't open it again.
+    const url = new URL(window.location.href);
+    url.searchParams.delete('edit');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }, [autoOpen]);
   return (
     <>
       <button className="btn btn-glass" style={{ flex: 1 }} onClick={() => setOpen(true)}>Edit profile</button>
