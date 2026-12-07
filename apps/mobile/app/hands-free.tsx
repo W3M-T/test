@@ -7,7 +7,7 @@
 import { VOICE_HELP, getTopic, toGlanceCard } from '@poddn/core';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Aurora } from '@/components/ui/aurora';
@@ -41,12 +41,15 @@ export default function HandsFree() {
     if (player.queue.length === 0 && feed.data?.length) controls.setQueue('hands-free', feed.data, 0, { source: 'glasses' });
   }, [feed.data, player.queue.length, controls]);
 
+  // The unmount cleanup below must see the latest voice state, not the one from the first render.
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
   useEffect(() => {
     track('hands_free_open');
     controls.setHandsFree(true);
     return () => {
       controls.setHandsFree(false);
-      if (voice.alwaysOn) voice.setAlwaysOn(false);
+      if (voiceRef.current.alwaysOn) voiceRef.current.setAlwaysOn(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -92,9 +95,13 @@ export default function HandsFree() {
               <Text style={styles.panelTitle}>Always listening</Text>
               <Text style={styles.panelSub}>For glasses: no tap needed. Uses more battery.</Text>
             </View>
-            <Switch value={voice.alwaysOn} onValueChange={voice.setAlwaysOn} trackColor={{ true: colors.accent, false: 'rgba(255,255,255,0.2)' }} thumbColor="#fff" disabled={!voice.available} />
+            <Switch value={voice.alwaysOn} onValueChange={voice.setAlwaysOn} trackColor={{ true: colors.accent, false: 'rgba(255,255,255,0.2)' }} thumbColor="#fff" disabled={!voice.available || !voice.enabled} />
           </View>
-          {!voice.available && <Text style={styles.unavailable}>Speech recognition isn’t available on this device.</Text>}
+          {!voice.available ? (
+            <Text style={styles.unavailable}>Speech recognition isn’t available on this device.</Text>
+          ) : !voice.enabled ? (
+            <Text style={styles.unavailable}>Voice commands are off in Settings.</Text>
+          ) : null}
         </Glass>
 
         <Text style={styles.section}>Say…</Text>

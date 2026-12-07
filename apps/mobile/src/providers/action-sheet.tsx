@@ -1,9 +1,10 @@
 /**
- * A glass action sheet that works the same on iOS, Android and web (Android's Alert caps at
- * three buttons, and web has none). `useActionSheet().show({...})` from anywhere.
+ * Action sheets from anywhere: `useActionSheet()({...})`. iOS uses the system action sheet (it
+ * presents over formSheet screens); Android and web get a glass sheet (Android's Alert caps at
+ * three buttons, and web has none).
  */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActionSheetIOS, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '@/components/ui/glass';
@@ -31,6 +32,24 @@ export function ActionSheetProvider({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const show = useCallback((r: SheetRequest) => {
     haptic('light');
+    if (Platform.OS === 'ios') {
+      // The system sheet presents from the topmost view controller, so it also works over native
+      // formSheet screens (comments, report), where a root <Modal> can fail to appear.
+      const labels = [...r.options.map((o) => o.label), 'Cancel'];
+      const destructive = r.options.flatMap((o, i) => (o.destructive ? [i] : []));
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          title: r.title, message: r.message, options: labels, cancelButtonIndex: labels.length - 1,
+          destructiveButtonIndex: destructive.length ? destructive : undefined, userInterfaceStyle: 'dark',
+        },
+        (i) => {
+          const o = r.options[i];
+          // Let the sheet finish dismissing before opening another screen or sheet.
+          if (o) setTimeout(o.onPress, 180);
+        },
+      );
+      return;
+    }
     setReq(r);
   }, []);
   const close = () => setReq(null);

@@ -34,6 +34,13 @@ export function patchCard(id: string, patch: CardPatch) {
   emit();
 }
 
+/** Forget every optimistic patch and follow override (sign-out / account switch). */
+export function resetCardStore() {
+  patches.clear();
+  follows.clear();
+  emit();
+}
+
 export function setFollowOverride(profileId: string, on: boolean) {
   follows.set(profileId, on);
   emit();
@@ -80,4 +87,16 @@ export function useCardView(card: BlurbCard): CardView {
 export function useFollowState(profileId: string | null | undefined, initial: boolean): boolean {
   const v = useSyncExternalStore(subscribe, () => (profileId ? follows.get(profileId) : undefined), () => undefined);
   return v ?? initial;
+}
+
+/** Like useCardView, for a card that may still be loading. */
+export function useCardViewOrNull(card: BlurbCard | null | undefined): CardView | null {
+  const patch = useSyncExternalStore(subscribe, () => (card ? patches.get(card.id) : undefined), () => undefined);
+  const follow = useSyncExternalStore(
+    subscribe,
+    () => (card?.author.id ? follows.get(card.author.id) : undefined),
+    () => undefined,
+  );
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => (card ? mergeCard(card) : null), [card, patch, follow]);
 }

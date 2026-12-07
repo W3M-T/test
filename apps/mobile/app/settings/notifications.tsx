@@ -1,14 +1,17 @@
 import { DEFAULT_PUSH_PREFS, type PushCategory } from '@poddn/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Glass } from '@/components/ui/glass';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { getApi } from '@/lib/api';
 import { pushPermission, pushSupported, registerForPush } from '@/lib/push';
+import { useSession } from '@/providers/session';
 import { useToast } from '@/providers/toast';
 import { colors, fonts } from '@/theme';
 
@@ -24,9 +27,14 @@ export default function NotificationSettings() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const qc = useQueryClient();
+  const router = useRouter();
+  const { profile } = useSession();
   const api = getApi();
-  const settings = useQuery({ queryKey: ['server-settings'], queryFn: () => api.getSettings() });
+  // Push preferences are per account: nothing to load (or save) when signed out.
+  const settings = useQuery({ queryKey: ['server-settings', profile?.id], queryFn: () => api.getSettings(), enabled: !!profile });
   const [prefs, setPrefs] = useState(DEFAULT_PUSH_PREFS);
+  const prefsRef = useRef(prefs);
+  prefsRef.current = prefs;
   const [permission, setPermission] = useState<'granted' | 'denied' | 'undetermined'>('undetermined');
 
   useEffect(() => {
@@ -37,16 +45,41 @@ export default function NotificationSettings() {
   }, []);
 
   const toggle = async (key: PushCategory, on: boolean) => {
-    const next = { ...prefs, [key]: on };
+    const next = { ...prefsRef.current, [key]: on };
+    prefsRef.current = next;
     setPrefs(next);
     try {
       await api.updateSettings({ push: next });
       qc.invalidateQueries({ queryKey: ['server-settings'] });
     } catch (e) {
-      setPrefs(prefs);
+      // Revert only this switch: other toggles may have changed since.
+      setPrefs((p) => ({ ...p, [key]: !on }));
       toast((e as Error).message, 'error');
     }
   };
+
+  const turnOn = async () => {
+    try {
+      await registerForPush(api, { prompt: true });
+      setPermission(await pushPermission());
+    } catch (e) {
+      toast((e as Error).message || 'Couldn’t turn on notifications.', 'error');
+    }
+  };
+
+  if (!profile) {
+    return (
+      <View style={styles.root}>
+        <ScreenHeader title="Notifications" />
+        <EmptyState
+          icon="bell"
+          title="Sign in to choose notifications"
+          body="Notifications are for replies, comments and follows on your account."
+          action={<GradientButton title="Sign in" onPress={() => router.push('/sign-in')} />}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.root}>
@@ -58,7 +91,7 @@ export default function NotificationSettings() {
               {permission === 'denied' ? 'Notifications are off for Poddn in your phone’s settings.' : 'Push notifications aren’t turned on yet.'}
             </Text>
             {permission === 'undetermined' && (
-              <GradientButton size="sm" title="Turn on" onPress={() => registerForPush(api, { prompt: true }).then(() => pushPermission().then(setPermission))} />
+              <GradientButton size="sm" title="Turn on" onPress={turnOn} />
             )}
           </Glass>
         )}

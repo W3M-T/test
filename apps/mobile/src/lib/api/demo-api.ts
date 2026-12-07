@@ -138,16 +138,20 @@ function feedFor(req: FeedRequest): BlurbCard[] {
       .map(withViewer);
   }
   const affinity = topicAffinity(Object.fromEntries((state.me?.topics ?? []).map((t) => [t, 1])));
-  const cand = all.filter((b) => (!req.topic || b.topic === req.topic) && b.author.id !== ME_ID && !state.completed.has(b.id));
+  // Like the live feed, pods you've heard (or posted) aren't dropped: they go to the back.
+  const inTopic = all.filter((b) => !req.topic || b.topic === req.topic);
+  const isBack = (b: BlurbCard) => b.author.id === ME_ID || b.viewer.is_author || state.completed.has(b.id);
+  const cand = inTopic.filter((b) => !isBack(b));
   const personal = (b: BlurbCard) =>
     baseScore(statsOf(b), ageHours(b), b.kind) * (1 + (affinity[b.topic ?? ''] ?? 0)) * (b.viewer.following ? 1.15 : 1);
+  const back = inTopic.filter(isBack).sort((a, b) => personal(b) - personal(a));
   const ranked = [...cand].sort((a, b) => personal(b) - personal(a));
   const emerging = cand.filter((b) => b.listen_count < 100);
   const explore = cand.filter((b) => !affinity[b.topic ?? '']).sort((a, b) => personal(b) - personal(a));
   // The welcome blurb always opens the demo feed.
   const first = cand.find((b) => b.author.handle === 'poddn');
   const mixed = mixFeed({ ranked: first ? [first, ...ranked] : ranked, emerging, explore }, limit);
-  return mixed.map(withViewer);
+  return [...mixed, ...back].slice(0, limit).map(withViewer);
 }
 
 function emit() {
@@ -231,7 +235,7 @@ export function createDemoApi(): PoddnApi {
     },
     async getBlurb(id) {
       const b = state.blurbs.get(id);
-      return b ? withViewer(b) : null;
+      return b && b.status !== 'removed' ? withViewer(b) : null;
     },
     async getReplies(id) {
       await wait();
@@ -275,7 +279,9 @@ export function createDemoApi(): PoddnApi {
     },
     async getComments(blurbId) {
       await wait();
-      return [...(state.comments.get(blurbId) ?? [])].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
+      return (state.comments.get(blurbId) ?? [])
+        .filter((c) => !c.author.id || !state.blocked.has(c.author.id))
+        .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
     },
     async getNotifications() {
       await wait();
@@ -399,14 +405,18 @@ export function createDemoApi(): PoddnApi {
       else state.anonBlocks.delete(id);
     },
     async deleteComment(commentId) {
+      // Mirrors delete_comment: the comment's author or the pod's author may delete it.
       for (const [blurbId, list] of state.comments) {
-        const next = list.filter((c) => !(c.id === commentId && c.author.id === ME_ID));
-        if (next.length !== list.length) {
-          state.comments.set(blurbId, next);
-          const b = state.blurbs.get(blurbId);
-          if (b) b.comment_count = Math.max(0, b.comment_count - 1);
-        }
+        const c = list.find((x) => x.id === commentId);
+        if (!c) continue;
+        const b = state.blurbs.get(blurbId);
+        const podAuthor = !!b && (b.author.id === ME_ID || b.viewer.is_author);
+        if (!state.me || (c.author.id !== ME_ID && !podAuthor)) break;
+        state.comments.set(blurbId, list.filter((x) => x.id !== commentId));
+        if (b) b.comment_count = Math.max(0, b.comment_count - 1);
+        return;
       }
+      throw new Error('You can’t delete that comment.');
     },
     async track() {},
     async completeOnboarding(input) {
@@ -478,5 +488,8 @@ export function createDemoApi(): PoddnApi {
 
 /** Test helper: reset demo state. */
 export function resetDemoState() {
+  // Keep auth subscribers (the session provider): they'd otherwise never hear about sign-in again.
+  const listeners = state.listeners;
   state = seed();
+  state.listeners = listeners;
 }

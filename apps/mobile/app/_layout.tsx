@@ -2,18 +2,19 @@ import {
   PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold,
   PlusJakartaSans_800ExtraBold, useFonts,
 } from '@expo-google-fonts/plus-jakarta-sans';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, SplashScreen, ThemeProvider, useRouter } from 'expo-router';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { DarkTheme, SplashScreen, ThemeProvider, usePathname, useRouter } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import { Platform } from 'react-native';
 import { routeForNotification } from '@/lib/push';
+import { resetCardStore } from '@/lib/card-store';
 import { track } from '@/lib/analytics';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ActionSheetProvider } from '@/providers/action-sheet';
-import { PlayerProvider } from '@/providers/player';
+import { PlayerProvider, usePlayerControls } from '@/providers/player';
 import { SessionProvider, useSession } from '@/providers/session';
 import { SettingsProvider } from '@/providers/settings';
 import { ToastProvider } from '@/providers/toast';
@@ -50,9 +51,53 @@ function NotificationRouter() {
 function OnboardingGate() {
   const { profile, onboarded, loading } = useSession();
   const router = useRouter();
+  const pathname = usePathname();
+  /** Set while a navigation to /onboarding is in flight, so profile refreshes can't stack the screen. */
+  const pending = useRef(false);
+  const profileId = profile?.id ?? null;
+  const onOnboarding = pathname === '/onboarding';
   useEffect(() => {
-    if (!loading && profile && !onboarded) router.push('/onboarding');
-  }, [loading, profile, onboarded, router]);
+    if (onOnboarding || loading || !profileId || onboarded) {
+      pending.current = false;
+      return;
+    }
+    if (pending.current) return;
+    pending.current = true;
+    // push, not replace: onboarding closes with router.back(), and on a cold start the feed is
+    // the only screen under it. Re-runs (e.g. sign-in's own back() popping it) push it once again.
+    router.push('/onboarding');
+  }, [onOnboarding, loading, profileId, onboarded, router]);
+  return null;
+}
+
+/**
+ * Everything cached belongs to the signed-in account. When it changes, drop the previous
+ * account's queries, optimistic likes/follows and play queue.
+ */
+function AccountScope() {
+  const { profile, loading } = useSession();
+  const qc = useQueryClient();
+  const controls = usePlayerControls();
+  const prev = useRef<string | null | undefined>(undefined);
+  const id = profile?.id ?? null;
+  useEffect(() => {
+    if (loading) return;
+    const before = prev.current;
+    prev.current = id;
+    if (before === undefined || before === id) return;
+    resetCardStore();
+    if (before === null) {
+      // Signed in: refetch what was loaded signed-out so likes, follows and blocks apply.
+      qc.invalidateQueries();
+      return;
+    }
+    // Signed out, or a different account: like queryClient.clear(), but screens that stay mounted
+    // (settings, a thread) refetch as the new viewer instead of keeping the old account's data.
+    controls.reset();
+    qc.getMutationCache().clear();
+    qc.removeQueries({ type: 'inactive' });
+    qc.resetQueries({ type: 'active' });
+  }, [id, loading, qc, controls]);
   return null;
 }
 
@@ -84,6 +129,7 @@ function RootLayout() {
                   <VoiceProvider>
                     <StatusBar style="light" />
                     <OnboardingGate />
+                    <AccountScope />
                     <NotificationRouter />
                     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
                       <Stack.Screen name="(tabs)" />

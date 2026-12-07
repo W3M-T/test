@@ -33,6 +33,13 @@ export interface PlayerState {
 export interface PlayerControls {
   setQueue: (key: string, items: BlurbCard[], startIndex?: number, opts?: { autoplay?: boolean; source?: ListenSource }) => void;
   append: (key: string, items: BlurbCard[]) => void;
+  /**
+   * The list behind queue `key` changed (new pages, blocked authors filtered out, a refetch):
+   * rebuild the queue by id, keeping the current track playing if it's still there.
+   */
+  sync: (key: string, items: BlurbCard[]) => void;
+  /** Stop and forget the queue (sign-out / account switch). */
+  reset: () => void;
   skipTo: (index: number) => void;
   next: () => void;
   previous: () => void;
@@ -85,6 +92,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const lastAnnouncedRef = useRef<string | null>(null);
   const narrateRef = useRef({ narrator: settings.narrator, handsFree: false });
   narrateRef.current = { narrator: settings.narrator, handsFree };
+
+  // Settings load from storage after the first render: apply the saved rate once it arrives
+  // (and whenever it's changed in Settings).
+  useEffect(() => {
+    setRateState(settings.playback_rate);
+    playlist.playbackRate = settings.playback_rate;
+  }, [settings.playback_rate, playlist]);
 
   // Audio session: background playback + lock-screen controls require doNotMix.
   useEffect(() => {
@@ -201,6 +215,101 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     for (const b of fresh) playlist.add(audioSourceFor(b.audio_url));
   }, [playlist]);
 
+  const sync = useCallback<PlayerControls['sync']>((key, all) => {
+    if (key !== keyRef.current) return;
+    const prev = queueRef.current;
+    const next = all.filter((b) => !!b.audio_url);
+    const nextIds = new Set(next.map((b) => b.id));
+    const prevIds = new Set(prev.map((b) => b.id));
+    const kept = prev.filter((b) => nextIds.has(b.id));
+    const keptInNextOrder = next.filter((b) => prevIds.has(b.id));
+    const unchanged = kept.length === prev.length && next.length === prev.length;
+    if (unchanged && kept.every((b, i) => next[i]!.id === b.id)) {
+      // Same tracks in the same order: just take the fresher card data.
+      if (next.every((b, i) => b === prev[i])) return;
+      queueRef.current = next;
+      setQueueState(next);
+      return;
+    }
+    const curIndex = playlist.currentIndex;
+    const cur = prev[curIndex];
+    const wasPlaying = playlist.playing;
+    const sameOrder = kept.every((b, i) => keptInNextOrder[i]!.id === b.id);
+    if (!sameOrder || kept.length === 0) {
+      // Reordered (or nothing in common): rebuild, resuming the current track where it was.
+      const at = playlist.currentTime;
+      const start = cur ? next.findIndex((b) => b.id === cur.id) : -1;
+      setQueue(key, next, Math.max(0, start), { autoplay: wasPlaying, source: sourceRef.current });
+      if (start >= 0 && at > 0) playlist.seekTo(at);
+      return;
+    }
+    // Remap per-index listen progress to ids before indices shift.
+    const progress = new Map<string, number>();
+    prev.forEach((b, i) => { const ms = maxPosRef.current.get(i); if (ms !== undefined) progress.set(b.id, ms); });
+    const curRemoved = !!cur && !nextIds.has(cur.id);
+    if (curRemoved) reportListen(curIndex);
+    let removedBefore = 0;
+    for (let i = prev.length - 1; i >= 0; i--) {
+      if (nextIds.has(prev[i]!.id)) continue;
+      if (i < curIndex) removedBefore++;
+      playlist.remove(i);
+    }
+    // The playlist now holds `kept`; insert new tracks at their final positions, front to back.
+    let length = kept.length;
+    next.forEach((b, i) => {
+      if (prevIds.has(b.id)) return;
+      if (i >= length) playlist.add(audioSourceFor(b.audio_url));
+      else playlist.insert(audioSourceFor(b.audio_url), i);
+      length++;
+    });
+    queueRef.current = next;
+    setQueueState(next);
+    maxPosRef.current = new Map();
+    next.forEach((b, i) => { const ms = progress.get(b.id); if (ms !== undefined) maxPosRef.current.set(i, ms); });
+    if (next.length === 0) {
+      hush();
+      playlist.pause();
+      setIndex(0);
+      return;
+    }
+    if (cur && !curRemoved) {
+      const target = next.findIndex((b) => b.id === cur.id);
+      if (playlist.currentIndex !== target) playlist.skipTo(target);
+      setIndex(target);
+      return;
+    }
+    // The playing track was dropped (e.g. its author was just blocked): move on to what took its place.
+    const target = Math.max(0, Math.min(curIndex - removedBefore, next.length - 1));
+    hush();
+    playlist.skipTo(target);
+    setIndex(target);
+    if (wasPlaying) {
+      activateLockScreen(next[target]);
+      playlist.play();
+      announce(target);
+    } else {
+      playlist.pause();
+    }
+  }, [playlist, setQueue, reportListen, activateLockScreen, announce]);
+
+  const reset = useCallback(() => {
+    hush();
+    playlist.pause();
+    playlist.clear();
+    if (lockScreenRef.current) {
+      playlist.clearLockScreenControls();
+      lockScreenRef.current = false;
+    }
+    keyRef.current = null;
+    queueRef.current = [];
+    maxPosRef.current.clear();
+    heardRef.current.clear();
+    lastAnnouncedRef.current = null;
+    setQueueKey(null);
+    setQueueState([]);
+    setIndex(0);
+  }, [playlist]);
+
   const skipTo = useCallback((i: number) => {
     if (i < 0 || i >= queueRef.current.length || i === playlist.currentIndex) return;
     hush();
@@ -212,6 +321,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const controls = useMemo<PlayerControls>(() => ({
     setQueue,
     append,
+    sync,
+    reset,
     skipTo,
     next: () => skipTo(playlist.currentIndex + 1),
     previous: () => {
@@ -258,7 +369,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     },
     setHandsFree,
     handsFree,
-  }), [setQueue, append, skipTo, playlist, activateLockScreen, status.didJustFinish, handsFree]);
+  }), [setQueue, append, sync, reset, skipTo, playlist, activateLockScreen, status.didJustFinish, handsFree]);
 
   const current = queue[index] ?? null;
   const state = useMemo<PlayerState>(() => ({

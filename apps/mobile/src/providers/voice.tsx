@@ -8,7 +8,8 @@ import {
 } from '@poddn/core';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { useRouter } from 'expo-router';
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { setAudioModeAsync } from 'expo-audio';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useActions } from '@/hooks/use-actions';
 import { track } from '@/lib/analytics';
 import { earcon } from '@/lib/feedback';
@@ -24,7 +25,10 @@ export type VoiceInterceptor = {
 };
 
 interface VoiceContextValue {
+  /** Speech recognition works on this device. */
   available: boolean;
+  /** Settings → Voice commands is on. When off, nothing listens (buttons still call `run`). */
+  enabled: boolean;
   listening: boolean;
   alwaysOn: boolean;
   partial: string;
@@ -52,6 +56,8 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   const actions = useActions();
 
   const [listening, setListening] = useState(false);
+  const listeningRef = useRef(false);
+  listeningRef.current = listening;
   const [alwaysOn, setAlwaysOnState] = useState(false);
   const [partial, setPartial] = useState('');
   const [lastHeard, setLastHeard] = useState('');
@@ -117,7 +123,8 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
         break;
       }
       case 'feed':
-        router.navigate({ pathname: '/', params: { mode: cmd.mode } });
+        // The nonce makes a repeat of the same mode switch again after a manual tab change.
+        router.navigate({ pathname: '/', params: { mode: cmd.mode, t: String(Date.now()) } });
         break;
       case 'topic':
         router.push({ pathname: '/topic/[slug]', params: { slug: cmd.topic, autoplay: '1' } });
@@ -132,6 +139,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   }, [router, speak, toast]);
 
   const handleText = useCallback((text: string) => {
+    if (!stateRef.current.settings.hands_free_voice) return null;
     setLastHeard(text);
     const ctx = interceptorRef.current?.context() ?? {};
     const cmd = parseVoiceCommand(text, ctx);
@@ -155,8 +163,17 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       setTimeout(() => { if (alwaysOnRef.current) beginRecognition(true); }, 250);
     } else {
       earcon('listen-stop');
-      if (resumeAfterRef.current) stateRef.current.controls.play();
+      const resume = resumeAfterRef.current;
       resumeAfterRef.current = false;
+      // Recognition switched the session to playAndRecord + mixWithOthers; hand it back to the
+      // player's mode (doNotMix keeps lock-screen / Bluetooth controls) unless the recorder is live.
+      const recording = !!interceptorRef.current?.context().recording;
+      const restore = recording
+        ? Promise.resolve()
+        : setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => {});
+      restore.finally(() => {
+        if (resume) stateRef.current.controls.play();
+      });
     }
   });
   useSpeechRecognitionEvent('result', (ev) => {
@@ -189,6 +206,12 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   }
 
   const start = useCallback(async () => {
+    if (!stateRef.current.settings.hands_free_voice) {
+      alwaysOnRef.current = false;
+      setAlwaysOnState(false);
+      toast('Voice commands are off — turn them on in Settings.');
+      return;
+    }
     const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
     if (!perm.granted) {
       toast('Allow microphone + speech recognition for voice commands.', 'error');
@@ -208,19 +231,39 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setAlwaysOn = useCallback((on: boolean) => {
+    if (on && !stateRef.current.settings.hands_free_voice) {
+      toast('Voice commands are off — turn them on in Settings.');
+      return;
+    }
     alwaysOnRef.current = on;
     setAlwaysOnState(on);
     if (on) start();
     else ExpoSpeechRecognitionModule.abort();
-  }, [start]);
+  }, [start, toast]);
+
+  // Turning Voice commands off in Settings stops any listening right away.
+  const enabled = settings.hands_free_voice;
+  useEffect(() => {
+    if (enabled) return;
+    const wasListening = alwaysOnRef.current || listeningRef.current;
+    alwaysOnRef.current = false;
+    setAlwaysOnState(false);
+    if (wasListening) {
+      try {
+        ExpoSpeechRecognitionModule.abort();
+      } catch {
+        // Not available on this platform.
+      }
+    }
+  }, [enabled]);
 
   const setInterceptor = useCallback((i: VoiceInterceptor | null) => {
     interceptorRef.current = i;
   }, []);
 
   const value = useMemo<VoiceContextValue>(() => ({
-    available, listening, alwaysOn, partial, lastHeard, lastCommand, start, stop, setAlwaysOn, run, handleText, setInterceptor,
-  }), [available, listening, alwaysOn, partial, lastHeard, lastCommand, start, stop, setAlwaysOn, run, handleText, setInterceptor]);
+    available, enabled, listening, alwaysOn, partial, lastHeard, lastCommand, start, stop, setAlwaysOn, run, handleText, setInterceptor,
+  }), [available, enabled, listening, alwaysOn, partial, lastHeard, lastCommand, start, stop, setAlwaysOn, run, handleText, setInterceptor]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
