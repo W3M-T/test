@@ -291,6 +291,22 @@ begin
   assert (wwtb.redeem_code(null, c1, now()) ->> 'ok') = 'false', 'signed out';
 end $$;
 
+-- ------------------------------------------------------------------ joining with a code (20261207000004)
+insert into auth.users (id, email, email_confirmed_at) values ('b7700000-0000-0000-0000-000000000006', 'joiner@example.com', now());
+do $$
+declare m integer := (select id from wwtb.members where display_name = 'Jay J'); c text;
+begin
+  perform wwtb.admin_update_member(pg_temp.uid('boss'), m, 'Jay J', null, '', '2026-12-22 12:00-06');
+  c := wwtb.admin_create_code(pg_temp.uid('boss'), m, '2026-12-22 12:01-06');
+  assert public.wwtb_peek_code(lower(c)) = 'Jay J', 'peek names the row';
+  assert public.wwtb_peek_code('ZZZZ-ZZZZ') is null and public.wwtb_peek_code(null) is null, 'unknown code';
+  assert (select invite_hash is not null from wwtb.members where id = m), 'peeking does not use the code';
+  assert (public.wwtb_join_redeem('b7700000-0000-0000-0000-000000000006', c) ->> 'ok')::boolean, 'join links';
+  assert (select user_id from wwtb.members where id = m) = 'b7700000-0000-0000-0000-000000000006', 'linked to the new account';
+  assert public.wwtb_peek_code(c) is null, 'used up';
+  insert into public.auth_attempts (kind, key_hash) values ('wwtb_join', 'x');
+end $$;
+
 -- ------------------------------------------------------------------ not reachable except through the API wrappers
 select set_config('request.jwt.claims', json_build_object('sub', 'b7700000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, false);
 set role authenticated;
@@ -304,6 +320,8 @@ do $$ begin
   assert pg_temp.raises('select public.wwtb_admin_create_code(1)', 'Only the admin'), 'codes are admin-only';
   assert (public.wwtb_redeem_code('x') ->> 'ok') = 'true', 'redeem through the API (already a member)';
   assert pg_temp.raises($q$select wwtb.redeem_code('b7700000-0000-0000-0000-00000000000a', 'x', now())$q$, 'permission denied'), 'internal redeem hidden';
+  assert pg_temp.raises($q$select public.wwtb_peek_code('x')$q$, 'permission denied'), 'signed-in people cannot peek';
+  assert pg_temp.raises($q$select public.wwtb_join_redeem('b7700000-0000-0000-0000-000000000001', 'x')$q$, 'permission denied'), 'only the server links new accounts';
 end $$;
 reset role;
 select set_config('request.jwt.claims', '', false);
@@ -312,11 +330,13 @@ do $$ begin
   assert pg_temp.raises('select public.wwtb_board()', 'permission denied'), 'anon cannot call';
   assert pg_temp.raises('select public.wwtb_me()', 'permission denied'), 'anon cannot call me';
   assert pg_temp.raises($q$select public.wwtb_redeem_code('x')$q$, 'permission denied'), 'anon cannot redeem';
+  assert pg_temp.raises($q$select public.wwtb_peek_code('x')$q$, 'permission denied'), 'anon cannot peek';
 end $$;
 reset role;
 set role service_role;
 do $$ begin
   assert public.wwtb_summary_input(-1, 0) is null, 'worker can call its functions';
+  assert public.wwtb_peek_code('ZZZZ-ZZZZ') is null, 'the server can peek';
 end $$;
 reset role;
 

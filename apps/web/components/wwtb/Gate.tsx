@@ -5,14 +5,14 @@
  * create a Poddn account, right here; the database says whether that account is on the team.
  *
  * Team codes: the admin gives each person their own code (or the link wwtb.poddn.com/?code=…).
- * The code is kept in this browser until it is used, so it survives creating an account and
- * confirming the email. Once signed in, an account that isn't on the roster yet redeems it, which
- * links the account to that person's roster row.
+ * New people join with the code, their email and a password: the code stands in for the emailed
+ * confirmation code, so the account is created confirmed and linked to their roster row at once
+ * (POST /api/auth/wwtb-join). People who already have a Poddn account sign in and enter the code.
  */
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { AuthFlow } from '@/components/auth/AuthFlow';
 import { SignInPanel } from '@/components/SignInPanel';
+import { postJson } from '@/lib/auth-client';
 import { browserSupabase } from '@/lib/client-data';
 import { createWwtbApi, type WwtbApi } from '@/lib/wwtb/api';
 import { errorText, WwtbContext, type WwtbCtx } from './context';
@@ -83,7 +83,7 @@ function CodeSaved({ code }: { code: string }) {
   if (!code) return null;
   return (
     <div className="nt" role="status">
-      Team code <b>{code}</b> is saved. Sign in, or create a Poddn account, and you’re on the board.
+      Team code <b>{code}</b> is saved. Sign in with your Poddn account to use it.
     </div>
   );
 }
@@ -99,9 +99,9 @@ export function SignInCard({ sb, onSignedIn, code = '', onCreate }: { sb: Supaba
       {sb ? <SignInPanel sb={sb} onSignedIn={onSignedIn} /> : <div className="nt err">Supabase isn’t configured for this deployment.</div>}
       {sb && onCreate ? (
         <p className="t3" style={{ fontSize: 14, textAlign: 'center', margin: 0 }}>
-          New to Poddn?{' '}
+          Have a team code?{' '}
           <button type="button" className="lk" style={{ display: 'inline', minHeight: 0, padding: 0, background: 'none', border: 0, cursor: 'pointer' }} onClick={onCreate}>
-            Create an account
+            Join here
           </button>
         </p>
       ) : null}
@@ -109,22 +109,112 @@ export function SignInCard({ sb, onSignedIn, code = '', onCreate }: { sb: Supaba
   );
 }
 
-/** Poddn's own sign-up (email code, username, profile), shown on wwtb.poddn.com. It reloads this page when done. */
-function CreateAccount({ code, onBack }: { code: string; onBack: () => void }) {
-  const next = typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search;
+/** Joining with a team code: check the code, then email, username and password. No email code. */
+export function JoinForm({ sb, initialCode = '', onJoined, onBack }: {
+  sb: SupabaseClient | null;
+  initialCode?: string;
+  onJoined: (u: User) => void;
+  onBack: () => void;
+}) {
+  const [code, setCode] = useState(initialCode);
+  const [name, setName] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [handle, setHandle] = useState('');
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [field, setField] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const check = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setBusy(true);
+    setError(null);
+    const res = await postJson('/api/auth/wwtb-join', { step: 'check', code: formatCode(code) });
+    setBusy(false);
+    if (!res.ok) return setError(res.error ?? 'That code doesn’t work.');
+    setName(String(res.name ?? ''));
+    setHandle(String(res.handle ?? ''));
+  };
+
+  const join = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sb) return;
+    setBusy(true);
+    setError(null);
+    setField(null);
+    const res = await postJson('/api/auth/wwtb-join', { step: 'join', code: formatCode(code), email, password, handle });
+    if (!res.ok) {
+      setBusy(false);
+      setField(res.field ?? null);
+      if (res.field === 'code') setName(null);
+      const tip = Array.isArray(res.suggestions) && res.suggestions.length ? ` Try @${res.suggestions[0]}.` : '';
+      return setError((res.error ?? 'That didn’t work. Try again.') + tip);
+    }
+    storeCode(null);
+    const { data, error: err } = await sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    if (err || !data.user) {
+      setBusy(false);
+      return setError('Your account is ready. Sign in with your email and password.');
+    }
+    onJoined(data.user);
+  };
+
   return (
-    <div className="pd center" style={{ gap: 24, padding: '32px 16px' }}>
-      <div style={{ width: '100%', maxWidth: 460, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 }}>
-        <Title />
-        <CodeSaved code={code} />
-        <div className="wwtb-signup" style={{ width: '100%' }}>
-          <AuthFlow mode="signup" next={next} />
-        </div>
-        <button type="button" className="btn bg" onClick={onBack}>
-          I already have an account
-        </button>
+    <Card>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <h1 className="h1">{name ? `Hi ${name}` : 'Join with your team code'}</h1>
+        <p className="ds">{name ? 'Your code works. Set up your login and you’re on the board.' : 'Enter the code the admin sent you.'}</p>
       </div>
-    </div>
+      {error ? (
+        <div role="alert" className="nt err">
+          {error}
+        </div>
+      ) : null}
+      {!name ? (
+        <form onSubmit={check} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div className="fld">
+            <label htmlFor="join-code">Team code</label>
+            <input id="join-code" className="in" type="text" autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} placeholder="XXXX-XXXX" maxLength={20} required value={code} onChange={(e) => setCode(e.target.value)} style={{ letterSpacing: '.12em', fontWeight: 700 }} />
+          </div>
+          <button type="submit" className="btn bp bw" disabled={busy || !code.trim() || !sb}>
+            {busy ? 'Checking…' : 'Continue'}
+          </button>
+        </form>
+      ) : (
+        <form onSubmit={join} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div className="fld">
+            <label htmlFor="join-email">Email</label>
+            <input id="join-email" className="in" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={field === 'email' || undefined} />
+          </div>
+          <div className="fld">
+            <label htmlFor="join-handle">Username</label>
+            <input id="join-handle" className="in" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={24} value={handle} onChange={(e) => setHandle(e.target.value)} aria-invalid={field === 'handle' || undefined} />
+            <span className="t3" style={{ fontSize: 13 }}>Your Poddn username. You can keep this one.</span>
+          </div>
+          <div className="fld">
+            <label htmlFor="join-password">Password</label>
+            <div style={{ position: 'relative' }}>
+              <input id="join-password" className="in" type={show ? 'text' : 'password'} autoComplete="new-password" required minLength={8} maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={field === 'password' || undefined} style={{ width: '100%', paddingRight: 64 }} />
+              <button type="button" className="lk" onClick={() => setShow(!show)} style={{ position: 'absolute', right: 12, top: 0, bottom: 0, minHeight: 0, background: 'none', border: 0, cursor: 'pointer', color: 'rgba(255,255,255,.76)' }}>
+                {show ? 'Hide' : 'Show'}
+              </button>
+            </div>
+            <span className="t3" style={{ fontSize: 13 }}>At least 8 characters.</span>
+          </div>
+          <button type="submit" className="btn bp bw" disabled={busy || !sb}>
+            {busy ? 'Setting up…' : 'Join the board'}
+          </button>
+          <p className="t3" style={{ fontSize: 12.5, margin: 0, textAlign: 'center' }}>
+            This creates your Poddn account. By joining you agree to Poddn’s <a href="https://poddn.com/terms" target="_blank" rel="noreferrer">Terms</a> and{' '}
+            <a href="https://poddn.com/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.
+          </p>
+        </form>
+      )}
+      <button type="button" className="btn bg bw" onClick={onBack}>
+        I already have a Poddn account
+      </button>
+    </Card>
   );
 }
 
@@ -193,18 +283,29 @@ export function CodeForm({ who, initial = '', error: initialError = null, onRede
 export function WwtbGate({ base, children }: { base: string; children: ReactNode }) {
   const sb = browserSupabase();
   const api = useMemo(() => (sb ? createWwtbApi(sb) : null), [sb]);
-  const [phase, setPhase] = useState<'auth' | 'create' | 'checking' | 'denied' | 'ready' | 'error'>('auth');
+  const [phase, setPhase] = useState<'auth' | 'join' | 'checking' | 'denied' | 'ready' | 'error'>('auth');
   const [ctx, setCtx] = useState<WwtbCtx | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [fromLink, setFromLink] = useState(false);
   useEffect(() => {
     // Reading the saved code / the address bar once after mount.
+    const linked = takeCodeFromUrl();
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCode(takeCodeFromUrl() || readStoredCode());
+    setCode(linked || readStoredCode());
+    setFromLink(!!linked);
   }, []);
+
+  // Opened from a team-code link and not signed in: go straight to joining.
+  useEffect(() => {
+    if (!fromLink || !sb) return;
+    void sb.auth.getUser().then(({ data }) => {
+      if (!data.user) setPhase((p) => (p === 'auth' ? 'join' : p));
+    });
+  }, [fromLink, sb]);
 
   const signOut = useCallback(() => {
     void sb?.auth.signOut().then(() => window.location.assign(base || '/'));
@@ -270,8 +371,8 @@ export function WwtbGate({ base, children }: { base: string; children: ReactNode
   );
 
   if (phase === 'ready' && ctx) return <WwtbContext.Provider value={ctx}>{children}</WwtbContext.Provider>;
-  if (phase === 'auth') return <SignInCard sb={sb} onSignedIn={onSignedIn} code={code} onCreate={() => setPhase('create')} />;
-  if (phase === 'create') return <CreateAccount code={code} onBack={() => setPhase('auth')} />;
+  if (phase === 'auth') return <SignInCard sb={sb} onSignedIn={onSignedIn} code={code} onCreate={() => setPhase('join')} />;
+  if (phase === 'join') return <JoinForm key={code} sb={sb} initialCode={code} onJoined={onSignedIn} onBack={() => setPhase('auth')} />;
   return (
     <Card>
       {phase === 'checking' ? <p className="ds">Checking the roster…</p> : null}
