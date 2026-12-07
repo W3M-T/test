@@ -22,8 +22,10 @@ export class SocialCancelled extends Error {
   }
 }
 
-const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
-const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
+// Public identifiers (Google Cloud project poddn-445801). The env vars override them; "off" hides Google.
+const pick = (env: string | undefined, fallback: string) => (env === 'off' ? '' : env || fallback);
+const GOOGLE_WEB_CLIENT_ID = pick(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID, '72373325976-38247jbaq4q0tuat6vdp68londvemj82.apps.googleusercontent.com');
+const GOOGLE_IOS_CLIENT_ID = pick(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID, '72373325976-2pp1an0k9pv1ius4mtjarglmkdcen7ur.apps.googleusercontent.com');
 
 export function googleConfigured(): boolean {
   if (Platform.OS === 'web' || !GOOGLE_WEB_CLIENT_ID) return false;

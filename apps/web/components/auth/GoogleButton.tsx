@@ -1,52 +1,72 @@
 'use client';
-import type { SupabaseClient } from '@supabase/supabase-js';
-import { useState } from 'react';
-import { googleAuthEnabled, startGoogleSignIn } from '@/lib/google-auth';
-
-/** Google's "G" mark (brand colours, as Google's sign-in guidelines ask). */
-function GoogleMark() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-    </svg>
-  );
-}
+import type { SupabaseClient, User } from '@supabase/supabase-js';
+import { useEffect, useRef, useState } from 'react';
+import { googleClientId, loadGsi, makeNonce } from '@/lib/google-auth';
 
 /**
- * "Continue with Google". Renders nothing until NEXT_PUBLIC_GOOGLE_AUTH=on. `beforeRedirect`
- * runs first (WWTB saves the team code there so it survives the trip to Google).
+ * Google's own "Continue with Google" button (Google Identity Services). The ID token it returns
+ * is verified by Supabase; then onSignedIn runs like any other sign-in. `beforeSignIn` runs
+ * first (WWTB keeps the team code there so it's redeemed straight after).
  */
-export function GoogleButton({ sb, next, label = 'Continue with Google', className = 'btn btn-glass', beforeRedirect, onError }: {
+export function GoogleButton({ sb, onSignedIn, text = 'continue_with', theme = 'filled_black', beforeSignIn, onError }: {
   sb: SupabaseClient | null;
-  next?: string | null;
-  label?: string;
-  className?: string;
-  beforeRedirect?: () => void;
+  onSignedIn: (u: User) => void;
+  text?: 'continue_with' | 'signin_with' | 'signup_with';
+  theme?: 'outline' | 'filled_black' | 'filled_blue';
+  beforeSignIn?: () => void;
   onError?: (message: string) => void;
 }) {
+  const box = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
-  if (!googleAuthEnabled() || !sb) return null;
+  const clientId = googleClientId();
+  // Latest callbacks without re-rendering Google's button.
+  const cb = useRef({ onSignedIn, beforeSignIn, onError });
+  cb.current = { onSignedIn, beforeSignIn, onError };
+
+  useEffect(() => {
+    if (!clientId || !sb || !box.current) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const [gsi, nonce] = await Promise.all([loadGsi(), makeNonce()]);
+        if (!alive || !box.current) return;
+        gsi.accounts.id.initialize({
+          client_id: clientId,
+          nonce: nonce.hashed,
+          itp_support: true,
+          use_fedcm_for_button: true,
+          callback: async ({ credential }) => {
+            if (!credential) return;
+            setBusy(true);
+            cb.current.beforeSignIn?.();
+            const { data, error } = await sb.auth.signInWithIdToken({ provider: 'google', token: credential, nonce: nonce.raw });
+            setBusy(false);
+            if (error || !data.user) cb.current.onError?.(error?.message ?? 'Google sign-in didn’t work. Try again.');
+            else cb.current.onSignedIn(data.user);
+          },
+        });
+        gsi.accounts.id.renderButton(box.current, {
+          theme,
+          size: 'large',
+          text,
+          shape: 'pill',
+          logo_alignment: 'center',
+          width: Math.min(400, Math.max(240, box.current.clientWidth || 320)),
+        });
+      } catch (e) {
+        cb.current.onError?.((e as Error).message);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [clientId, sb, text, theme]);
+
+  if (!clientId || !sb) return null;
   return (
-    <button
-      type="button"
-      className={className}
-      disabled={busy}
-      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10, width: '100%' }}
-      onClick={async () => {
-        setBusy(true);
-        beforeRedirect?.();
-        const err = await startGoogleSignIn(sb, next ?? (window.location.pathname + window.location.search));
-        if (err) {
-          setBusy(false);
-          onError?.(err);
-        }
-      }}
-    >
-      <GoogleMark />
-      {busy ? 'Opening Google…' : label}
-    </button>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, width: '100%' }}>
+      <div ref={box} style={{ width: '100%', display: 'flex', justifyContent: 'center', minHeight: 44 }} aria-busy={busy || undefined} />
+      {busy ? <span className="muted" style={{ fontSize: 13 }}>Signing in with Google…</span> : null}
+    </div>
   );
 }

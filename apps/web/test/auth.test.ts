@@ -2,7 +2,7 @@ import { NextRequest, type NextResponse } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
 import { ageFrom, birthdateProblem, callbackUrl, friendlyAuthError, loginHref, safeNext } from '@/lib/auth';
 import { handleAuthCallback, type CallbackAuth } from '@/lib/auth-callback';
-import { googleRedirectTo } from '@/lib/google-auth';
+import { googleClientId } from '@/lib/google-auth';
 
 describe('safeNext (no open redirects after sign-in)', () => {
   it('keeps same-site paths with their query', () => {
@@ -179,8 +179,9 @@ describe('GET /auth/callback', () => {
 });
 
 describe('Continue with Google', () => {
-  it('comes back to our callback on the same host, with a safe next', () => {
-    expect(googleRedirectTo('https://www.poddn.com', '/u/maya')).toBe('https://www.poddn.com/auth/callback?next=%2Fu%2Fmaya');
-    expect(googleRedirectTo('https://wwtb.poddn.com', 'https://evil.com')).toBe('https://wwtb.poddn.com/auth/callback?next=%2Frecord');
+  it('uses the Poddn web client ID unless overridden or switched off', () => {
+    expect(googleClientId({ v: undefined })).toMatch(/^72373325976-.*\.apps\.googleusercontent\.com$/);
+    expect(googleClientId({ v: 'other.apps.googleusercontent.com' })).toBe('other.apps.googleusercontent.com');
+    expect(googleClientId({ v: 'off' })).toBeNull();
   });
 });

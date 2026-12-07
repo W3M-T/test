@@ -77,8 +77,11 @@ Google doesn't accept wildcard origins, so Vercel previews can't be listed. They
 - **Existing email sign-in:** email codes stay as they are.
 
 ### Web (poddn.com and wwtb.poddn.com)
-- **The button:** "Continue with Google" on log in and sign up. It's hidden until `NEXT_PUBLIC_GOOGLE_AUTH=on`.
-- **The flow:** Supabase `signInWithOAuth` → Google → Supabase callback → our `/auth/callback` (the code swap, which already existed).
+- **The button:** Google Identity Services' own "Continue with Google" button, on log in and sign up.
+- **The flow:** the button returns an ID token for the web client, and Supabase `signInWithIdToken` verifies it (with a hashed nonce).
+- **Why this way:** there's no redirect and no client secret, and Google's prompt shows poddn.com.
+- **Requirement:** the page's origin must be listed under the web client's Authorized JavaScript origins. That covers poddn.com, www.poddn.com, wwtb.poddn.com and localhost:3000, plus the preview origin below for testing.
+- **Hiding it:** the button uses the Poddn web client ID by default. Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID=off` to hide it.
 
 ### Account linking
 - Google emails are verified, so Supabase links a Google sign-in to the existing Poddn account with the same email. This is Supabase's default automatic identity linking.
@@ -97,8 +100,9 @@ Google doesn't accept wildcard origins, so Vercel previews can't be listed. They
 ### Env vars to set once the IDs exist
 | Where | Variable | Value |
 | --- | --- | --- |
-| EAS / `apps/mobile` | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Web client ID |
-| EAS / `apps/mobile` | `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | iOS client ID |
-| Vercel (poddn) | `NEXT_PUBLIC_GOOGLE_AUTH` | `on`, after the Supabase Google provider is configured |
-| Supabase dashboard | Google provider | Client IDs (web first, then iOS and Android), web secret, "Skip nonce check" on |
+| Code defaults | Google web and iOS client IDs | Already built in (public identifiers). The env vars below only override them |
+| EAS / `apps/mobile` | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Optional override, or `off` |
+| Vercel (poddn) | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Optional override, or `off` |
+| Supabase dashboard | Google provider | Enabled. Client IDs: web first, then iOS. "Skip nonce check" on (native iOS). No secret is needed for ID-token sign-in |
+| Google Cloud, web client | Authorized JavaScript origins | Add `https://poddn-git-ccr-773836cb-vuyurc-w3-m-dev.vercel.app` to test the preview (Google has no wildcards) |
 | Supabase dashboard | Apple provider | Client IDs: `app.poddn.mobile` |

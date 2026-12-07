@@ -206,13 +206,13 @@ export function JoinForm({ sb, initialCode = '', onJoined, onBack }: {
           <button type="submit" className="btn bp bw" disabled={busy || !sb}>
             {busy ? 'Setting up…' : 'Join the board'}
           </button>
+          <span className="t3" style={{ fontSize: 13, textAlign: 'center' }}>or</span>
           <GoogleButton
             sb={sb}
-            label="Join with Google instead"
-            className="btn bg bw"
-            next={typeof window === 'undefined' ? '/' : window.location.pathname}
-            // The code waits in this browser while Google signs them in; back here it is redeemed.
-            beforeRedirect={() => storeCode(formatCode(code))}
+            text="signup_with"
+            // The code waits in this browser while Google signs them in; then it's redeemed.
+            beforeSignIn={() => storeCode(formatCode(code))}
+            onSignedIn={onJoined}
             onError={setError}
           />
           <p className="t3" style={{ fontSize: 12.5, margin: 0, textAlign: 'center' }}>

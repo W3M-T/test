@@ -105,10 +105,11 @@ describe('WWTB host routing', () => {
     expect(wwtbMeta.referrer).toBe('no-referrer');
   });
 
-  it('CSP has no unsafe-inline scripts and only talks to Supabase', () => {
+  it('CSP has no unsafe-inline scripts and only talks to Supabase (and Google sign-in)', () => {
     const csp = wwtbCsp('abc', 'https://x.supabase.co');
     expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
-    expect(csp).toMatch(/connect-src 'self' https:\/\/x\.supabase\.co wss:\/\/x\.supabase\.co/);
+    expect(csp).toMatch(/connect-src 'self' https:\/\/x\.supabase\.co wss:\/\/x\.supabase\.co https:\/\/accounts\.google\.com\/gsi\/;/);
+    expect(csp).toContain('frame-src https://accounts.google.com/gsi/;');
     expect(csp).not.toMatch(/googletagmanager|google-analytics|fonts\.googleapis/);
   });
 });

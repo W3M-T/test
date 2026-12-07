@@ -51,7 +51,7 @@ export function PasswordSignIn({ sb, onSignedIn, next, intro, allowSignup = true
         hint={<Link href={forgotHref(next)}>Forgot password?</Link>} />
       <button type="submit" className="btn btn-primary" disabled={!ready}>{busy ? 'Logging in…' : 'Log in'}</button>
       <NoteView note={note} />
-      {google && <GoogleButton sb={sb} next={next} onError={(m) => setNote({ kind: 'err', text: m })} />}
+      {google && <GoogleButton sb={sb} onSignedIn={onSignedIn} text="continue_with" onError={(m) => setNote({ kind: 'err', text: m })} />}
       {allowSignup && (
         <p className="muted auth-switch">New to Poddn? <Link href={signupHref(next)}>Create an account</Link></p>
       )}

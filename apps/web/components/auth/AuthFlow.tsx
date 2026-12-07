@@ -280,7 +280,7 @@ function SignupForm({ sb, next, onAuthed, initialNote }: { sb: SupabaseClient; n
           hint={<span className={pwProblem ? 'bad' : ''}>{pwProblem ?? `At least ${PASSWORD_MIN} characters.`}</span>} />
         <button type="submit" className="btn btn-primary" disabled={!ready}>{busy ? 'Sending code…' : 'Create account'}</button>
         <NoteView note={note} />
-        <GoogleButton sb={sb} next={next} onError={(m) => setNote({ kind: 'err', text: m })} />
+        <GoogleButton sb={sb} onSignedIn={onAuthed} text="signup_with" onError={(m) => setNote({ kind: 'err', text: m })} />
         <p className="muted auth-switch">Already have an account? <Link href={loginHref(next)}>Log in</Link></p>
         <Terms />
       </form>

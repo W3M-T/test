@@ -3,9 +3,10 @@ import type { ExpoConfig } from 'expo/config';
 const projectId = process.env.EAS_PROJECT_ID;
 const webHost = process.env.EXPO_PUBLIC_WEB_HOST ?? 'poddn.com';
 // Crash reporting: the Sentry plugin (source-map upload) is only added when an org is configured.
-// Social sign-in (see docs/social-sign-in-setup.md). Google needs its OAuth client IDs; until they
-// are set the Google button and its native plugin stay out. Sign in with Apple needs no keys.
-const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
+// Social sign-in (see docs/social-sign-in-setup.md). The Google iOS client ID is a public identifier;
+// EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID overrides it ("off" leaves Google out). Apple needs no keys.
+const googleIosEnv = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+const googleIosClientId = googleIosEnv === 'off' ? '' : googleIosEnv || '72373325976-2pp1an0k9pv1ius4mtjarglmkdcen7ur.apps.googleusercontent.com';
 const googlePlugin: [string, Record<string, unknown>][] = googleIosClientId
   ? [['@react-native-google-signin/google-signin', { iosUrlScheme: `com.googleusercontent.apps.${googleIosClientId.replace(/\.apps\.googleusercontent\.com$/, '')}` }]]
   : [];
