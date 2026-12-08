@@ -98,6 +98,7 @@ Once the board locks any member can select. At most five.
 | Rundown | `/rundown` | Members | The five in order; Copy as text |
 | Past weeks | `/past`, `/past/:week` | Members | Archived boards and their rundowns, read-only |
 | Team chat | `/chat` | Members (admin can read) | One ongoing room, history kept: replies, reactions, photos, link previews, topic discussion, board activity, AI catch-up (added after v1; see README) |
+| Settings | `/settings` | Members (admin: home screen only) | Add to home screen, push notifications per device (chat: all / replies / off; board updates), email (missed-chat digest, board updates) (added after v1; see README) |
 | Admin | `/admin` | Admin | Roster, generate and rotate codes, edit name and email, add or deactivate a member, move a week's show date, reopen or close a week, remove a topic, audit log |
 
 `design/` shows Sign in, Board (open), Add a topic, Board (selecting, interactive), Rundown, Past weeks, the laptop Board and Admin. It does **not** show: editing a topic, the admin's add-member and edit-email forms (the roster shows "[email needed]" placeholders), removing a topic, the audit log page, or empty states. Add those in the same style, using the same components.
@@ -152,7 +153,7 @@ Server-only environment variables, none public: `BOARD_TZ` (`America/Chicago`), 
 
 ## Not in v1
 
-Current events; voting, ranking or scoring (the AI never picks); comments and reactions on topics (the team chat, added later, has reactions); email or push notifications; open signup and self-service recovery; carrying topics over; uploads and rich text; anything shared with poddn.com (no link, login or database); analytics and tracking scripts; task screens and role assignment beyond admin and member.
+Current events; voting, ranking or scoring (the AI never picks); comments and reactions on topics (the team chat, added later, has reactions); email or push notifications (added later in Settings); open signup and self-service recovery; carrying topics over; uploads and rich text; anything shared with poddn.com (no link, login or database); analytics and tracking scripts; task screens and role assignment beyond admin and member.
 
 ## Acceptance checks (write them as tests where possible)
 

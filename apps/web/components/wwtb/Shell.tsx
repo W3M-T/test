@@ -4,8 +4,9 @@ import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { Avatar } from './bits';
 import { href, WwtbContext } from './context';
 import { ChevronDown, Logo } from './icons';
+import { setBadge } from '@/lib/wwtb/pwa';
 
-export type Tab = 'board' | 'chat' | 'rundown' | 'past' | 'admin' | null;
+export type Tab = 'board' | 'chat' | 'rundown' | 'past' | 'admin' | 'settings' | null;
 
 export interface ShellProps {
   base: string;
@@ -45,6 +46,8 @@ function useChatUnread(active: Tab): number {
       document.removeEventListener('visibilitychange', check);
     };
   }, [ctx?.api, ctx?.me.memberId, active]);
+  // The home-screen icon's badge follows the unread count.
+  useEffect(() => { setBadge(n); }, [n]);
   return n;
 }
 
@@ -98,6 +101,9 @@ export function Shell({ base, name, hue, email, isAdmin, active, wide, fill, onS
               Signed in as <b style={{ color: '#fff' }}>{name}</b>
               {email ? <div>{email}</div> : null}
             </div>
+            <Link href={href(base, '/settings')} className="btn bg sm" aria-current={active === 'settings' ? 'page' : undefined}>
+              Settings
+            </Link>
             {isAdmin ? (
               <Link href={href(base, '/admin')} className="btn bg sm only-phone">
                 Admin
@@ -110,7 +116,7 @@ export function Shell({ base, name, hue, email, isAdmin, active, wide, fill, onS
         </details>
       </header>
       <div className="only-phone">
-        <Tabs base={base} active={active === 'admin' ? null : active} admin={false} unread={unread} className="tph" style={{ margin: '12px 16px 0' }} />
+        <Tabs base={base} active={active === 'admin' || active === 'settings' ? null : active} admin={false} unread={unread} className="tph" style={{ margin: '12px 16px 0' }} />
       </div>
       <main style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>{children}</main>
     </div>

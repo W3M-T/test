@@ -25,9 +25,12 @@ One ongoing room for the roster at **wwtb.poddn.com/chat**, with every message k
 group chat app: your messages sit on the right and the team's on the left, with names and colors.
 
 - **Messages**: text up to 4,000 characters, emoji (picker in the composer), **replies** (quote the
-  message; tap the quote to jump to it), **reactions** (8 quick ones), **edit** and **delete** your own
-  (the admin can delete anyone's; that goes in the audit log). Enter sends on a laptop; on a phone,
-  the send button does.
+  message; tap the quote to jump to it), **reactions** (8 quick ones) and **edit** your own. Enter sends
+  on a laptop; on a phone, the send button does.
+- **Delete**, the WhatsApp way: **Delete for everyone** (your own messages; the admin can remove
+  anyone's, which goes in the audit log) leaves "You deleted this message" / "This message was deleted"
+  in its place. **Delete for me** hides any message, deleted ones included, from your own view only, on
+  all your devices.
 - **Photos**: up to 4 per message. They are shrunk to 1600 px and re-encoded in the browser, which also
   strips location data, then stored in the private `wwtb-chat` bucket. Only the team can see them, through
   links that expire after an hour; a deleted message's photos can no longer be opened.
@@ -45,6 +48,27 @@ group chat app: your messages sit on the right and the team's on the left, with 
 The page checks for new messages every 4 seconds while it is open; the database returns whatever is new
 or changed since the last look. Posting needs a roster row linked to your account; a Poddn admin without
 one can read.
+
+## Settings: home screen, push and email
+
+**wwtb.poddn.com/settings** (account menu → Settings):
+
+- **Add to home screen**: WWTB has a web app manifest (`/manifest.webmanifest`) and icons, so it installs
+  like an app with an unread badge. Chrome, Edge and Android get an install button; iPhone, iPad and Mac
+  Safari get the steps.
+- **Push notifications**: turned on per device (the device list shows where it's on; remove any).
+  Choose chat messages (all / replies to me / off) and board updates. Nobody is pushed about their own
+  messages, or about chat while they have it open. On iPhone and iPad, push works once WWTB is on the
+  home screen and opened from there. Standard Web Push: the service worker is `/sw.js`; the browser
+  subscribes with the public VAPID key in `apps/web/lib/wwtb/pwa.ts` (or `NEXT_PUBLIC_WWTB_VAPID_PUBLIC_KEY`), and the worker signs with the
+  matching `VAPID_PRIVATE_KEY` (`wwtb_notify` jobs). Only the browsers' own push services are accepted
+  as endpoints.
+- **Email** (to the account's address, through Resend, from `wwtb@poddn.com`): a missed-chat digest
+  (off by default; after 15 minutes unread, at most once every 3 hours; `wwtb_email_chat` jobs) and
+  board updates (on by default; a new board opens, the week is closed; `wwtb_email_board` jobs).
+  The worker needs `RESEND_API_KEY`.
+
+Without the VAPID keys or the Resend key on the worker, those jobs finish without sending.
 
 Who is who: the WWTB **admin** is any Poddn admin (`profiles.role = 'admin'`). The roster (Jonathan,
 Jason, Jayce, Darris, Jay J) is seeded by name with no accounts linked.

@@ -26,6 +26,15 @@ export interface WorkerConfig {
   /** Estimated USD per day of OpenAI spend; 0 = no cap. */
   aiDailyBudgetUsd: number;
   sentryDsn: string | null;
+  /** WWTB web push (VAPID). Both keys or no push. */
+  vapidPublicKey: string | null;
+  vapidPrivateKey: string | null;
+  vapidSubject: string;
+  /** WWTB email (Resend). No key, no email. */
+  resendApiKey: string | null;
+  wwtbEmailFrom: string;
+  /** Where WWTB lives, for links in emails. */
+  wwtbUrl: string;
 }
 
 function int(name: string, fallback: number, min = 0): number {
@@ -74,5 +83,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     audioBitrate: opt('AUDIO_BITRATE') ?? '64k',
     aiDailyBudgetUsd: num('AI_DAILY_BUDGET_USD', 25),
     sentryDsn: opt('SENTRY_DSN'),
+    vapidPublicKey: opt('VAPID_PUBLIC_KEY'),
+    vapidPrivateKey: opt('VAPID_PRIVATE_KEY'),
+    vapidSubject: opt('VAPID_SUBJECT') ?? 'https://wwtb.poddn.com',
+    resendApiKey: opt('RESEND_API_KEY'),
+    wwtbEmailFrom: opt('WWTB_EMAIL_FROM') ?? 'WWTB <wwtb@poddn.com>',
+    wwtbUrl: (opt('WWTB_URL') ?? 'https://wwtb.poddn.com').replace(/\/+$/, ''),
   };
 }

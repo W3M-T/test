@@ -4,7 +4,7 @@
  * picks); this file only shapes calls. Errors carry the database's own message.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Board, ChatImage, ChatMessage, ChatPage, ChatUpdates, EventRow, Me, PastWeek, PastWeekRow, RosterRow, Week } from './types';
+import type { Board, ChatImage, ChatMessage, ChatPage, ChatUpdates, EventRow, Me, NotifyPrefs, NotifySettings, PastWeek, PastWeekRow, RosterRow, Week } from './types';
 
 export interface WwtbApi {
   me(): Promise<Me>;
@@ -38,13 +38,23 @@ export interface WwtbApi {
   chatUnread(): Promise<number>;
   chatSend(body: string, replyTo: number | null, topicId: number | null, images: ChatImage[]): Promise<ChatMessage>;
   chatEdit(messageId: number, body: string): Promise<ChatMessage>;
+  /** "Delete for everyone": your own message (the admin: anyone's). Leaves a "deleted" line. */
   chatDelete(messageId: number): Promise<void>;
+  /** "Delete for me": hides any message from your own view only. */
+  chatHide(messageId: number): Promise<void>;
   /** Toggles an emoji; resolves true when it's now on. */
   chatReact(messageId: number, emoji: string): Promise<boolean>;
   /** Marks everything up to messageId read; resolves to the unread count left. */
   chatRead(messageId: number): Promise<number>;
   /** Asks for an AI catch-up summary; resolves to its (pending) message. */
   chatSummarize(): Promise<ChatMessage>;
+  /** Settings: notification choices and the devices push is on for. */
+  notifySettings(): Promise<NotifySettings>;
+  notifyUpdate(prefs: Partial<NotifyPrefs>): Promise<NotifySettings>;
+  pushSubscribe(endpoint: string, p256dh: string, auth: string, label: string): Promise<number>;
+  pushUnsubscribe(by: { endpoint?: string; id?: number }): Promise<void>;
+  /** Sends a test notification to every device you turned push on for; resolves to how many. */
+  pushTest(): Promise<number>;
 }
 
 export class WwtbError extends Error {
@@ -94,7 +104,14 @@ export function createWwtbApi(sb: SupabaseClient): WwtbApi {
     chatDelete: (messageId) => call<void>('wwtb_chat_delete', { p_message: messageId }),
     chatReact: (messageId, emoji) => call<boolean>('wwtb_chat_react', { p_message: messageId, p_emoji: emoji }),
     chatRead: async (messageId) => (await call<number | null>('wwtb_chat_read', { p_message: messageId })) ?? 0,
+    chatHide: (messageId) => call<void>('wwtb_chat_hide', { p_message: messageId }),
     chatSummarize: () => call<ChatMessage>('wwtb_chat_summarize'),
+    notifySettings: async () => (await call<NotifySettings | null>('wwtb_notify_settings')) ?? { member: false },
+    notifyUpdate: (prefs) => call<NotifySettings>('wwtb_notify_update', { p_prefs: prefs }),
+    pushSubscribe: (endpoint, p256dh, auth, label) =>
+      call<number>('wwtb_push_subscribe', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_label: label }),
+    pushUnsubscribe: ({ endpoint, id }) => call<void>('wwtb_push_unsubscribe', { p_endpoint: endpoint ?? null, p_id: id ?? null }),
+    pushTest: () => call<number>('wwtb_push_test'),
     events: async (limit, offset) => (await call<{ total: number; rows: EventRow[] } | null>('wwtb_admin_events', { p_limit: limit, p_offset: offset })) ?? { total: 0, rows: [] },
   };
 }

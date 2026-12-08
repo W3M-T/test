@@ -79,6 +79,9 @@ export function wwtbCsp(nonce: string, supabaseUrl: string, opts: { dev?: boolea
     `img-src 'self' data: blob:${origin}`,
     "font-src 'self'",
     `connect-src 'self'${supa} https://accounts.google.com/gsi/`,
+    // The service worker (push notifications); 'strict-dynamic' above would otherwise refuse it.
+    "worker-src 'self'",
+    "manifest-src 'self'",
     'frame-src https://accounts.google.com/gsi/',
     "object-src 'none'",
     "base-uri 'none'",
