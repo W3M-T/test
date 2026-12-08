@@ -13,7 +13,7 @@ import type { PushMessage as WebPushMessage, PushOutcome, PushSender as WebPushS
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 
-export type PushType = 'follow' | 'like' | 'reply' | 'duet' | 'comment' | 'mention' | 'moderation' | 'test';
+export type PushType = 'follow' | 'like' | 'reply' | 'duet' | 'comment' | 'mention' | 'moderation' | 'test' | 'record';
 
 export interface WebPushDevice {
   id: number;
@@ -31,6 +31,8 @@ export interface PushItem {
   actor_handle?: string | null;
   blurb_id: string | null;
   blurb_title: string | null;
+  /** Record prompts (type 'record', asked for from Alexa): the pod to reply to, if any. */
+  reply_to?: string | null;
   tokens: string[] | null;
   web?: WebPushDevice[] | null;
 }
@@ -43,9 +45,17 @@ export interface PushMessage {
   data: Record<string, string | null>;
 }
 
-export function pushCopy(n: Pick<PushItem, 'type' | 'actor_name' | 'blurb_title' | 'message'>): { title: string; body?: string } {
+export function pushCopy(n: Pick<PushItem, 'type' | 'actor_name' | 'blurb_title' | 'message'> & Pick<Partial<PushItem>, 'reply_to'>): { title: string; body?: string } {
   if (n.type === 'moderation') return { title: BRAND.name, body: n.message ?? 'There’s an update about your account.' };
   if (n.type === 'test') return { title: 'Notifications are on', body: 'This is how replies, comments and new followers will reach you.' };
+  if (n.type === 'record') {
+    const from = n.message === 'alexa' ? 'You asked Alexa. ' : '';
+    if (n.reply_to) {
+      const t = n.blurb_title?.trim();
+      return { title: `Reply to ${n.actor_name || 'this pod'}`, body: `${t ? `“${t}” · ` : ''}${from}Tap to record your reply.` };
+    }
+    return { title: 'Record your pod', body: `${from}Tap to open the recorder.` };
+  }
   const who = n.actor_name || 'Someone';
   const title = {
     follow: `${who} followed you`,
@@ -59,9 +69,16 @@ export function pushCopy(n: Pick<PushItem, 'type' | 'actor_name' | 'blurb_title'
   return t ? { title, body: `“${t}”` } : { title };
 }
 
+/** Where a record prompt opens the phone app's recorder: a reply to the pod, or a new pod. */
+export function recordPath(n: Pick<Partial<PushItem>, 'reply_to'>): string {
+  return n.reply_to ? `/record?replyTo=${encodeURIComponent(n.reply_to)}` : '/record';
+}
+
 /** Where a notification leads on the website (and in a browser notification). */
-export function webPath(n: Pick<PushItem, 'type' | 'blurb_id' | 'actor_handle'>): string {
+export function webPath(n: Pick<PushItem, 'type' | 'blurb_id' | 'actor_handle'> & Pick<Partial<PushItem>, 'reply_to'>): string {
   if (n.type === 'test') return '/settings';
+  // The website replies from the pod's page.
+  if (n.type === 'record') return n.reply_to ? `/b/${n.reply_to}` : '/record';
   if (n.blurb_id) return `/b/${n.blurb_id}`;
   if (n.type === 'follow' && n.actor_handle) return `/u/${n.actor_handle}`;
   return n.type === 'moderation' ? '/settings' : '/listen';
@@ -74,6 +91,8 @@ export function buildMessages(items: PushItem[]): PushMessage[] {
     const data: Record<string, string | null> = { type: n.type, blurb_id: n.blurb_id, notification_id: n.notification_id };
     if (n.type === 'follow' && n.actor_handle) data.handle = n.actor_handle;
     if (n.type === 'test') data.url = '/settings/notifications';
+    // No blurb_id: the app opens data.url (the recorder), not the pod.
+    if (n.type === 'record') data.url = recordPath(n);
     for (const to of n.tokens ?? []) {
       messages.push({ to, ...copy, sound: 'default', data });
     }
@@ -90,7 +109,7 @@ export function buildWebMessages(items: PushItem[]): { device: WebPushDevice; me
       title: copy.title,
       body: copy.body ?? '',
       url: webPath(n),
-      tag: n.type === 'test' ? 'poddn-test' : `poddn-${n.notification_id}`,
+      tag: n.type === 'test' ? 'poddn-test' : n.type === 'record' ? 'poddn-record' : `poddn-${n.notification_id}`,
     };
     for (const device of n.web ?? []) out.push({ device, message });
   }

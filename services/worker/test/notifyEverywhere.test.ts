@@ -38,6 +38,21 @@ describe('browser push', () => {
     expect(pushCopy(items[2]!).title).toBe('Notifications are on');
   });
 
+  it('record prompts from Alexa open the recorder (a reply when there is a pod), never the pod itself', () => {
+    const fresh: PushItem = { notification_id: null, user_id: 'u4', type: 'record', message: 'alexa', actor_name: null, actor_handle: null,
+      blurb_id: null, blurb_title: null, reply_to: null, tokens: ['ExponentPushToken[r]'], web: [device(4)] };
+    const reply: PushItem = { ...fresh, actor_name: 'Maya', actor_handle: 'maya', blurb_title: 'Bedtime wars', reply_to: 'b9' };
+    const [m1, m2] = buildMessages([fresh, reply]);
+    expect(m1!.data).toMatchObject({ type: 'record', url: '/record', blurb_id: null });
+    expect(m2!.data).toMatchObject({ type: 'record', url: '/record?replyTo=b9', blurb_id: null });
+    expect(pushCopy(fresh)).toEqual({ title: 'Record your pod', body: 'You asked Alexa. Tap to open the recorder.' });
+    expect(pushCopy(reply)).toEqual({ title: 'Reply to Maya', body: '“Bedtime wars” · You asked Alexa. Tap to record your reply.' });
+    expect(pushCopy({ ...reply, actor_name: null })).toMatchObject({ title: 'Reply to this pod' });
+    expect(webPath(fresh)).toBe('/record');
+    expect(webPath(reply)).toBe('/b/b9');
+    expect(buildWebMessages([fresh])[0]!.message.tag).toBe('poddn-record');
+  });
+
   it('sends to browsers and reports delivered, gone and failed devices', async () => {
     const fake = fakeSupabase({ rpc: { claim_push_batch: () => items, web_push_result: () => null } });
     const outcomes: Record<number, PushOutcome> = { 1: 'ok', 2: 'gone', 3: 'failed' };

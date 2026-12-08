@@ -6,7 +6,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { BRAND, TOPICS, VOICE_HELP, getTopic, matchTopic, narratorIntro, pairingCodeSSML, toGlanceCard, whoIsThis, type BlurbCard, type FeedMode, spokenName } from '@poddn/core';
 import { resolveAudioUrl } from '../audio';
-import type { DeviceStore } from '../store';
+import type { DeviceStore, RecordPrompt } from '../store';
 import { decodeToken, encodeToken, type QueueState } from './token';
 import type { AlexaDirective, AlexaEnvelope, AlexaIntent, AlexaResponseBody, AudioItem } from './types';
 
@@ -127,7 +127,7 @@ export async function handleAlexa(env: AlexaEnvelope, deps: AlexaDeps): Promise<
   const playerToken = env.context?.AudioPlayer?.token;
   const playerOffset = env.context?.AudioPlayer?.offsetInMilliseconds ?? 0;
   const invocation = deps.invocationName ?? INVOCATION_NAME;
-  const linkHint = `To like and follow, say: Alexa, ask ${invocation} to link my account.`;
+  const linkHint = `To like, follow and record, say: Alexa, ask ${invocation} to link my account.`;
 
   const startFeed = async (mode: FeedMode, topic: string | null, intro: string, end = true): Promise<AlexaResponseBody> => {
     let effectiveMode = mode;
@@ -248,11 +248,14 @@ export async function handleAlexa(env: AlexaEnvelope, deps: AlexaDeps): Promise<
             card: { title: `Link ${BRAND.name}`, content: `Your code: ${link.code.slice(0, 3)} ${link.code.slice(3)}\nEnter it in the ${BRAND.name} app (Settings → Devices) or at ${deps.siteUrl}/link\nThe code expires in 10 minutes.` },
           });
         }
+        case 'RecordIntent':
+        case 'ReplyIntent':
+          return recordOnPhone(intent.name === 'ReplyIntent');
         case 'AMAZON.NavigateHomeIntent':
         case 'AMAZON.HelpIntent': {
           const tips = VOICE_HELP.filter((h) => !['reply', 'record'].some((x) => h.say.includes(x))).map((h) => h.say).join(', ');
           return speak({
-            speech: escapeSsml(`${BRAND.name} plays short thoughts from real people. While it's playing you can say: next, back, pause, or ask ${invocation} who is this, like this, save this, or follow them. You can also say: ask ${invocation} to play ${TOPIC_LIST}. Try one of: ${tips}. What would you like?`),
+            speech: escapeSsml(`${BRAND.name} plays short thoughts from real people. While it's playing you can say: next, back, pause, or ask ${invocation} who is this, like this, save this, or follow them. You can also say: ask ${invocation} to play ${TOPIC_LIST}. To post your own, say: tell ${invocation} I have a thought, or reply, and I'll send a record button to your phone. Try one of: ${tips}. What would you like?`),
             reprompt: escapeSsml(`Say "play for you", or a topic like "play ${EXAMPLE_TOPIC}".`),
             end: false,
           });
@@ -315,6 +318,50 @@ export async function handleAlexa(env: AlexaEnvelope, deps: AlexaDeps): Promise<
       return { version: '1.0', response: {} };
     default:
       return { version: '1.0', response: {} };
+  }
+
+  /**
+   * Speakers can't record (skills never get the user's audio), so recording hands off to the
+   * phone: a push that opens the recorder, or the reply recorder for the pod that was playing.
+   * Playback stops so the speaker doesn't end up in the recording.
+   */
+  async function recordOnPhone(reply: boolean): Promise<AlexaResponseBody> {
+    if (!viewer) {
+      return speak({ speech: escapeSsml(`Speakers can't record, so ${BRAND.name} sends a record button to your phone. Link your account first. Say: Alexa, ask ${invocation} to link my account.`) });
+    }
+    // Alexa keeps the last stream's token after the feed has ended; only a pod that's still in
+    // the player (playing, paused or stopped by this very request) is something to reply to.
+    const activity = env.context?.AudioPlayer?.playerActivity;
+    const inPlayer = !!playerToken && activity !== 'IDLE' && activity !== 'FINISHED';
+    const playing = reply && inPlayer ? await currentBlurb() : null;
+    let prompt: RecordPrompt;
+    try {
+      prompt = await deps.store.promptRecord(viewer, playing?.id ?? null, 'alexa');
+    } catch (e) {
+      console.error('[alexa] record prompt', e);
+      return speak({ speech: escapeSsml(`Sorry, I couldn't reach your phone just now. Open ${BRAND.name} and tap record.`) });
+    }
+    const stop: AlexaDirective[] = inPlayer ? [{ type: 'AudioPlayer.Stop' }] : [];
+    if (prompt.app_devices + prompt.browsers === 0) {
+      return speak({
+        speech: escapeSsml(`I couldn't find a phone to send it to. Open the ${BRAND.name} app, turn on notifications in Settings, then ask me again. Or just tap record in the app.`),
+        card: { title: `Record on ${BRAND.name}`, content: `Turn on notifications in the ${BRAND.name} app (Settings → Notifications), then say "Alexa, tell ${invocation} I have a thought".\nOr record now: ${deps.siteUrl}/record` },
+      });
+    }
+    if (!prompt.queued) {
+      return speak({ speech: escapeSsml(`I've just sent you a few. Check your phone, or open ${BRAND.name} and tap record.`), directives: stop });
+    }
+    const replyingTo = prompt.reply_to && playing?.id === prompt.reply_to ? playing : null;
+    const who = replyingTo ? (replyingTo.is_anonymous ? 'this pod' : spokenName(replyingTo.author.handle)) : null;
+    const lead = reply && !replyingTo ? "There's nothing to reply to right now, so I sent you a button to record a new pod." : `Check your phone. I sent you a button to ${who ? `reply to ${who}` : 'record a pod'}.`;
+    return speak({
+      speech: `${escapeSsml(lead)} <break time="200ms"/> ${escapeSsml('Tap it and start talking.')}`,
+      card: {
+        title: who ? `Reply to ${who}` : 'Record your pod',
+        content: `Tap the ${BRAND.name} notification on your phone to open the recorder.\n${replyingTo ? `${deps.siteUrl}/b/${replyingTo.id}` : `${deps.siteUrl}/record`}`,
+      },
+      directives: stop,
+    });
   }
 
   async function navigate(kind: string, controller: boolean): Promise<AlexaResponseBody> {

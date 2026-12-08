@@ -44,6 +44,20 @@ export interface DeviceStore extends ReadStore {
   recordShare(userId: string | null, blurbId: string, channel: string): Promise<void>;
   startLink(kind: DeviceKind, label: string, pollSecretHash: string, deviceRef: string | null): Promise<{ link_id: string; code: string; expires_at: string }>;
   pollLink(linkId: string, pollSecretHash: string, tokenHash: string): Promise<{ status: string; user?: Pick<Profile, 'id' | 'handle' | 'display_name' | 'avatar_url'> }>;
+  /**
+   * Speakers can't record, so this sends a "tap to record" push to the person's phone app and
+   * browsers (a reply to replyTo when given). Resolves with how many devices it reaches.
+   */
+  promptRecord(userId: string, replyTo: string | null, source: 'alexa' | 'device'): Promise<RecordPrompt>;
+}
+
+export interface RecordPrompt {
+  app_devices: number;
+  browsers: number;
+  /** The pod the reply is for, when it's still up. */
+  reply_to: string | null;
+  /** False when nothing was sent: no devices, or one was sent seconds ago. */
+  queued: boolean;
 }
 
 /** Thrown for writes the current deployment can't perform (demo mode / no service key). */
@@ -94,6 +108,7 @@ export function demoStore(): DeviceStore {
     recordListen: async () => {},
     recordShare: async () => {},
     startLink: unavailable,
+    promptRecord: unavailable,
     pollLink: unavailable,
   };
 }
@@ -231,6 +246,10 @@ export function supabaseStore(client: SupabaseClient, opts: { service: boolean }
       return check(await client.rpc('poll_device_link', {
         p_link_id: linkId, p_poll_secret_hash: pollSecretHash, p_token_hash: tokenHash,
       })) as { status: string; user?: Pick<Profile, 'id' | 'handle' | 'display_name' | 'avatar_url'> };
+    },
+    async promptRecord(userId, replyTo, source) {
+      needService();
+      return check(await client.rpc('request_record_prompt', { p_user: userId, p_reply_to: replyTo, p_source: source })) as RecordPrompt;
     },
   };
 }

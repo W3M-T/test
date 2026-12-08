@@ -51,7 +51,24 @@ const model = {
         {
           name: 'CommentIntent',
           slots: [{ name: 'comment', type: 'AMAZON.SearchQuery' }],
-          samples: ['comment {comment}', 'leave a comment {comment}', 'reply {comment}', 'tell them {comment}', 'post a comment saying {comment}'],
+          // No "reply {comment}": a reply on Poddn is a voice reply (ReplyIntent).
+          samples: ['comment {comment}', 'leave a comment {comment}', 'tell them {comment}', 'post a comment saying {comment}', 'write {comment}'],
+        },
+        // Speakers can't record, so both of these send a record button to the linked phone.
+        {
+          name: 'RecordIntent',
+          samples: [
+            'record', 'record a pod', 'record a new pod', 'record something', 'record a thought', 'record my thought',
+            'I have a thought', 'I want to record', 'I want to post', 'start recording', 'start a pod', 'make a pod',
+            'post a pod', 'post something', 'share a thought', 'open the recorder',
+          ],
+        },
+        {
+          name: 'ReplyIntent',
+          samples: [
+            'reply', 'reply to this', 'reply to that', 'reply to them', 'reply to her', 'reply to him', 'record a reply',
+            'reply with my voice', 'respond', 'respond to this', 'answer this', 'I want to reply', 'talk back',
+          ],
         },
         { name: 'LinkAccountIntent', samples: ['link my account', 'link this device', 'connect my account', 'pair this device', 'give me a code', 'sign in'] },
       ],

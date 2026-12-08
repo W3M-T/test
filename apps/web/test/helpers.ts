@@ -25,6 +25,7 @@ export function fakeStore(overrides: Partial<DeviceStore> = {}) {
     recordShare: vi.fn(async () => {}),
     startLink: vi.fn(async () => ({ link_id: '22222222-2222-4222-8222-222222222222', code: '482915', expires_at: new Date(Date.now() + 600_000).toISOString() })),
     pollLink: vi.fn(async () => ({ status: 'linked', user: { id: USER_ID, handle: 'me', display_name: 'Me', avatar_url: null } })),
+    promptRecord: vi.fn(async (_u: string, replyTo: string | null) => ({ app_devices: 1, browsers: 0, reply_to: replyTo, queued: true })),
     ...overrides,
   };
   return store as DeviceStore & typeof store;

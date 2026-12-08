@@ -50,8 +50,9 @@ filler (“uh, hey Poddn, next one please” → `next`).
 
 Custom skill **“Poddn”** — see [`integrations/alexa/README.md`](../integrations/alexa/README.md).
 Streams the feed with the AudioPlayer interface, supports next/previous/pause/resume,
-“who is this”, like/save/follow, topic & feed switching, text comments, and account linking
-by spoken 6-digit code. Endpoint: `apps/web/app/api/alexa/route.ts` (stateless; queue lives in
+“who is this”, like/save/follow, topic & feed switching, text comments, recording by hand-off
+(“tell Poddn I have a thought” / “reply” sends a push that opens the phone's recorder, since skills
+can't capture audio), and account linking by spoken 6-digit code. Endpoint: `apps/web/app/api/alexa/route.ts` (stateless; queue lives in
 the AudioPlayer token). Request signatures are verified in production.
 
 ## 3. VR (Meta Quest and other headset browsers)
