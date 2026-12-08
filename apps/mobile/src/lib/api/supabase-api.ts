@@ -1,7 +1,8 @@
 import type {
   AppNotification, BlockedEntry, BlurbCard, Comment, FeedRequest, HandleCheck, ListenEvent, Profile, ReportResult, SearchResults,
+  AnonStatus,
 } from '@poddn/core';
-import { DEFAULT_EMAIL_PREFS, DEFAULT_PUSH_PREFS } from '@poddn/core';
+import { cleanTags, DEFAULT_EMAIL_PREFS, DEFAULT_PUSH_PREFS } from '@poddn/core';
 import { TOPICS } from '@poddn/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { File } from 'expo-file-system';
@@ -232,12 +233,17 @@ export function createSupabaseApi(sb: SupabaseClient): PoddnApi {
         const { error } = await sb.rpc('create_blurb', {
           p_id: id, p_raw_path: path, p_duration_ms: Math.round(input.durationMs), p_caption: input.caption ?? null,
           p_topic: input.topic ?? null, p_is_anonymous: !!input.isAnonymous, p_parent_id: input.parentId ?? null,
-          p_is_duet: !!input.isDuet,
+          p_is_duet: !!input.isDuet, p_tags: cleanTags(input.tags),
         });
         if (error && !/duplicate key|already exists/i.test(error.message)) throw new ApiError(error.message, error.code);
       });
       const rows = check(await sb.rpc('get_blurb', { p_id: id })) as BlurbCard[];
       return rows[0]!;
+    },
+    async getAnonymousStatus() {
+      const { data, error } = await sb.rpc('get_anonymous_status');
+      if (error || !data || typeof data !== 'object') return null;
+      return data as AnonStatus;
     },
     async deleteBlurb(id) {
       check(await sb.rpc('delete_blurb', { p_id: id }));

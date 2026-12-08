@@ -1,4 +1,5 @@
 import type {
+  AnonStatus,
   AnalyticsEvent, AppNotification, BlockedEntry, BlurbCard, Comment, DeviceKind, FeedRequest, HandleCheck, ListenEvent,
   OnboardingInput, Profile, PushCategory, ReportReason, ReportResult, ReportTarget, SearchResults,
 } from '@poddn/core';
@@ -23,6 +24,8 @@ export interface PublishInput {
   caption?: string | null;
   topic?: string | null;
   isAnonymous?: boolean;
+  /** Up to MAX_TAGS tag slugs (none: Poddn picks). */
+  tags?: string[];
   parentId?: string | null;
   isDuet?: boolean;
   /** Meter levels captured while recording — used as the waveform until the server's is ready. */
@@ -91,6 +94,8 @@ export interface PoddnApi {
   /** The pod's captioned share video, or 'rendering' (poll again) / 'unavailable'. */
   podVideo(blurbId: string): Promise<PodVideo>;
   publish(input: PublishInput): Promise<BlurbCard>;
+  /** Whether this account may post anonymously right now (null if the check failed). */
+  getAnonymousStatus(): Promise<AnonStatus | null>;
   deleteBlurb(id: string): Promise<void>;
   report(target: ReportTarget, targetId: string, reason: ReportReason, details?: string | null): Promise<ReportResult>;
   blockUser(profileId: string): Promise<void>;

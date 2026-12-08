@@ -1,9 +1,14 @@
 /**
- * The recorder. One tap to start, live waveform, format caps (90s by default), then a
- * review step. Fully voice-drivable for glasses: "record" → talk → "done" → "post it".
- * Prefers a Bluetooth mic (your glasses) when one is connected.
+ * The recorder, laid out like poddn.com/record: one glass card that says what to do, the big
+ * mic, the clock against the 3:00 limit; then "Sound good?" with caption, category, tags and
+ * anonymous posting; then "Got it. Almost live." Replies are capped at a minute, as on the web.
+ * App extras: a live meter, a waveform you can scrub when listening back, a Bluetooth mic (your
+ * glasses) when one is connected, and voice control: "record" → talk → "done" → "post it".
  */
-import { DEFAULT_RECORD_KIND, KINDS, MIN_BLURB_MS, RECORDABLE_KINDS, recordCapFor, TOPICS, formatDuration, formatRecordClock, meteringToLevel, type BlurbKind, nameOf } from '@poddn/core';
+import {
+  anonNote, getTopic, MAX_BLURB_MS, MAX_BLURB_MINUTES, MAX_TAGS, MIN_BLURB_MS, REPLY_MAX_MS, TAGS, TOPICS,
+  formatDuration, meteringToLevel, nameOf,
+} from '@poddn/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus,
@@ -15,12 +20,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
 } from 'react-native';
-import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Aurora } from '@/components/ui/aurora';
 import { Glass } from '@/components/ui/glass';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { Icon } from '@/components/ui/icon';
+import { SiteIcon } from '@/components/ui/site-icons';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Waveform } from '@/components/ui/waveform';
 import * as Crypto from 'expo-crypto';
@@ -32,7 +38,7 @@ import { usePlayerControls } from '@/providers/player';
 import { useSettings } from '@/providers/settings';
 import { useToast } from '@/providers/toast';
 import { useVoice } from '@/providers/voice';
-import { accentGradient, colors, fonts, type } from '@/theme';
+import { accentGradient, colors, fonts } from '@/theme';
 
 const OPTIONS: RecordingOptions = {
   ...RecordingPresets.HIGH_QUALITY,
@@ -42,8 +48,11 @@ const OPTIONS: RecordingOptions = {
   isMeteringEnabled: true,
 };
 
-type Phase = 'idle' | 'recording' | 'review' | 'posting';
-const LIVE_BARS = 46;
+type Phase = 'idle' | 'recording' | 'review' | 'posting' | 'posted';
+const LIVE_BARS = 40;
+const CAPTION_MAX = 300;
+/** The website's live-recording red. */
+const LIVE_RED = '#ff4d5e';
 
 export default function Record() {
   const params = useLocalSearchParams<{ replyTo?: string; duet?: string; autostart?: string; handsFree?: string }>();
@@ -62,13 +71,15 @@ export default function Record() {
   const recorder = useAudioRecorder(OPTIONS);
   const rec = useAudioRecorderState(recorder, 60);
   const [phase, setPhase] = useState<Phase>('idle');
-  const [kind, setKind] = useState<BlurbKind>(DEFAULT_RECORD_KIND);
   const [levels, setLevels] = useState<number[]>([]);
   const [uri, setUri] = useState<string | null>(null);
   const [durationMs, setDurationMs] = useState(0);
   const [caption, setCaption] = useState('');
   const [topic, setTopic] = useState<string | null>(null);
+  const [tags, setTags] = useState<string[]>([]);
+  const [moreTags, setMoreTags] = useState(false);
   const [anonymous, setAnonymous] = useState(false);
+  const [posted, setPosted] = useState<{ anonymous: boolean; live: boolean } | null>(null);
   const [isDuet, setIsDuet] = useState(params.duet === '1');
   const [inputName, setInputName] = useState<string | null>(null);
   const allLevels = useRef<number[]>([]);
@@ -81,7 +92,20 @@ export default function Record() {
 
   const preview = useAudioPlayer(uri ? { uri } : null);
   const previewStatus = useAudioPlayerStatus(preview);
-  const cap = recordCapFor(kind);
+  // Same limits as the website: a pod up to 3:00, a voice reply up to a minute.
+  const cap = params.replyTo ? REPLY_MAX_MS : MAX_BLURB_MS;
+
+  // Whether anonymous posting is open to this account, checked each time a take is ready.
+  const anonStatus = useQuery({
+    queryKey: ['anon-status'], queryFn: () => api.getAnonymousStatus(), enabled: phase === 'review', staleTime: 0, gcTime: 0,
+  });
+  const anonState = anonStatus.isFetching && anonStatus.data === undefined ? undefined : (anonStatus.data ?? null);
+  const anonAllowed = !!anonState?.allowed;
+  useEffect(() => {
+    if (anonState && !anonState.allowed) setAnonymous(false);
+  }, [anonState]);
+  const toggleTag = (slug: string) =>
+    setTags((cur) => (cur.includes(slug) ? cur.filter((t) => t !== slug) : cur.length >= MAX_TAGS ? cur : [...cur, slug]));
 
   // Live meter → rolling bars.
   useEffect(() => {
@@ -121,10 +145,10 @@ export default function Record() {
     recordingId.current = Crypto.randomUUID();
     setLevels([]);
     confirm('record-start', 'medium');
-    track(params.replyTo ? 'reply_start' : 'record_start', { kind });
+    track(params.replyTo ? 'reply_start' : 'record_start');
     recorder.record();
     setPhase('recording');
-  }, [controls, recorder, settings.prefer_bluetooth_mic, toast, kind, params.replyTo]);
+  }, [controls, recorder, settings.prefer_bluetooth_mic, toast, params.replyTo]);
 
   const stop = useCallback(async () => {
     // The cap check, the button and "done" can all call stop at once: claim it before awaiting.
@@ -170,16 +194,19 @@ export default function Record() {
     try {
       const blurb = await api.publish({
         id: recordingId.current,
-        localUri: uri, durationMs: Math.min(Math.round(durationMs), cap), caption: caption.trim() || null, topic, isAnonymous: anonymous,
+        localUri: uri, durationMs: Math.min(Math.round(durationMs), cap), caption: caption.trim() || null, topic, tags,
+        isAnonymous: anonymous && anonAllowed,
         parentId: params.replyTo ?? null, isDuet: !!params.replyTo && isDuet, levels: allLevels.current,
       });
       confirm('posted', 'success');
-      track('post_success', { reply: !!params.replyTo, anonymous, kind: blurb.kind });
+      track('post_success', { reply: !!params.replyTo, anonymous: blurb.is_anonymous, kind: blurb.kind });
       qc.invalidateQueries({ queryKey: ['profile-blurbs'] });
       qc.invalidateQueries({ queryKey: ['replies'] });
       qc.invalidateQueries({ queryKey: ['feed'] });
+      // A new pod gets the website's "Got it. Almost live." card; a reply goes back to the conversation.
+      const showCard = !params.replyTo && !handsFree;
       if (blurb.status === 'processing') {
-        toast('Posted — polishing your audio…', 'success');
+        if (!showCard) toast('Posted — polishing your audio…', 'success');
         const unwatch = api.watchBlurb(blurb.id, (status) => {
           if (status === 'ready') {
             toast('Your pod is live 🎙️', 'success');
@@ -194,11 +221,16 @@ export default function Record() {
             unwatch();
           }
         });
-      } else {
+      } else if (!showCard) {
         toast(params.replyTo ? 'Reply posted' : 'Posted', 'success');
       }
       if (handsFree) say('Posted.');
-      router.back();
+      if (showCard) {
+        setPosted({ anonymous: blurb.is_anonymous, live: blurb.status === 'ready' });
+        setPhase('posted');
+      } else {
+        router.back();
+      }
     } catch (e) {
       // The recording and its id are kept, so "Post" again is a safe retry.
       earcon('error');
@@ -207,7 +239,7 @@ export default function Record() {
       toast(/network|fetch/i.test(msg) ? 'No connection — your recording is safe. Tap Post to try again.' : msg, 'error');
       setPhase('review');
     }
-  }, [uri, preview, api, durationMs, cap, caption, topic, anonymous, params.replyTo, isDuet, qc, toast, handsFree, router]);
+  }, [uri, preview, api, durationMs, cap, caption, topic, tags, anonymous, anonAllowed, params.replyTo, isDuet, qc, toast, handsFree, router]);
 
   // Voice: "done" / "post it" / "cancel" are handled here while this screen is open.
   useEffect(() => {
@@ -249,220 +281,303 @@ export default function Record() {
     }
   }, [recorder]);
 
-  const elapsed = phase === 'recording' ? rec.durationMillis : durationMs;
-  const capProgress = Math.min(1, elapsed / cap);
-  const title = params.replyTo ? `Reply to @${parent.data?.author.handle ?? '…'}` : 'Record';
+  /** After posting: start fresh. */
+  const another = () => {
+    setCaption('');
+    setTopic(null);
+    setTags([]);
+    setMoreTags(false);
+    setAnonymous(false);
+    setPosted(null);
+    discard();
+  };
+
+  const recording = phase === 'recording';
+  const elapsed = recording ? rec.durationMillis : durationMs;
+  const level = recording ? (levels[levels.length - 1] ?? 0) : 0;
+  const reviewing = phase === 'review' || phase === 'posting';
+  const postingNow = phase === 'posting';
 
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Aurora topic={topic ?? parent.data?.topic ?? null} active={phase === 'recording'} />
-      <ScreenHeader title={title} backIcon="close" />
-      {phase === 'idle' || phase === 'recording' ? (
-        <View style={[styles.stage, { paddingBottom: insets.bottom + 24 }]}>
-          {parent.data && (
-            <Glass style={styles.parentCard} intensity={30}>
-              <Icon name="reply" size={16} color={colors.textSecondary} />
-              <Text style={styles.parentText} numberOfLines={2}>“{parent.data.title}” — {nameOf(parent.data.author, parent.data.is_anonymous)}</Text>
+      <Aurora topic={topic ?? parent.data?.topic ?? null} active={recording} />
+      <ScreenHeader title={params.replyTo ? `Reply to @${parent.data?.author.handle ?? '…'}` : undefined} backIcon="close" />
+      <ScrollView
+        contentContainerStyle={[styles.scroll, !reviewing && styles.scrollCenter, { paddingBottom: insets.bottom + 24 }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        {parent.data && !posted && (
+          <Glass style={styles.parentCard} intensity={30}>
+            <Icon name="reply" size={16} color={colors.textSecondary} />
+            <Text style={styles.parentText} numberOfLines={2}>“{parent.data.title}” — {nameOf(parent.data.author, parent.data.is_anonymous)}</Text>
+          </Glass>
+        )}
+
+        {phase === 'posted' && posted ? (
+          <Animated.View entering={FadeInDown.springify().damping(18)}>
+            <Glass style={styles.card} intensity={40}>
+              <Text style={styles.eyebrow}>{posted.anonymous ? 'Posted anonymously' : 'Posted'}</Text>
+              <Text style={styles.h1}>{posted.live ? 'It’s live.' : 'Got it. Almost live.'}</Text>
+              <Text style={styles.muted}>
+                {posted.live
+                  ? 'Your pod is playing for listeners now.'
+                  : 'We’re cleaning up the audio and checking it against the community guidelines. It goes live as soon as that’s done.'}
+                {posted.anonymous ? ' It shows as Anonymous. Only you can see it’s yours, on your own profile.' : posted.live ? '' : ' Your profile shows where it’s at.'}
+              </Text>
+              <GradientButton title={posted.live ? 'See it on your profile' : 'See its status'} onPress={() => router.navigate('/me')} />
+              <GlassButton title="Record another" onPress={another} />
+              <GlassButton title="Back to listening" onPress={() => router.back()} />
             </Glass>
-          )}
-          <View style={styles.center}>
-            <Text style={styles.clock} accessibilityLabel={`Recorded ${Math.round(elapsed / 1000)} seconds`}>{formatRecordClock(elapsed)}</Text>
-            <Text style={styles.capText}>
-              {phase === 'recording' ? `${formatDuration(cap - elapsed)} left · ${KINDS[kind].label}` : 'Press record and say what you think.'}
+          </Animated.View>
+        ) : reviewing ? (
+          <Animated.View entering={FadeInDown.springify().damping(18)}>
+            <Glass style={styles.card} intensity={40}>
+              <Text style={styles.eyebrow}>Listen back · {formatDuration(durationMs)}</Text>
+              <Text style={styles.h1}>Sound good?</Text>
+
+              <View style={styles.player}>
+                <Pressable
+                  onPress={() => (previewStatus.playing ? preview.pause() : (previewStatus.didJustFinish && preview.seekTo(0), preview.play()))}
+                  style={styles.playerBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={previewStatus.playing ? 'Pause' : 'Play it back'}
+                >
+                  <Icon name={previewStatus.playing ? 'pause' : 'play'} size={18} color={colors.onAccent} filled />
+                </Pressable>
+                <View style={{ flex: 1 }}>
+                  <Waveform
+                    peaks={allLevels.current.length ? allLevels.current : [0.2]}
+                    progress={previewStatus.duration > 0 ? previewStatus.currentTime / previewStatus.duration : 0}
+                    height={34}
+                    bars={40}
+                    onSeek={(f) => preview.seekTo(f * (previewStatus.duration || durationMs / 1000))}
+                  />
+                </View>
+                <Text style={styles.playerTime}>{formatDuration(durationMs)}</Text>
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>Caption <Text style={styles.faint}>(optional)</Text></Text>
+                <TextInput
+                  value={caption}
+                  onChangeText={setCaption}
+                  placeholder="What’s it about?"
+                  placeholderTextColor={colors.textTertiary}
+                  style={styles.input}
+                  maxLength={CAPTION_MAX}
+                  multiline
+                  editable={!postingNow}
+                  accessibilityLabel="Caption"
+                />
+                <Text style={styles.note}>{caption.length}/{CAPTION_MAX}</Text>
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>Category <Text style={styles.faint}>(optional)</Text></Text>
+                <View style={styles.chips}>
+                  {TOPICS.map((t) => (
+                    <Chip key={t.slug} label={t.name} on={topic === t.slug} disabled={postingNow} onPress={() => setTopic((cur) => (cur === t.slug ? null : t.slug))} />
+                  ))}
+                </View>
+                <Text style={styles.note}>{getTopic(topic)?.hint ?? 'Pick one, or Poddn will pick for you.'}</Text>
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>Tags <Text style={styles.faint}>(optional, up to {MAX_TAGS})</Text></Text>
+                <View style={styles.chips}>
+                  {TAGS.filter((t) => moreTags || t.parent || tags.includes(t.slug)).map((t) => {
+                    const on = tags.includes(t.slug);
+                    return (
+                      <Chip key={t.slug} label={`#${t.name}`} on={on} disabled={postingNow || (!on && tags.length >= MAX_TAGS)} onPress={() => toggleTag(t.slug)} />
+                    );
+                  })}
+                  {!moreTags && <Chip label="More tags" dashed disabled={postingNow} onPress={() => setMoreTags(true)} />}
+                </View>
+                <Text style={styles.note} accessibilityLiveRegion="polite">
+                  {tags.length ? `${tags.length} of ${MAX_TAGS} picked` : 'None picked? Poddn adds a few that fit.'}
+                </Text>
+              </View>
+
+              <View style={[styles.toggleRow, !anonAllowed && styles.locked]}>
+                <View style={styles.toggleHead}>
+                  <Switch
+                    value={anonymous}
+                    onValueChange={setAnonymous}
+                    disabled={postingNow || !anonAllowed}
+                    trackColor={{ true: colors.accent, false: 'rgba(255,255,255,0.2)' }}
+                    thumbColor="#fff"
+                    accessibilityLabel="Post anonymously"
+                  />
+                  <Text style={styles.toggleTitle}>Post anonymously</Text>
+                </View>
+                <Text style={styles.toggleNote}>{anonNote(anonState)}</Text>
+              </View>
+
+              {!!params.replyTo && (
+                <View style={styles.toggleRow}>
+                  <View style={styles.toggleHead}>
+                    <Switch value={isDuet} onValueChange={setIsDuet} disabled={postingNow} trackColor={{ true: colors.accent, false: 'rgba(255,255,255,0.2)' }} thumbColor="#fff" accessibilityLabel="Duet" />
+                    <Text style={styles.toggleTitle}>Duet</Text>
+                  </View>
+                  <Text style={styles.toggleNote}>Also share your reply in the main feed, linked to the original.</Text>
+                </View>
+              )}
+
+              <GradientButton title={postingNow ? 'Posting…' : params.replyTo ? 'Post reply' : 'Post'} onPress={post} loading={postingNow} disabled={postingNow} />
+              <GlassButton title="Record again" onPress={discard} disabled={postingNow} />
+            </Glass>
+          </Animated.View>
+        ) : (
+          <Glass style={[styles.card, styles.stage]} intensity={40}>
+            <Text style={styles.eyebrow}>{recording ? 'Recording' : params.replyTo ? 'Reply with your voice' : 'Record a pod'}</Text>
+            <Text style={[styles.h1, styles.center]}>{recording ? 'Go on, say it.' : 'Say what’s on your mind.'}</Text>
+            <RecordButton recording={recording} level={level} onPress={recording ? stop : start} />
+            {recording && <LiveBars levels={levels} />}
+            <Text style={styles.clock} accessibilityLabel={`Recorded ${Math.round(elapsed / 1000)} seconds of ${formatDuration(cap)}`}>
+              {formatDuration(elapsed)}<Text style={styles.clockCap}> / {formatDuration(cap)}</Text>
             </Text>
-            <LiveBars levels={levels} active={phase === 'recording'} />
+            <Text style={[styles.muted, styles.center, styles.hint]}>
+              {recording
+                ? 'Tap to stop. You’ll hear it back before it posts.'
+                : params.replyTo
+                  ? 'Tap the mic and talk. Up to a minute.'
+                  : `Tap the mic and talk. A quick thought or a full take, up to ${MAX_BLURB_MINUTES} minutes.`}
+            </Text>
             {!!inputName && (
               <View style={styles.inputChip}>
                 <Icon name="glasses" size={14} color={colors.success} />
                 <Text style={styles.inputText}>Using {inputName}</Text>
               </View>
             )}
-          </View>
-          {phase === 'idle' && (
-            <View style={styles.kinds}>
-              {RECORDABLE_KINDS.map((k) => (
-                <Pressable key={k} onPress={() => setKind(k)} style={[styles.kind, k === kind && styles.kindActive]} accessibilityRole="radio" accessibilityState={{ checked: k === kind }}>
-                  <Text style={[styles.kindText, k === kind && styles.kindTextActive]}>{KINDS[k].label}</Text>
-                  <Text style={styles.kindCap}>{formatDuration(recordCapFor(k))}</Text>
-                </Pressable>
-              ))}
-            </View>
-          )}
-          <RecordButton recording={phase === 'recording'} progress={capProgress} onPress={phase === 'recording' ? stop : start} />
-          <Text style={styles.hint}>
-            {phase === 'recording' ? 'Tap to stop — or say “done”' : voice.available && voice.enabled ? 'Hands-free: say “record”, then “done”' : 'Tap to record'}
-          </Text>
-        </View>
-      ) : (
-        <ScrollView contentContainerStyle={[styles.review, { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
-          <Animated.View entering={FadeInDown.springify().damping(18)}>
-            <Glass style={styles.reviewCard} intensity={40}>
-              <View style={styles.reviewTop}>
-                <Pressable
-                  onPress={() => (previewStatus.playing ? preview.pause() : (previewStatus.didJustFinish && preview.seekTo(0), preview.play()))}
-                  style={styles.reviewPlay}
-                  accessibilityLabel={previewStatus.playing ? 'Pause preview' : 'Play preview'}
-                >
-                  <Icon name={previewStatus.playing ? 'pause' : 'play'} size={22} color={colors.onAccent} filled />
-                </Pressable>
-                <View style={{ flex: 1 }}>
-                  <Waveform
-                    peaks={allLevels.current.length ? allLevels.current : [0.2]}
-                    progress={previewStatus.duration > 0 ? previewStatus.currentTime / previewStatus.duration : 0}
-                    height={40}
-                    bars={44}
-                    onSeek={(f) => preview.seekTo(f * (previewStatus.duration || durationMs / 1000))}
-                  />
-                </View>
-                <Text style={styles.reviewTime}>{formatDuration(durationMs)}</Text>
-              </View>
-            </Glass>
-          </Animated.View>
-
-          <Text style={styles.label}>Caption (optional)</Text>
-          <Glass style={styles.inputBox} intensity={30}>
-            <TextInput
-              value={caption}
-              onChangeText={setCaption}
-              placeholder="Give it a hook — or let us title it from what you said"
-              placeholderTextColor={colors.textTertiary}
-              style={styles.textInput}
-              maxLength={300}
-              multiline
-            />
-          </Glass>
-
-          <Text style={styles.label}>Category</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            <Pressable onPress={() => setTopic(null)} style={[styles.topicChip, topic === null && styles.topicChipActive]}>
-              <Icon name="sparkles" size={14} color={topic === null ? colors.onAccent : colors.textSecondary} />
-              <Text style={[styles.topicText, topic === null && { color: colors.onAccent }]}>Auto</Text>
-            </Pressable>
-            {TOPICS.map((t) => (
-              <Pressable key={t.slug} onPress={() => setTopic(t.slug)} style={[styles.topicChip, topic === t.slug && styles.topicChipActive]}>
-                <Text style={[styles.topicText, topic === t.slug && { color: colors.onAccent }]}>{t.name}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-
-          <Glass style={styles.toggles} intensity={30}>
-            <View style={styles.toggleRow}>
-              <Icon name="incognito" size={20} color={colors.textSecondary} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.toggleTitle}>Post anonymously</Text>
-                <Text style={styles.toggleSub}>Your name isn’t shown to listeners. Poddn’s moderators (and law enforcement, when legally required) can see who posted. 18+.</Text>
-              </View>
-              <Switch value={anonymous} onValueChange={setAnonymous} trackColor={{ true: colors.accent, false: 'rgba(255,255,255,0.2)' }} thumbColor="#fff" />
-            </View>
-            {!!params.replyTo && (
-              <View style={[styles.toggleRow, styles.toggleBorder]}>
-                <Icon name="waves" size={20} color={colors.textSecondary} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.toggleTitle}>Duet</Text>
-                  <Text style={styles.toggleSub}>Also share your reply in the main feed, linked to the original.</Text>
-                </View>
-                <Switch value={isDuet} onValueChange={setIsDuet} trackColor={{ true: colors.accent, false: 'rgba(255,255,255,0.2)' }} thumbColor="#fff" />
-              </View>
+            {voice.available && voice.enabled && (
+              <Text style={[styles.faint, styles.center]}>{recording ? 'Or say “done”.' : 'Hands-free: say “record”, then “done”.'}</Text>
             )}
           </Glass>
-
-          <View style={styles.reviewActions}>
-            <GradientButton title="Redo" variant="secondary" icon={<Icon name="replay" size={18} />} onPress={discard} style={{ flex: 1 }} />
-            <GradientButton title={params.replyTo ? 'Post reply' : 'Post'} icon={<Icon name="send" size={18} color="#fff" />} onPress={post} loading={phase === 'posting'} style={{ flex: 1.4 }} />
-          </View>
-          <Text style={styles.footnote}>We level your volume, add captions and suggest a title automatically.</Text>
-        </ScrollView>
-      )}
+        )}
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-function LiveBars({ levels, active }: { levels: number[]; active: boolean }) {
+function Chip({ label, on, dashed, disabled, onPress }: { label: string; on?: boolean; dashed?: boolean; disabled?: boolean; onPress: () => void }) {
+  const inner = <Text style={[styles.chipText, on && styles.chipTextOn]}>{label}</Text>;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!on, disabled: !!disabled }}
+      style={[disabled && !on && { opacity: 0.45 }]}
+    >
+      {on ? (
+        <LinearGradient colors={accentGradient} start={{ x: 0, y: 0.4 }} end={{ x: 1, y: 0.6 }} style={[styles.chip, styles.chipOn]}>{inner}</LinearGradient>
+      ) : (
+        <View style={[styles.chip, dashed && styles.chipDashed]}>{inner}</View>
+      )}
+    </Pressable>
+  );
+}
+
+function GlassButton({ title, onPress, disabled }: { title: string; onPress: () => void; disabled?: boolean }) {
+  return (
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" style={({ pressed }) => [styles.glassBtn, pressed && { opacity: 0.8 }, disabled && { opacity: 0.45 }]}>
+      <Text style={styles.glassBtnText}>{title}</Text>
+    </Pressable>
+  );
+}
+
+/** The app's extra: a live meter of what the mic hears. */
+function LiveBars({ levels }: { levels: number[] }) {
   const padded = [...new Array(Math.max(0, LIVE_BARS - levels.length)).fill(0.05), ...levels];
   return (
     <View style={styles.bars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {padded.map((l, i) => (
         <View
           key={i}
-          style={{
-            width: 3, height: Math.max(4, l * 110), borderRadius: 2,
-            backgroundColor: active ? (i > LIVE_BARS - 6 ? colors.accentSoft : colors.accent) : 'rgba(255,255,255,0.18)',
-            opacity: active ? 0.35 + (i / LIVE_BARS) * 0.65 : 1,
-          }}
+          style={{ width: 3, height: Math.max(3, l * 36), borderRadius: 2, backgroundColor: LIVE_RED, opacity: 0.3 + (i / LIVE_BARS) * 0.7 }}
         />
       ))}
     </View>
   );
 }
 
-function RecordButton({ recording, progress, onPress }: { recording: boolean; progress: number; onPress: () => void }) {
-  const pulse = useSharedValue(1);
+/** The website's big round button: the gradient mic, red with a stop square while recording, its glow following your voice. */
+function RecordButton({ recording, level, onPress }: { recording: boolean; level: number; onPress: () => void }) {
+  const lvl = useSharedValue(0);
   useEffect(() => {
-    pulse.value = recording ? withRepeat(withTiming(1.12, { duration: 900 }), -1, true) : withTiming(1);
-  }, [recording, pulse]);
-  const halo = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }], opacity: recording ? 0.5 : 0.25 }));
+    lvl.value = withTiming(level, { duration: 80 });
+  }, [level, lvl]);
+  const halo = useAnimatedStyle(() => ({ transform: [{ scale: 1 + lvl.value * 0.4 }] }));
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={recording ? 'Stop recording' : 'Start recording'} style={styles.recordWrap}>
-      <Animated.View style={[styles.halo, halo]} />
-      <LinearGradient colors={accentGradient} style={styles.ring} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
-        <View style={styles.ringInner}>
-          {recording ? (
-            <Animated.View entering={FadeIn}>
-              <LinearGradient colors={accentGradient} style={styles.stopSquare} />
-            </Animated.View>
-          ) : (
-            <LinearGradient colors={accentGradient} style={styles.recDot}>
-              <Icon name="mic" size={34} color={colors.onAccent} strokeWidth={2.4} />
-            </LinearGradient>
-          )}
-        </View>
-      </LinearGradient>
-      {recording && <Text style={styles.capPct}>{Math.round(progress * 100)}%</Text>}
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={recording ? 'Stop recording' : 'Start recording'} style={styles.recWrap}>
+      <Animated.View style={[styles.recHalo, { backgroundColor: recording ? 'rgba(255,77,94,0.22)' : 'rgba(17,232,249,0.18)' }, halo]} />
+      {recording ? (
+        <Animated.View entering={FadeIn} style={[styles.recBtn, styles.recLive]}>
+          <View style={styles.recStop} />
+        </Animated.View>
+      ) : (
+        <LinearGradient colors={accentGradient} start={{ x: 0, y: 0.4 }} end={{ x: 1, y: 0.6 }} style={styles.recBtn}>
+          <SiteIcon name="mic" size={40} color={colors.onAccent} />
+        </LinearGradient>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  stage: { flex: 1, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
-  parentCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 18, padding: 12, alignSelf: 'stretch' },
+  scroll: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 8, gap: 14 },
+  scrollCenter: { justifyContent: 'center' },
+  parentCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 18, padding: 12 },
   parentText: { color: colors.textSecondary, fontFamily: fonts.semibold, fontSize: 14, flex: 1 },
-  center: { alignItems: 'center', gap: 10, flex: 1, justifyContent: 'center' },
-  clock: { color: colors.text, fontFamily: fonts.bold, fontSize: 40, letterSpacing: 1, fontVariant: ['tabular-nums'] },
-  capText: { color: colors.textSecondary, fontFamily: fonts.semibold, fontSize: 14 },
-  bars: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 120, marginTop: 24 },
-  inputChip: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(61,220,151,0.12)' },
+  card: { borderRadius: 28, paddingVertical: 28, paddingHorizontal: 22, gap: 16, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  stage: { alignItems: 'center' },
+  eyebrow: { color: colors.accentSoft, fontFamily: fonts.bold, fontSize: 12, letterSpacing: 1.7, textTransform: 'uppercase' },
+  h1: { color: colors.text, fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, letterSpacing: -0.84 },
+  center: { textAlign: 'center' },
+  muted: { color: colors.textSecondary, fontFamily: fonts.medium, fontSize: 15, lineHeight: 22 },
+  faint: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 13 },
+  hint: { fontSize: 14.5, maxWidth: 320 },
+  recWrap: { width: 132, height: 132, marginTop: 18, marginBottom: 6, alignItems: 'center', justifyContent: 'center' },
+  recHalo: { position: 'absolute', width: 132, height: 132, borderRadius: 66 },
+  recBtn: {
+    width: 132, height: 132, borderRadius: 66, alignItems: 'center', justifyContent: 'center',
+    shadowColor: '#0094F2', shadowOpacity: 0.45, shadowRadius: 30, shadowOffset: { width: 0, height: 18 }, elevation: 12,
+  },
+  recLive: { backgroundColor: LIVE_RED, shadowColor: LIVE_RED },
+  recStop: { width: 34, height: 34, borderRadius: 8, backgroundColor: '#fff' },
+  bars: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 40 },
+  clock: { color: colors.text, fontFamily: fonts.extrabold, fontSize: 28, letterSpacing: -0.56, fontVariant: ['tabular-nums'] },
+  clockCap: { color: colors.textTertiary, fontFamily: fonts.semibold, fontSize: 16, letterSpacing: 0 },
+  inputChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(61,220,151,0.12)' },
   inputText: { color: colors.success, fontFamily: fonts.semibold, fontSize: 12 },
-  kinds: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginBottom: 18 },
-  kind: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: colors.border, alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.04)' },
-  kindActive: { borderColor: colors.accent, backgroundColor: 'rgba(8,190,245,0.14)' },
-  kindText: { color: colors.textSecondary, fontFamily: fonts.bold, fontSize: 12 },
-  kindTextActive: { color: colors.text },
-  kindCap: { color: colors.textTertiary, fontFamily: fonts.semibold, fontSize: 11, marginTop: 1 },
-  recordWrap: { alignItems: 'center', justifyContent: 'center', width: 120, height: 120 },
-  halo: { position: 'absolute', width: 120, height: 120, borderRadius: 60, backgroundColor: colors.accent },
-  ring: { width: 96, height: 96, borderRadius: 48, padding: 5 },
-  ringInner: { flex: 1, borderRadius: 43, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
-  stopSquare: { width: 32, height: 32, borderRadius: 8 },
-  recDot: { width: 70, height: 70, borderRadius: 35, alignItems: 'center', justifyContent: 'center' },
-  capPct: { position: 'absolute', bottom: -18, color: colors.textTertiary, fontFamily: fonts.semibold, fontSize: 11 },
-  hint: { color: colors.textTertiary, fontFamily: fonts.semibold, fontSize: 13, marginTop: 22 },
-  review: { paddingHorizontal: 16, gap: 12, paddingTop: 8 },
-  reviewCard: { borderRadius: 24, padding: 14 },
-  reviewTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  reviewPlay: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', paddingLeft: 3 },
-  reviewTime: { color: colors.textSecondary, fontFamily: fonts.bold, fontSize: 13 },
-  label: { ...type.micro, color: colors.textSecondary, textTransform: 'uppercase', marginTop: 8 },
-  inputBox: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 },
-  textInput: { color: colors.text, fontFamily: fonts.medium, fontSize: 16, minHeight: 48, textAlignVertical: 'top' },
-  topicChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(255,255,255,0.05)' },
-  topicChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
-  topicText: { color: colors.textSecondary, fontFamily: fonts.semibold, fontSize: 14 },
-  toggles: { borderRadius: 20, marginTop: 8 },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
-  toggleBorder: { borderTopWidth: 1, borderTopColor: colors.border },
+  player: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, paddingRight: 16, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.08)' },
+  playerBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', paddingLeft: 2 },
+  playerTime: { color: colors.textSecondary, fontFamily: fonts.bold, fontSize: 13, fontVariant: ['tabular-nums'] },
+  field: { gap: 8 },
+  label: { color: colors.textSecondary, fontFamily: fonts.bold, fontSize: 13 },
+  input: {
+    minHeight: 70, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.06)',
+    paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, color: colors.text, fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, textAlignVertical: 'top',
+  },
+  note: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 13 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    height: 30, paddingHorizontal: 11, borderRadius: 999, justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)',
+  },
+  chipOn: { borderColor: 'transparent' },
+  chipDashed: { backgroundColor: 'transparent', borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.22)' },
+  chipText: { color: colors.textSecondary, fontFamily: fonts.semibold, fontSize: 12.5 },
+  chipTextOn: { color: colors.onAccent, fontFamily: fonts.bold },
+  toggleRow: { gap: 8, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 14, backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.glassBorder },
+  toggleHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  locked: { opacity: 0.55 },
   toggleTitle: { color: colors.text, fontFamily: fonts.bold, fontSize: 15 },
-  toggleSub: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, marginTop: 2 },
-  reviewActions: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  footnote: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 12, textAlign: 'center', marginTop: 4 },
+  toggleNote: { color: colors.textSecondary, fontFamily: fonts.medium, fontSize: 13, lineHeight: 19 },
+  glassBtn: {
+    height: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22,
+    backgroundColor: colors.glass, borderWidth: 1, borderColor: colors.glassBorder,
+  },
+  glassBtnText: { color: colors.text, fontFamily: fonts.bold, fontSize: 15 },
 });
