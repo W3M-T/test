@@ -1,11 +1,13 @@
 import { BRAND, SUPPORT_EMAIL } from '@poddn/core';
+import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '@/components/ui/glass';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { ScreenHeader } from '@/components/ui/screen-header';
+import { getApi } from '@/lib/api';
 import { downloadMyData } from '@/lib/export-data';
 import { LEGAL_PAGES, openLegal } from '@/lib/legal';
 import { useToast } from '@/providers/toast';
@@ -22,11 +24,19 @@ export default function Settings() {
   const { profile, mode, signOut } = useSession();
   const toast = useToast();
   const controls = usePlayerControls();
+  // WWTB team members (and admins) get a way to their team board from the app.
+  const wwtb = useQuery({ queryKey: ['wwtb-member', profile?.id], queryFn: () => getApi().isWwtbMember(), enabled: !!profile, staleTime: 10 * 60_000 });
 
   return (
     <View style={styles.root}>
       <ScreenHeader title="Settings" />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}>
+        {wwtb.data === true && (
+          <Section title="Team">
+            <Link icon="users" title="WWTB dashboard" sub="Your team’s topic board, chat and rundown"
+              onPress={() => void Linking.openURL(config.wwtbUrl).catch(() => toast('Couldn’t open WWTB.', 'error'))} />
+          </Section>
+        )}
         <Section title="Listening">
           <Toggle icon="play" title="Autoplay" sub="Start playing when you open the feed" value={settings.autoplay} onChange={(v) => update({ autoplay: v })} />
           <Row icon="gauge" title="Playback speed">

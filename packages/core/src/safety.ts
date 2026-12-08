@@ -124,6 +124,17 @@ export const DEFAULT_PUSH_PREFS: Record<PushCategory, boolean> = {
   likes: false, // likes are high-volume; on in the inbox, off as push by default
   moderation: true,
 };
+/**
+ * Email digests of activity you haven't seen (30 minutes unread, at most one email every 6 hours).
+ * The same kinds as push; the server's defaults (public.default_email_prefs) match these.
+ */
+export const DEFAULT_EMAIL_PREFS: Record<PushCategory, boolean> = {
+  replies: true,
+  comments: true,
+  follows: true,
+  likes: false,
+  moderation: true,
+};
 
 // ---------------------------------------------------------------- product analytics
 /** First-party events (stored in Postgres; no third-party tracker). */

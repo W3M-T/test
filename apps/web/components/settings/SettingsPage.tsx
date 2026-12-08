@@ -9,13 +9,23 @@ import type { PushCategory } from '@poddn/core';
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccountFrame } from '@/components/account/AccountFrame';
+import { browserPushState, sendTestPush, turnOffBrowserPush, turnOnBrowserPush, type BrowserPushState } from '@/lib/push';
 import { PLAYBACK_RATES, updateMySettings, useMySettings, type SettingsPatch } from '@/lib/settings';
+import { useWwtbMember, WWTB_URL } from '@/lib/wwtb-link';
 
 const PUSH_ROWS: { key: PushCategory; title: string; sub: string }[] = [
   { key: 'replies', title: 'Voice replies & duets', sub: 'When someone talks back to you' },
   { key: 'comments', title: 'Comments', sub: 'Text comments on your pods' },
   { key: 'follows', title: 'New followers', sub: 'When someone follows you' },
   { key: 'likes', title: 'Likes', sub: 'Can be a lot' },
+  { key: 'moderation', title: 'Account & safety', sub: 'Reviews, removals and account notices' },
+];
+
+const EMAIL_ROWS: { key: PushCategory; title: string; sub: string }[] = [
+  { key: 'replies', title: 'Voice replies & duets', sub: 'When someone talks back to you' },
+  { key: 'comments', title: 'Comments', sub: 'Text comments on your pods' },
+  { key: 'follows', title: 'New followers', sub: 'When someone follows you' },
+  { key: 'likes', title: 'Likes', sub: 'Off unless you want them' },
   { key: 'moderation', title: 'Account & safety', sub: 'Reviews, removals and account notices' },
 ];
 
@@ -31,6 +41,7 @@ function SettingsBody({ sb, user, handle }: { sb: SupabaseClient; user: User; ha
   const state = useMySettings();
   const [error, setError] = useState<string | null>(null);
   const [staff, setStaff] = useState<{ mod: boolean; admin: boolean }>({ mod: false, admin: false });
+  const wwtb = useWwtbMember(sb, user.id);
 
   useEffect(() => {
     let live = true;
@@ -79,10 +90,21 @@ function SettingsBody({ sb, user, handle }: { sb: SupabaseClient; user: User; ha
           checked={s?.earcons} disabled={!ready} onChange={(v) => void save({ earcons: v })} />
       </Section>
 
-      <Section title="Notifications" note="These control notifications on your phone, in the Poddn app. Email notifications are coming later.">
+      <Section title="Notifications in this browser">
+        <BrowserPush sb={sb} />
+      </Section>
+
+      <Section title="Push notifications" note="What reaches your phone in the Poddn app, and the browsers where you turn notifications on.">
         {PUSH_ROWS.map((r) => (
           <Toggle key={r.key} title={r.title} sub={r.sub} checked={s?.push[r.key]} disabled={!ready}
             onChange={(v) => void save({ push: { [r.key]: v } })} />
+        ))}
+      </Section>
+
+      <Section title="Email" note={<>When something waits 30 minutes without you seeing it, we email a short summary{user.email ? <> to <b>{user.email}</b></> : null}. At most one email every 6 hours.</>}>
+        {EMAIL_ROWS.map((r) => (
+          <Toggle key={r.key} title={r.title} sub={r.sub} checked={s?.email[r.key]} disabled={!ready}
+            onChange={(v) => void save({ email: { [r.key]: v } })} />
         ))}
       </Section>
 
@@ -93,6 +115,15 @@ function SettingsBody({ sb, user, handle }: { sb: SupabaseClient; user: User; ha
       <Section title="Devices">
         <LinkRow href="/link" title="Pair Alexa, glasses or VR" sub="Enter the 6-digit code your device shows or says" />
       </Section>
+
+      {wwtb && (
+        <Section title="Team">
+          <a href={WWTB_URL} className="settings-row settings-link" data-wwtb-dashboard>
+            <span className="settings-text"><b>WWTB dashboard</b><span>Your team’s topic board, chat and rundown</span></span>
+            <span className="settings-chevron" aria-hidden>›</span>
+          </a>
+        </Section>
+      )}
 
       {(staff.mod || staff.admin) && (
         <Section title="Staff">
@@ -159,5 +190,69 @@ function Toggle({ title, sub, checked, disabled, onChange }: {
       <input type="checkbox" role="switch" checked={!!checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span className="track" aria-hidden><span className="knob" /></span>
     </label>
+  );
+}
+
+const PUSH_NOTES: Record<Exclude<BrowserPushState, 'loading' | 'on' | 'off'>, string> = {
+  'install-first': 'On iPhone and iPad, add Poddn to your Home Screen first: tap Share, then “Add to Home Screen”. Open Poddn from there and turn notifications on.',
+  unsupported: 'This browser can’t show notifications. Try Chrome, Edge, Firefox or Safari.',
+  blocked: 'Notifications are blocked for poddn.com. Allow them in your browser’s site settings, then reload this page.',
+};
+
+/** Turn notifications on or off for this browser, and send a test to every device. */
+function BrowserPush({ sb }: { sb: SupabaseClient }) {
+  const [state, setState] = useState<BrowserPushState>('loading');
+  const [busy, setBusy] = useState(false);
+  const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    void browserPushState(sb).then((st) => { if (live) setState(st); }, () => { if (live) setState('unsupported'); });
+    return () => { live = false; };
+  }, [sb]);
+
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    setFlash(null);
+    try {
+      await fn();
+    } catch (e) {
+      setFlash({ ok: false, text: (e as Error).message || 'That didn’t work. Try again.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const on = () => run(async () => {
+    const st = await turnOnBrowserPush(sb);
+    setState(st);
+    setFlash(st === 'on'
+      ? { ok: true, text: 'Notifications are on for this browser. Send a test to check.' }
+      : { ok: false, text: 'Notifications weren’t allowed. You can try again any time.' });
+  });
+  const off = () => run(async () => {
+    setState(await turnOffBrowserPush(sb));
+    setFlash({ ok: true, text: 'Notifications are off for this browser.' });
+  });
+  const test = () => run(async () => {
+    const r = await sendTestPush(sb);
+    const n = r.app_devices + r.browsers;
+    setFlash({ ok: true, text: n === 1 ? 'Test sent. It should arrive in a few seconds.' : `Test sent to your ${n} devices. It should arrive in a few seconds.` });
+  });
+
+  const note = state in PUSH_NOTES ? PUSH_NOTES[state as keyof typeof PUSH_NOTES] : null;
+  return (
+    <>
+      <Row title="Notifications" sub={state === 'on' ? 'On for this browser' : state === 'loading' ? 'Checking…' : note ?? 'Get replies, comments and new followers here, even when Poddn isn’t open'}>
+        {state === 'off' && <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void on()} data-push-on>Turn on</button>}
+        {state === 'on' && <button type="button" className="btn btn-glass btn-sm" disabled={busy} onClick={() => void off()} data-push-off>Turn off</button>}
+      </Row>
+      {state === 'on' && (
+        <Row title="Send a test" sub="To this browser and every other device you get notifications on">
+          <button type="button" className="btn btn-glass btn-sm" disabled={busy} onClick={() => void test()} data-push-test>Send</button>
+        </Row>
+      )}
+      {flash && <div className={`notice ${flash.ok ? 'ok' : 'err'} settings-flash`} role="status">{flash.text}</div>}
+    </>
   );
 }

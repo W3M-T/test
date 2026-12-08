@@ -6,18 +6,21 @@
  * One copy per page, shared by the settings page and the player. Signed out, everyone gets the
  * defaults and nothing is saved.
  */
-import { DEFAULT_PUSH_PREFS, DEFAULT_SETTINGS, type PushCategory, type UserSettings } from '@poddn/core';
+import { DEFAULT_EMAIL_PREFS, DEFAULT_PUSH_PREFS, DEFAULT_SETTINGS, type PushCategory, type UserSettings } from '@poddn/core';
 import { useEffect, useState } from 'react';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
 import { setEarconsEnabled } from '@/lib/sound';
 
-export type MySettings = UserSettings & { push: Record<PushCategory, boolean> };
-export type SettingsPatch = Partial<UserSettings> & { push?: Partial<Record<PushCategory, boolean>> };
+export type MySettings = UserSettings & { push: Record<PushCategory, boolean>; email: Record<PushCategory, boolean> };
+export type SettingsPatch = Partial<UserSettings> & {
+  push?: Partial<Record<PushCategory, boolean>>;
+  email?: Partial<Record<PushCategory, boolean>>;
+};
 
 /** The speeds the player offers (the same as the phone app). */
 export const PLAYBACK_RATES = [0.8, 1, 1.25, 1.5, 2] as const;
 
-export const DEFAULT_MY_SETTINGS: MySettings = { ...DEFAULT_SETTINGS, push: { ...DEFAULT_PUSH_PREFS } };
+export const DEFAULT_MY_SETTINGS: MySettings = { ...DEFAULT_SETTINGS, push: { ...DEFAULT_PUSH_PREFS }, email: { ...DEFAULT_EMAIL_PREFS } };
 
 export type SettingsState =
   | { status: 'loading' }
@@ -29,10 +32,10 @@ export type SettingsState =
 export function normalizeSettings(raw: unknown): MySettings {
   const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
-  const pushRaw = r.push && typeof r.push === 'object' ? (r.push as Record<string, unknown>) : {};
-  const push = Object.fromEntries(
-    (Object.keys(DEFAULT_PUSH_PREFS) as PushCategory[]).map((k) => [k, bool(pushRaw[k], DEFAULT_PUSH_PREFS[k])]),
-  ) as Record<PushCategory, boolean>;
+  const prefs = (raw: unknown, defaults: Record<PushCategory, boolean>) => {
+    const o = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+    return Object.fromEntries((Object.keys(defaults) as PushCategory[]).map((k) => [k, bool(o[k], defaults[k])])) as Record<PushCategory, boolean>;
+  };
   const rate = typeof r.playback_rate === 'number' && r.playback_rate >= 0.5 && r.playback_rate <= 3 ? r.playback_rate : DEFAULT_SETTINGS.playback_rate;
   return {
     narrator: bool(r.narrator, DEFAULT_SETTINGS.narrator),
@@ -41,7 +44,8 @@ export function normalizeSettings(raw: unknown): MySettings {
     playback_rate: rate,
     hands_free_voice: bool(r.hands_free_voice, DEFAULT_SETTINGS.hands_free_voice),
     prefer_bluetooth_mic: bool(r.prefer_bluetooth_mic, DEFAULT_SETTINGS.prefer_bluetooth_mic),
-    push,
+    push: prefs(r.push, DEFAULT_PUSH_PREFS),
+    email: prefs(r.email, DEFAULT_EMAIL_PREFS),
   };
 }
 
@@ -53,8 +57,8 @@ export function nearestRateIndex(rate: number): number {
 }
 
 export function applyPatch(s: MySettings, patch: SettingsPatch): MySettings {
-  const { push, ...rest } = patch;
-  return { ...s, ...rest, push: { ...s.push, ...(push ?? {}) } };
+  const { push, email, ...rest } = patch;
+  return { ...s, ...rest, push: { ...s.push, ...(push ?? {}) }, email: { ...s.email, ...(email ?? {}) } };
 }
 
 // ------------------------------------------------------------------ the shared copy

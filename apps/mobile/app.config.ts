@@ -1,5 +1,9 @@
 import type { ExpoConfig } from 'expo/config';
 
+// Android push (Firebase Cloud Messaging): google-services.json from the Firebase console, stored on
+// EAS as the file variable GOOGLE_SERVICES_JSON (docs/APP_STORE.md, Google Play step 6).
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON || undefined;
+
 // The EAS project @pensygroup/poddn (EAS_PROJECT_ID overrides it, e.g. for a fork).
 const projectId = process.env.EAS_PROJECT_ID ?? 'ef2fdc20-0969-4504-941d-b7c1caebf069';
 const webHost = process.env.EXPO_PUBLIC_WEB_HOST ?? 'poddn.com';
@@ -49,6 +53,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: process.env.ANDROID_PACKAGE ?? 'app.poddn.mobile',
+    ...(googleServicesFile ? { googleServicesFile } : {}),
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon.png',
       backgroundColor: '#050505',

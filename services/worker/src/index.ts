@@ -26,6 +26,7 @@ import { wwtbSummaryJob } from './jobs/wwtbSummary';
 import { JobRunner } from './jobs/runner';
 import { createLogger, errorMessage } from './log';
 import { startPushSender } from './push';
+import { createPoddnRelayMailer, poddnRelayToken, startEmailDigests } from './email/digest';
 import { startScoring } from './scoring';
 import { initErrorReporter } from './sentry';
 import { createBlurbStore, createJobQueue, createServiceClient } from './supabase';
@@ -116,8 +117,32 @@ async function main() {
   const podRunner = lane('pods', config.concurrency);
   const videoRunner = lane('video', config.renderConcurrency);
   const scoring = startScoring(db, config.scoreIntervalMs, log.child({ component: 'scoring' }));
+  // Poddn push: the phone app (Expo) and browsers on poddn.com (Web Push, same VAPID keys as WWTB).
   const push = config.pushEnabled
-    ? startPushSender(db, { intervalMs: config.pushIntervalMs, accessToken: config.expoAccessToken, log: log.child({ component: 'push' }) })
+    ? startPushSender(db, { intervalMs: config.pushIntervalMs, accessToken: config.expoAccessToken, web: pushSender, log: log.child({ component: 'push' }) })
+    : null;
+  // Poddn email digests, through the web app's relay. Nothing is claimed until the relay accepts us.
+  const emailLog = log.child({ component: 'email' });
+  let relayReady = false;
+  let relayLastCheck = 0;
+  const digests = config.emailRelayUrl
+    ? startEmailDigests(db, {
+        mailer: createPoddnRelayMailer(config.emailRelayUrl, poddnRelayToken(config.supabaseServiceRoleKey)),
+        site: config.siteUrl,
+        serviceRoleKey: config.supabaseServiceRoleKey,
+        intervalMs: config.emailDigestIntervalMs,
+        log: emailLog,
+        ready: async () => {
+          if (relayReady) return true;
+          if (Date.now() - relayLastCheck < 15 * 60_000) return false;
+          relayLastCheck = Date.now();
+          const r = await checkRelay(config.emailRelayUrl!, poddnRelayToken(config.supabaseServiceRoleKey));
+          relayReady = r === 'ok';
+          if (relayReady) emailLog.info('email relay ok', { url: config.emailRelayUrl });
+          else emailLog.warn('email relay not usable: email digests wait', { url: config.emailRelayUrl, result: r });
+          return relayReady;
+        },
+      })
     : null;
 
   const server = await startHealthServer(config.port, () => ({
@@ -130,6 +155,8 @@ async function main() {
     enrichment: openai ? `openai (${config.enrichModel})` : 'heuristic',
     ai_daily_budget_usd: config.aiDailyBudgetUsd,
     push: !!push,
+    browser_push: !!push && !!pushSender,
+    email_digests: digests ? (relayReady ? 'relay' : 'waiting for relay') : false,
     wwtb_push: !!pushSender,
     wwtb_email: config.resendApiKey ? 'direct' : mailer ? 'relay' : false,
     sentry: !!config.sentryDsn,
@@ -148,7 +175,7 @@ async function main() {
       process.exit(1);
     }, 90_000);
     force.unref();
-    await Promise.allSettled([podRunner.stop(), videoRunner.stop(), scoring.stop(), push?.stop()]);
+    await Promise.allSettled([podRunner.stop(), videoRunner.stop(), scoring.stop(), push?.stop(), digests?.stop()]);
     await reporter.flush();
     server.close();
     log.info('bye');

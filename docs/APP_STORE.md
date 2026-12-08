@@ -36,6 +36,9 @@ when it asks. The build lands in **TestFlight** about 30 minutes after it finish
 Then add the App Store Connect app id to `submit.production.ios.ascAppId` in `eas.json`
 (App Store Connect → the app → App Information → Apple ID) so later submits need no prompts.
 
+Push notifications on iPhone: when the build asks whether to set up a push key (Apple Push
+Notifications service), say yes. EAS keeps the key and Expo uses it to deliver to iPhones.
+
 ## 2. TestFlight
 
 App Store Connect → Poddn → TestFlight → **Internal Testing** → new group → add the team
@@ -111,7 +114,14 @@ Then in App Store Connect, things `store.config.json` doesn't carry:
 5. **Service account** for automatic uploads: follow https://expo.fyi/creating-google-service-account,
    then Expo dashboard → Poddn → Credentials → Android → Service account key. After that:
    `npx eas-cli@latest build -p android --profile production --auto-submit` (track `internal`).
-6. Store listing and policy forms: short description (80 chars), full description (reuse the
+6. **Push notifications on Android** need Firebase Cloud Messaging: create a Firebase project,
+   add an Android app with package `app.poddn.mobile`, download `google-services.json`, and store
+   it on EAS (from `apps/mobile`): `npx eas-cli@latest env:create --name GOOGLE_SERVICES_JSON
+   --type file --value ./google-services.json --environment production --visibility plaintext`.
+   `app.config.ts` uses it from the next store build on. Then Firebase → Project settings → Service accounts → generate a key, and upload it
+   at Expo dashboard → Poddn → Credentials → Android → FCM V1 service account key. Without these,
+   Android phones can't register for push (iPhone, browsers and email are unaffected).
+7. Store listing and policy forms: short description (80 chars), full description (reuse the
    App Store one), 512 × 512 icon, 1024 × 500 feature graphic, phone screenshots; privacy policy
    `https://www.poddn.com/privacy`; **account deletion URL** `https://www.poddn.com/account/delete`;
    Data safety (same data as the Apple table; encrypted in transit; users can request

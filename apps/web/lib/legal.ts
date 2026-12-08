@@ -35,10 +35,10 @@ export const PROCESSORS = [
   { name: 'Supabase', purpose: 'Database, sign-in, file storage and realtime updates' },
   { name: 'Vercel', purpose: 'Website, sharing pages, device and Alexa endpoints' },
   { name: 'Railway', purpose: 'Audio processing (loudness levelling, waveforms, captions) and rendering share videos' },
-  { name: 'Resend', purpose: 'Sending account emails (confirmation and password-reset codes)' },
+  { name: 'Resend', purpose: 'Sending account emails (confirmation and password-reset codes) and the activity emails you choose in Settings' },
   { name: 'OpenAI', purpose: 'Speech-to-text transcription, automated content moderation, and suggesting titles, categories and tags from transcripts' },
   { name: 'Expo', purpose: 'Push notification delivery and app updates' },
-  { name: 'Apple / Google', purpose: 'Push notification delivery to your phone, and Sign in with Apple / Google if you choose it' },
+  { name: 'Apple / Google / Mozilla / Microsoft', purpose: 'Push notification delivery to your phone or browser (through the browser maker’s push service), and Sign in with Apple / Google if you choose it' },
   { name: 'Amazon (Alexa)', purpose: 'Only if you use the Poddn Alexa skill' },
   { name: 'Sentry', purpose: 'Crash and error reports (if enabled)' },
 ] as const;

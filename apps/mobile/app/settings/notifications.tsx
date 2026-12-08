@@ -1,8 +1,8 @@
-import { DEFAULT_PUSH_PREFS, type PushCategory } from '@poddn/core';
+import { DEFAULT_EMAIL_PREFS, DEFAULT_PUSH_PREFS, type PushCategory } from '@poddn/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Glass } from '@/components/ui/glass';
@@ -32,29 +32,45 @@ export default function NotificationSettings() {
   const api = getApi();
   // Push preferences are per account: nothing to load (or save) when signed out.
   const settings = useQuery({ queryKey: ['server-settings', profile?.id], queryFn: () => api.getSettings(), enabled: !!profile });
-  const [prefs, setPrefs] = useState(DEFAULT_PUSH_PREFS);
+  type Channel = 'push' | 'email';
+  type Prefs = Record<Channel, Record<PushCategory, boolean>>;
+  const [prefs, setPrefs] = useState<Prefs>({ push: DEFAULT_PUSH_PREFS, email: DEFAULT_EMAIL_PREFS });
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
   const [permission, setPermission] = useState<'granted' | 'denied' | 'undetermined'>('undetermined');
+  const [testing, setTesting] = useState(false);
 
   useEffect(() => {
-    if (settings.data) setPrefs(settings.data.push);
+    if (settings.data) setPrefs({ push: settings.data.push, email: settings.data.email ?? DEFAULT_EMAIL_PREFS });
   }, [settings.data]);
   useEffect(() => {
     pushPermission().then(setPermission).catch(() => {});
   }, []);
 
-  const toggle = async (key: PushCategory, on: boolean) => {
-    const next = { ...prefsRef.current, [key]: on };
+  const toggle = async (channel: Channel, key: PushCategory, on: boolean) => {
+    const next = { ...prefsRef.current, [channel]: { ...prefsRef.current[channel], [key]: on } };
     prefsRef.current = next;
     setPrefs(next);
     try {
-      await api.updateSettings({ push: next });
+      await api.updateSettings({ [channel]: next[channel] });
       qc.invalidateQueries({ queryKey: ['server-settings'] });
     } catch (e) {
       // Revert only this switch: other toggles may have changed since.
-      setPrefs((p) => ({ ...p, [key]: !on }));
+      setPrefs((p) => ({ ...p, [channel]: { ...p[channel], [key]: !on } }));
       toast((e as Error).message, 'error');
+    }
+  };
+
+  const sendTest = async () => {
+    setTesting(true);
+    try {
+      const r = await api.sendTestPush();
+      const n = r.app_devices + r.browsers;
+      toast(n === 0 ? 'No devices have notifications on yet.' : n === 1 ? 'Test sent. It should arrive in a few seconds.' : `Test sent to your ${n} devices.`);
+    } catch (e) {
+      toast((e as Error).message || 'Couldn’t send a test.', 'error');
+    } finally {
+      setTesting(false);
     }
   };
 
@@ -95,6 +111,7 @@ export default function NotificationSettings() {
             )}
           </Glass>
         )}
+        <Text style={styles.heading}>Push notifications</Text>
         <Glass style={styles.list} intensity={30}>
           {ROWS.map((r, i) => (
             <View key={r.key} style={[styles.row, i > 0 && styles.divider]}>
@@ -103,11 +120,35 @@ export default function NotificationSettings() {
                 <Text style={styles.title}>{r.title}</Text>
                 <Text style={styles.sub}>{r.sub}</Text>
               </View>
-              <Switch value={prefs[r.key]} onValueChange={(v) => toggle(r.key, v)} trackColor={{ true: colors.accent, false: 'rgba(255,255,255,0.2)' }} thumbColor="#fff" accessibilityLabel={r.title} />
+              <Switch value={prefs.push[r.key]} onValueChange={(v) => toggle('push', r.key, v)} trackColor={{ true: colors.accent, false: 'rgba(255,255,255,0.2)' }} thumbColor="#fff" accessibilityLabel={`Push: ${r.title}`} />
+            </View>
+          ))}
+          {permission === 'granted' && (
+            <Pressable onPress={sendTest} disabled={testing} accessibilityRole="button" style={[styles.row, styles.divider]}>
+              <Icon name="bell" size={20} color={colors.textSecondary} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.title}>{testing ? 'Sending…' : 'Send a test'}</Text>
+                <Text style={styles.sub}>To this phone and anywhere else you get notifications</Text>
+              </View>
+            </Pressable>
+          )}
+        </Glass>
+
+        <Text style={styles.heading}>Email</Text>
+        <Glass style={styles.list} intensity={30}>
+          {ROWS.map((r, i) => (
+            <View key={r.key} style={[styles.row, i > 0 && styles.divider]}>
+              <Icon name={r.icon} size={20} color={colors.textSecondary} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.title}>{r.title}</Text>
+              </View>
+              <Switch value={prefs.email[r.key]} onValueChange={(v) => toggle('email', r.key, v)} trackColor={{ true: colors.accent, false: 'rgba(255,255,255,0.2)' }} thumbColor="#fff" accessibilityLabel={`Email: ${r.title}`} />
             </View>
           ))}
         </Glass>
-        <Text style={styles.foot}>Everything still shows up in your Inbox. These only control push notifications.</Text>
+        <Text style={styles.foot}>
+          When something waits 30 minutes without you seeing it, we email a short summary. At most one email every 6 hours. Everything still shows up in your Inbox.
+        </Text>
       </ScrollView>
     </View>
   );
@@ -123,5 +164,6 @@ const styles = StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   title: { color: colors.text, fontFamily: fonts.semibold, fontSize: 15 },
   sub: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 12, marginTop: 2 },
-  foot: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 12, textAlign: 'center' },
+  foot: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 12, textAlign: 'center', lineHeight: 17 },
+  heading: { color: colors.textSecondary, fontFamily: fonts.semibold, fontSize: 13, marginTop: 4, marginLeft: 4 },
 });
