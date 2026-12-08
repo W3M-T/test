@@ -62,9 +62,9 @@ Then in App Store Connect, things `store.config.json` doesn't carry:
 - **Screenshots**: 6.9" iPhone (1320 × 2868) is required; 3 to 10. iPhone-only app
   (`supportsTablet: false`), so no iPad shots. Good ones: the feed, the recorder, a pod with
   captions and voice replies, hands-free mode, the profile.
-- **Age rating**: the Terms set the minimum age at 16, so answer the questionnaire for **16+**:
-  user-generated content yes, user messaging (comments and voice replies) yes, no unrestricted
-  web access, no gambling, contests or medical content.
+- **Age rating**: set by `store.config.json` (`advisory`): **16+**, the Terms' minimum age.
+  User-generated content and user messaging (comments and voice replies) yes; no ads,
+  unrestricted web access, gambling, contests or medical content.
 - **App Privacy** (all "linked to the user", none "used for tracking"):
 
   | Apple category | Data | Purpose |
@@ -80,17 +80,18 @@ Then in App Store Connect, things `store.config.json` doesn't carry:
 - **Sign-in information for the reviewer**: the app signs in with an emailed code, which a
   reviewer can't receive. Say so in the notes and point them at Continue with Apple (below).
   If Apple still asks for a demo account, add one they can use without email.
-- **Review notes** (paste):
+- **Review notes** (paste into App Review Information → Notes, with your contact name, email
+  and phone; leave "Sign-in required" off):
 
-  > Poddn is a voice network for parents. Sign in with the "Continue with Apple" button on
-  > the first screen; it creates an account in a few seconds (email sign-in uses a one-time
-  > code sent by email). Record a pod with the mic button; it is transcribed and appears in
-  > the feed. Pods and profiles have Report and Block in their "•••" menu, and a long
-  > press on a comment offers the same; reports go to our
-  > moderators (Community Guidelines: https://www.poddn.com/guidelines). Accounts can be
-  > deleted in Settings → Delete account. The microphone is used only while recording or when
-  > the user turns on voice commands; background audio is used to keep playing the feed with
-  > the screen locked.
+  > Poddn is a voice network for parents. Sign in with the "Continue with Apple" button (tap You
+  > in the bottom bar, then Sign in); it creates an account in a few seconds. Email sign-in uses
+  > a one-time code sent by email, so no password demo account is needed. Record a pod with the
+  > mic button in the bottom bar; it is transcribed and appears in the feed. Pods and profiles
+  > have Report and Block in their "•••" menu, and a long press on a comment offers the same;
+  > reports go to our moderators (Community Guidelines: https://www.poddn.com/guidelines).
+  > Accounts can be deleted in Settings → Delete account. The microphone is used only while
+  > recording or when the user turns on voice commands; background audio keeps the feed playing
+  > with the screen locked.
 
 - **Content**: App Review tests the app as a new user. A feed with a handful of pods from one
   account can be rejected as incomplete (guideline 4.2). Have the team post real pods across
