@@ -8,8 +8,8 @@ import type { ReactNode } from 'react';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 const raw = process.env.EXPO_PUBLIC_STORE_INSETS;
-const parsed = raw ? raw.split(',').map((n) => Number(n)) : null;
-const insets = parsed && parsed.length === 2 && parsed.every((n) => Number.isFinite(n) && n >= 0)
+const parsed = raw ? raw.split(',').map((n: string) => Number(n)) : null;
+const insets = parsed && parsed.length === 2 && parsed.every((n: number) => Number.isFinite(n) && n >= 0)
   ? { top: parsed[0]!, bottom: parsed[1]!, left: 0, right: 0 }
   : null;
 
