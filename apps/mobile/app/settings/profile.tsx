@@ -8,14 +8,11 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccountScreen, Button, accountStyles } from '@/components/account-card';
 import { HandleField, type HandleState } from '@/components/handle-field';
 import { Avatar } from '@/components/ui/avatar';
-import { Glass } from '@/components/ui/glass';
-import { GradientButton } from '@/components/ui/gradient-button';
 import { Icon } from '@/components/ui/icon';
-import { ScreenHeader } from '@/components/ui/screen-header';
 import { getApi } from '@/lib/api';
 import { confirm } from '@/lib/feedback';
 import { useSession } from '@/providers/session';
@@ -23,7 +20,6 @@ import { useToast } from '@/providers/toast';
 import { colors, fonts } from '@/theme';
 
 export default function EditProfile() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const toast = useToast();
   const qc = useQueryClient();
@@ -86,9 +82,8 @@ export default function EditProfile() {
   const canSave = !saving && !uploading && (!handleChanged || (handleState.ok && !handleState.checking));
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScreenHeader title="Edit profile" />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]} keyboardShouldPersistTaps="handled">
+    <AccountScreen eyebrow="Profile" title="Edit profile">
+      <View style={styles.photo}>
         <Pressable onPress={pickPhoto} style={styles.avatarWrap} accessibilityRole="button" accessibilityLabel="Change profile photo">
           <Avatar author={{ handle, display_name: handle, avatar_url: avatar }} size={104} ring />
           <View style={styles.cameraBadge}>
@@ -99,20 +94,23 @@ export default function EditProfile() {
         {avatar && (
           <Pressable onPress={() => setAvatar(null)}><Text style={styles.removePhoto}>Remove photo</Text></Pressable>
         )}
+      </View>
 
-        <Text style={styles.label}>Username</Text>
-        <HandleField value={handle} onChange={setHandle} current={profile.handle} onState={onHandleState} />
-        <Text style={styles.help}>
-          {BRAND.webHost}/@{handle || 'username'} · You can change it once every {HANDLE_CHANGE_COOLDOWN_DAYS} days. Your old link keeps working for 90 days.
-        </Text>
+        <View style={accountStyles.field}>
+          <Text style={accountStyles.label}>Username</Text>
+          <HandleField value={handle} onChange={setHandle} current={profile.handle} onState={onHandleState} />
+          <Text style={styles.help}>
+            {BRAND.webHost}/@{handle || 'username'} · You can change it once every {HANDLE_CHANGE_COOLDOWN_DAYS} days. Your old link keeps working for 90 days.
+          </Text>
+        </View>
 
-        <Text style={styles.label}>Bio</Text>
-        <Glass style={[styles.field, { height: undefined, minHeight: 90, paddingVertical: 12 }]} intensity={30}>
-          <TextInput value={bio} onChangeText={setBio} maxLength={160} multiline placeholder="What do you talk about?" placeholderTextColor={colors.textTertiary} style={[styles.input, { minHeight: 64, textAlignVertical: 'top' }]} accessibilityLabel="Bio" />
-        </Glass>
-        <Text style={styles.count}>{bio.length}/160</Text>
+        <View style={accountStyles.field}>
+          <Text style={accountStyles.label}>Bio</Text>
+          <TextInput value={bio} onChangeText={setBio} maxLength={160} multiline placeholder="What do you talk about?" placeholderTextColor={colors.textTertiary} style={[accountStyles.input, styles.bio]} accessibilityLabel="Bio" />
+          <Text style={styles.count}>{bio.length}/160</Text>
+        </View>
 
-        <Text style={styles.label}>Interests</Text>
+        <Text style={accountStyles.label}>Who do you want to hear from?</Text>
         <View style={styles.topics}>
           {TAGS.map((t) => {
             const on = topics.includes(t.slug);
@@ -130,25 +128,21 @@ export default function EditProfile() {
           })}
         </View>
 
-        <GradientButton title="Save" size="lg" onPress={save} loading={saving} disabled={!canSave} style={{ marginTop: 12 }} />
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <Button title={saving ? 'Saving…' : 'Save'} onPress={() => void save()} disabled={!canSave} />
+      </AccountScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 18, gap: 8, paddingTop: 8 },
-  avatarWrap: { alignSelf: 'center', marginTop: 8 },
+  photo: { alignItems: 'center', gap: 6 },
+  avatarWrap: { alignSelf: 'center' },
   cameraBadge: { position: 'absolute', right: 2, bottom: 2, width: 32, height: 32, borderRadius: 16, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.bg },
-  changePhoto: { color: colors.accentSoft, fontFamily: fonts.bold, fontSize: 14, textAlign: 'center', marginTop: 6 },
+  changePhoto: { color: colors.accentSoft, fontFamily: fonts.bold, fontSize: 14, textAlign: 'center', marginTop: 4 },
   removePhoto: { color: colors.textTertiary, fontFamily: fonts.semibold, fontSize: 13, textAlign: 'center' },
-  label: { color: colors.textSecondary, fontFamily: fonts.bold, fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 14, marginLeft: 4 },
-  field: { borderRadius: 18, paddingHorizontal: 16, height: 52, justifyContent: 'center' },
-  input: { color: colors.text, fontFamily: fonts.semibold, fontSize: 16 },
-  help: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 12, lineHeight: 17, marginLeft: 4 },
+  bio: { height: undefined, minHeight: 96, paddingTop: 14, paddingBottom: 14, textAlignVertical: 'top' },
+  help: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 },
   count: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 12, textAlign: 'right' },
   topics: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  topic: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(255,255,255,0.05)' },
+  topic: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: 'rgba(255,255,255,0.05)' },
   topicText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
 });

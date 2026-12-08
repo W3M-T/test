@@ -21,9 +21,9 @@ function Glow({ id, color, opacity, size }: { id: string; color: string; opacity
 }
 
 /** Slowly drifting, topic-tinted light behind each pod, toned like the website's aurora. */
-export const Aurora = memo(function Aurora({ topic, active = true }: { topic: string | null; active?: boolean }) {
+export const Aurora = memo(function Aurora({ topic, active = true, hue: hueOverride }: { topic: string | null; active?: boolean; hue?: number }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const hue = getTopic(topic)?.hue ?? brandHue;
+  const hue = hueOverride ?? getTopic(topic)?.hue ?? brandHue;
   const t = useSharedValue(0);
   useEffect(() => {
     if (active) t.value = withRepeat(withTiming(1, { duration: 9000, easing: Easing.inOut(Easing.sin) }), -1, true);

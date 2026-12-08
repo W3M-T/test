@@ -1,16 +1,13 @@
-import { timeAgo, nameOf } from '@poddn/core';
+/** Blocked accounts, laid out like poddn.com/account/blocked. */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { AccountScreen, Button, Muted } from '@/components/account-card';
 import { Avatar } from '@/components/ui/avatar';
-import { EmptyState } from '@/components/ui/empty-state';
-import { ScreenHeader } from '@/components/ui/screen-header';
 import { getApi } from '@/lib/api';
 import { useToast } from '@/providers/toast';
 import { colors, fonts } from '@/theme';
 
 export default function Blocked() {
-  const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const toast = useToast();
   const api = getApi();
@@ -27,44 +24,35 @@ export default function Blocked() {
     }
   };
 
+  const rows = q.data ?? [];
   return (
-    <View style={styles.root}>
-      <ScreenHeader title="Blocked" />
+    <AccountScreen eyebrow="Safety" title="Blocked accounts">
+      <Muted>People you block can’t follow you, and you won’t see each other’s pods. They aren’t told. Unblocking doesn’t restore follows.</Muted>
       {q.isLoading ? (
-        <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />
+        <ActivityIndicator color={colors.accent} />
+      ) : rows.length === 0 ? (
+        <Muted>You haven’t blocked anyone.</Muted>
       ) : (
-        <FlatList
-          data={q.data ?? []}
-          keyExtractor={(b) => `${b.kind}:${b.id}`}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 40 }}
-          ListHeaderComponent={<Text style={styles.lede}>Blocked people can’t see your posts or reply to you, and you won’t hear theirs. They aren’t told.</Text>}
-          ListEmptyComponent={<EmptyState icon="block" title="No one blocked" body="Block from the ••• menu on a pod, comment or profile." />}
-          ItemSeparatorComponent={() => <View style={styles.sep} />}
-          renderItem={({ item }) => (
-            <View style={styles.row}>
-              <Avatar author={item.profile ?? { handle: 'anonymous', display_name: 'Anonymous', avatar_url: null }} size={44} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.name}>{item.profile ? nameOf(item.profile) : 'An anonymous voice'}</Text>
-                <Text style={styles.meta}>{item.profile ? `@${item.profile.handle} · ` : 'Their anonymous posts are hidden · '}blocked {timeAgo(item.created_at)} ago</Text>
+        <View>
+          {rows.map((b) => (
+            <View key={`${b.kind}:${b.id}`} style={styles.row}>
+              <Avatar author={b.profile ?? { handle: 'anonymous', display_name: 'Anonymous', avatar_url: null }} size={40} />
+              <View style={styles.text}>
+                <Text style={styles.name} numberOfLines={1}>{b.profile ? `@${b.profile.handle}` : 'Anonymous poster'}</Text>
+                {!b.profile && <Text style={styles.sub}>Blocked from an anonymous pod</Text>}
               </View>
-              <Pressable onPress={() => unblock(item.kind, item.id)} style={styles.btn} accessibilityRole="button" accessibilityLabel="Unblock">
-                <Text style={styles.btnText}>Unblock</Text>
-              </Pressable>
+              <Button small kind="glass" title="Unblock" onPress={() => void unblock(b.kind, b.id)} />
             </View>
-          )}
-        />
+          ))}
+        </View>
       )}
-    </View>
+    </AccountScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  lede: { color: colors.textSecondary, fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, marginVertical: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  sep: { height: 1, backgroundColor: colors.border },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.07)' },
+  text: { flex: 1, minWidth: 0 },
   name: { color: colors.text, fontFamily: fonts.bold, fontSize: 15 },
-  meta: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 12, marginTop: 2 },
-  btn: { paddingHorizontal: 14, height: 34, borderRadius: 17, borderWidth: 1, borderColor: colors.glassBorder, justifyContent: 'center' },
-  btnText: { color: colors.text, fontFamily: fonts.bold, fontSize: 13 },
+  sub: { color: colors.textTertiary, fontFamily: fonts.medium, fontSize: 13, marginTop: 2 },
 });

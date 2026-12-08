@@ -5,7 +5,6 @@
 import { handleFormatProblem, normalizeHandle, type HandleCheck } from '@poddn/core';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Glass } from '@/components/ui/glass';
 import { Icon } from '@/components/ui/icon';
 import { getApi } from '@/lib/api';
 import { colors, fonts } from '@/theme';
@@ -58,7 +57,7 @@ export function HandleField({
 
   return (
     <View style={{ gap: 8 }}>
-      <Glass style={[styles.box, !!handle && !ok && !checking && styles.bad, ok && handle !== '' && styles.good]} intensity={35}>
+      <View style={[styles.box, !!handle && !ok && !checking && styles.bad, ok && handle !== '' && styles.good]}>
         <Text style={styles.at}>@</Text>
         <TextInput
           value={value}
@@ -82,7 +81,7 @@ export function HandleField({
         ) : handle ? (
           <Icon name="close" size={20} color={colors.danger} />
         ) : null}
-      </Glass>
+      </View>
       {!!message && (
         <Text style={[styles.msg, { color: ok ? colors.success : colors.danger }]} accessibilityLiveRegion="polite">{message}</Text>
       )}
@@ -101,11 +100,11 @@ export function HandleField({
 }
 
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', borderRadius: 18, paddingHorizontal: 16, height: 56, gap: 8 },
+  box: { flexDirection: 'row', alignItems: 'center', borderRadius: 16, paddingHorizontal: 16, height: 52, gap: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.06)' },
   good: { borderColor: 'rgba(61,220,151,0.6)' },
   bad: { borderColor: 'rgba(255,77,79,0.6)' },
   at: { color: colors.textTertiary, fontFamily: fonts.bold, fontSize: 18 },
-  input: { flex: 1, color: colors.text, fontFamily: fonts.semibold, fontSize: 18, height: '100%' },
+  input: { flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: 16, height: '100%' },
   msg: { fontFamily: fonts.semibold, fontSize: 13, marginLeft: 4 },
   suggestions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   try: { color: colors.textTertiary, fontFamily: fonts.semibold, fontSize: 13, marginRight: 2 },
