@@ -5,6 +5,7 @@
  * The database only accepts subscriptions on the browsers' own push services, and this file checks
  * again before posting, so the worker never sends requests anywhere else.
  */
+import { createHmac } from 'node:crypto';
 import webpush from 'web-push';
 
 // ------------------------------------------------------------------ push
@@ -121,6 +122,35 @@ export function createResendMailer(apiKey: string, from: string, settingsUrl: st
         if (!res.ok) {
           const body = (await res.json().catch(() => null)) as { message?: string } | null;
           throw new Error(`resend ${res.status}: ${body?.message ?? 'send failed'}`);
+        }
+      }
+    },
+  };
+}
+
+/** The bearer token for the web app's WWTB email relay (apps/web/lib/wwtb/email-relay.ts). */
+export function relayToken(serviceRoleKey: string): string {
+  return createHmac('sha256', serviceRoleKey).update('wwtb-email-relay-v1').digest('hex');
+}
+
+/**
+ * Sends through the web app, which holds the Resend key (used when the worker has no RESEND_API_KEY
+ * of its own). The web app fixes the sender and the unsubscribe link.
+ */
+export function createRelayMailer(url: string, token: string, fetchImpl: typeof fetch = fetch): Mailer {
+  return {
+    async send(emails) {
+      for (let i = 0; i < emails.length; i += 100) {
+        const batch = emails.slice(i, i + 100).map(({ to, subject, html, text }) => ({ to, subject, html, text }));
+        const res = await fetchImpl(url, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ emails: batch }),
+          signal: AbortSignal.timeout(30_000),
+        });
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(`email relay ${res.status}: ${body?.error ?? 'send failed'}`);
         }
       }
     },

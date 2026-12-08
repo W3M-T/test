@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { wwtbEmailBoardJob, wwtbEmailChatJob, wwtbNotifyJob } from '../src/jobs/wwtbNotify';
 import type { JobRow } from '../src/supabase';
 import {
-  boardEmails, chatDigestEmail, createResendMailer, createWebPushSender, isPushEndpoint, type OutgoingEmail, type PushOutcome, type PushSender, pushPayload,
+  boardEmails, chatDigestEmail, createRelayMailer, createResendMailer, relayToken, createWebPushSender, isPushEndpoint, type OutgoingEmail, type PushOutcome, type PushSender, pushPayload,
 } from '../src/wwtb/notify';
 
 function job(type: string, payload: Record<string, unknown>): JobRow {
@@ -151,6 +151,26 @@ describe('emails', () => {
     expect((calls[0]!.init.headers as Record<string, string>).Authorization).toBe('Bearer re_test');
     const bad = createResendMailer('re_test', 'x', 'y', (async () => new Response(JSON.stringify({ message: 'domain not verified' }), { status: 403 })) as unknown as typeof fetch);
     await expect(bad.send([{ to: 'a@x.com', subject: 's', text: 't', html: 'h' }])).rejects.toThrow('resend 403: domain not verified');
+  });
+
+  it('relay mailer: posts to the web app with the shared-key token (no Resend key on the worker)', async () => {
+    // Pinned on both sides: apps/web/test/wwtb-settings.test.ts expects the same token for 'svc'.
+    expect(relayToken('svc')).toBe('16509d79c87efe4612b7b7f7ef7e8c2a8f2b4c5c455e0d9afbef7fb9ad39dfec');
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return new Response(JSON.stringify({ sent: 1 }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const m = createRelayMailer('https://www.poddn.com/api/wwtb/email', relayToken('svc'), fetchImpl);
+    await m.send([{ to: 'a@x.com', subject: 's', text: 't', html: 'h' }]);
+    expect(calls[0]!.url).toBe('https://www.poddn.com/api/wwtb/email');
+    expect((calls[0]!.init.headers as Record<string, string>).Authorization).toBe(`Bearer ${relayToken('svc')}`);
+    expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ emails: [{ to: 'a@x.com', subject: 's', text: 't', html: 'h' }] });
+    const many = Array.from({ length: 150 }, (_, i) => ({ to: `p${i}@x.com`, subject: 's', text: 't', html: 'h' }));
+    await m.send(many);
+    expect(calls.slice(1).map((c) => JSON.parse(String(c.init.body)).emails.length)).toEqual([100, 50]);
+    const bad = createRelayMailer('u', 't', (async () => new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 })) as unknown as typeof fetch);
+    await expect(bad.send([{ to: 'a@x.com', subject: 's', text: 't', html: 'h' }])).rejects.toThrow('email relay 401: unauthorized');
   });
 
   it('digest job: sends, then records what it covered', async () => {

@@ -3,6 +3,7 @@
 // in supabase/tests/zz_wwtb_y_notify_test.sql; sending in the worker tests.
 import { describe, expect, it, vi } from 'vitest';
 import { deletedText, withoutHidden } from '@/lib/wwtb/chat';
+import { handleRelay, parseRelayBody, relayToken, type RelayDeps } from '@/lib/wwtb/email-relay';
 import { wwtbCsp, wwtbRewritePath } from '@/lib/wwtb/host';
 import { base64UrlToBytes, browserOf, deviceLabel, installSteps, platformOf, WWTB_VAPID_PUBLIC_KEY } from '@/lib/wwtb/pwa';
 import { serviceWorkerSource } from '@/lib/wwtb/sw-source';
@@ -127,5 +128,72 @@ describe('home screen and service worker', () => {
     const csp = wwtbCsp('abc', 'https://x.supabase.co');
     expect(csp).toContain("worker-src 'self'");
     expect(csp).toContain("manifest-src 'self'");
+  });
+});
+
+describe('email relay (the worker sends WWTB email with the site\'s Resend key)', () => {
+  const TOKEN = relayToken('svc');
+  const one = { to: 'fay@example.com', subject: 'New board', html: '<p>hi</p>', text: 'hi' };
+  function deps(over: Partial<RelayDeps> = {}) {
+    const sent: { url: string; init: RequestInit }[] = [];
+    const d: RelayDeps = {
+      token: TOKEN, resendApiKey: 're_site', from: 'WWTB <wwtb@poddn.com>', settingsUrl: 'https://wwtb.poddn.com/settings',
+      fetch: (async (url: string, init: RequestInit) => { sent.push({ url, init }); return new Response('{"data":[]}', { status: 200 }); }) as unknown as typeof fetch,
+      ...over,
+    };
+    return { d, sent };
+  }
+  const req = (body: unknown, token: string | null = TOKEN) => new Request('https://www.poddn.com/api/wwtb/email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+
+  it('the token matches the worker\'s', () => {
+    // Pinned on both sides: services/worker/test/wwtbNotify.test.ts expects the same value.
+    expect(TOKEN).toBe('16509d79c87efe4612b7b7f7ef7e8c2a8f2b4c5c455e0d9afbef7fb9ad39dfec');
+    expect(relayToken('')).toBe('');
+  });
+
+  it('sends a batch with the fixed sender and unsubscribe link', async () => {
+    const { d, sent } = deps();
+    const res = await handleRelay(req({ emails: [one, { ...one, to: 'dee@example.com' }], from: 'evil@x.com' }), d);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ sent: 2 });
+    expect(sent[0]!.url).toBe('https://api.resend.com/emails/batch');
+    expect((sent[0]!.init.headers as Record<string, string>).Authorization).toBe('Bearer re_site');
+    const batch = JSON.parse(String(sent[0]!.init.body));
+    expect(batch).toHaveLength(2);
+    expect(batch[0]).toEqual({ from: 'WWTB <wwtb@poddn.com>', to: ['fay@example.com'], subject: 'New board', html: '<p>hi</p>', text: 'hi', headers: { 'List-Unsubscribe': '<https://wwtb.poddn.com/settings>' } });
+  });
+
+  it('refuses without the right token, and when unconfigured', async () => {
+    for (const t of [null, 'nope', TOKEN.slice(1), relayToken('other')]) {
+      const { d, sent } = deps();
+      expect((await handleRelay(req({ emails: [one] }, t), d)).status).toBe(401);
+      expect(sent).toHaveLength(0);
+    }
+    expect((await handleRelay(req({ emails: [one] }), deps({ token: '' }).d)).status).toBe(503);
+    expect((await handleRelay(req({ emails: [one] }), deps({ resendApiKey: '' }).d)).status).toBe(503);
+  });
+
+  it('checks the emails', async () => {
+    expect(parseRelayBody({ emails: [] })).toMatch(/non-empty/);
+    expect(parseRelayBody({ emails: Array(101).fill(one) })).toMatch(/at most 100/);
+    expect(parseRelayBody({ emails: [{ ...one, to: 'a@b.com, c@d.com' }] })).toBe('bad recipient');
+    expect(parseRelayBody({ emails: [{ ...one, to: 'Fay <fay@example.com>' }] })).toBe('bad recipient');
+    expect(parseRelayBody({ emails: [{ ...one, subject: 'a\r\nBcc: x@y.com' }] })).toBe('bad subject');
+    expect(parseRelayBody({ emails: [{ ...one, html: 5 }] })).toBe('bad html');
+    expect(parseRelayBody({ emails: [one] })).toEqual([one]);
+    const { d } = deps();
+    expect((await handleRelay(req('{nope'), d)).status).toBe(400);
+    expect((await handleRelay(req({ emails: [{ ...one, to: 'x' }] }), d)).status).toBe(400);
+  });
+
+  it('passes on a Resend failure', async () => {
+    const { d } = deps({ fetch: (async () => new Response('{"message":"domain not verified"}', { status: 403 })) as unknown as typeof fetch });
+    const res = await handleRelay(req({ emails: [one] }), d);
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toBe('resend 403: domain not verified');
   });
 });
