@@ -1,22 +1,27 @@
 /**
- * In-app account deletion (App Store 5.1.1(v)). Type your username to confirm; content is
- * hidden immediately and fully deleted by the worker (backups roll off within 30 days).
+ * Delete account, laid out like poddn.com/account/delete: the red-edged card, what goes, and
+ * "type your username". In-app deletion is App Store 5.1.1(v); content is hidden immediately
+ * and fully deleted by the worker (backups roll off within 30 days).
  */
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Glass } from '@/components/ui/glass';
-import { GradientButton } from '@/components/ui/gradient-button';
-import { ScreenHeader } from '@/components/ui/screen-header';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccountScreen, Button, Faint, Muted, Notice, accountStyles } from '@/components/account-card';
 import { getApi } from '@/lib/api';
+import { downloadMyData } from '@/lib/export-data';
 import { unregisterPush } from '@/lib/push';
 import { useSession } from '@/providers/session';
 import { useToast } from '@/providers/toast';
 import { colors, fonts } from '@/theme';
 
+const GOES = [
+  'Your profile, username and photo',
+  'Every pod, voice reply and comment you posted (including anonymous ones)',
+  'Your likes, saves, follows, listening history and settings',
+  'Paired devices (Alexa, glasses, headsets) and notification tokens',
+];
+
 export default function DeleteAccount() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const toast = useToast();
   const { profile, setProfile } = useSession();
@@ -47,30 +52,28 @@ export default function DeleteAccount() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScreenHeader title="Delete account" />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>This deletes @{profile.handle} for good.</Text>
-        <Glass style={styles.card} intensity={30}>
-          {[
-            'Your pods, voice replies, comments, likes, saves and follows',
-            'Your recordings, transcripts and profile photo',
-            'Linked devices (Alexa, glasses, VR) and notification settings',
-          ].map((t) => (
-            <View key={t} style={styles.item}><Text style={styles.dot}>•</Text><Text style={styles.itemText}>{t}</Text></View>
-          ))}
-        </Glass>
-        <Text style={styles.note}>
-          Everything disappears from Poddn right away and is permanently deleted from our systems shortly after.
-          Backups roll off within 30 days. Want a copy first? Use “Download your data” in Settings.
+    <AccountScreen eyebrow="Account" title="Delete your Poddn account" danger>
+      <Muted>Deleting your account permanently removes:</Muted>
+      <View style={styles.list}>
+        {GOES.map((t) => (
+          <View key={t} style={styles.item}><Text style={styles.dot}>•</Text><Text style={styles.itemText}>{t}</Text></View>
+        ))}
+      </View>
+      <Faint>
+        Everything disappears from Poddn immediately. Files and records are purged within 30 days, and encrypted backups roll off
+        after 30 days. Records of moderation decisions are kept for 2 years where the law requires. Want a copy first?{' '}
+        <Text style={accountStyles.link} onPress={() => { toast('Preparing your data…'); downloadMyData().catch((e: Error) => toast(e.message, 'error')); }} accessibilityRole="link">
+          Download your data.
         </Text>
-        {apple ? (
-          <Text style={styles.note}>
-            You signed in with Apple. After deleting, also remove Poddn from your Apple ID: open Settings → your name →
-            Sign-In & Security → Sign in with Apple → Poddn → Stop Using Apple ID.
-          </Text>
-        ) : null}
-        <Text style={styles.label}>Type your username to confirm</Text>
+      </Faint>
+      {apple && (
+        <Notice>
+          You signed in with Apple. After deleting, also remove Poddn from your Apple ID: open Settings → your name →
+          Sign-In & Security → Sign in with Apple → Poddn → Stop Using Apple ID.
+        </Notice>
+      )}
+      <View style={accountStyles.field}>
+        <Text style={accountStyles.label}>Type <Text style={{ color: colors.text }}>@{profile.handle}</Text> to confirm</Text>
         <TextInput
           value={typed}
           onChangeText={setTyped}
@@ -78,24 +81,18 @@ export default function DeleteAccount() {
           placeholderTextColor={colors.textTertiary}
           autoCapitalize="none"
           autoCorrect={false}
-          style={styles.input}
-          accessibilityLabel="Type your username to confirm"
+          style={accountStyles.input}
+          accessibilityLabel={`Type @${profile.handle} to confirm`}
         />
-        <GradientButton title="Delete my account" size="lg" onPress={remove} disabled={!matches} loading={busy} />
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </View>
+      <Button kind="danger" title={busy ? 'Deleting…' : 'Permanently delete my account'} onPress={() => void remove()} disabled={!matches || busy} />
+    </AccountScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 18, gap: 14, paddingTop: 8 },
-  title: { color: colors.text, fontFamily: fonts.bold, fontSize: 20 },
-  card: { borderRadius: 18, padding: 16, gap: 8 },
-  item: { flexDirection: 'row', gap: 8 },
-  dot: { color: colors.danger, fontFamily: fonts.bold, fontSize: 15 },
-  itemText: { flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: 15, lineHeight: 21 },
-  note: { color: colors.textSecondary, fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 },
-  label: { color: colors.textSecondary, fontFamily: fonts.bold, fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 8 },
-  input: { height: 52, borderRadius: 16, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.07)', color: colors.text, fontFamily: fonts.semibold, fontSize: 16, borderWidth: 1, borderColor: colors.border },
+  list: { gap: 6 },
+  item: { flexDirection: 'row', gap: 8, paddingLeft: 4 },
+  dot: { color: colors.textSecondary, fontFamily: fonts.bold, fontSize: 15, lineHeight: 22 },
+  itemText: { flex: 1, color: colors.textSecondary, fontFamily: fonts.medium, fontSize: 15, lineHeight: 22 },
 });
