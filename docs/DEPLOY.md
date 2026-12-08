@@ -65,6 +65,9 @@ See [`integrations/alexa/README.md`](../integrations/alexa/README.md): set the e
 
 ## 5. Mobile (Expo / EAS)
 
+The EAS project (`@pensygroup/poddn`), its build settings and the store steps are in
+[APP_STORE.md](APP_STORE.md). From a fresh setup:
+
 ```bash
 cd apps/mobile
 npx eas init                                   # creates the EAS project; export EAS_PROJECT_ID
