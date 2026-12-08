@@ -62,7 +62,7 @@ function Tabs({ base, active, admin, unread = 0, className, style }: { base: str
   return (
     <nav className={`tabs ${className ?? ''}`} style={style} aria-label="Sections">
       {tabs.map(([key, label, path]) => (
-        <Link key={path} href={href(base, path)} className={active === key ? 'on' : undefined} aria-current={active === key ? 'page' : undefined}>
+        <Link key={path} href={href(base, path)} prefetch className={active === key ? 'on' : undefined} aria-current={active === key ? 'page' : undefined}>
           {key === 'past' ? <><span className="tl-long">{label}</span><span className="tl-short">Past</span></> : label}
           {key === 'chat' && unread > 0 && active !== 'chat' ? (
             <span className="tbadge" aria-label={`${unread} unread`}>{unread > 99 ? '99+' : unread}</span>
@@ -101,11 +101,11 @@ export function Shell({ base, name, hue, email, isAdmin, active, wide, fill, onS
               Signed in as <b style={{ color: '#fff' }}>{name}</b>
               {email ? <div>{email}</div> : null}
             </div>
-            <Link href={href(base, '/settings')} className="btn bg sm" aria-current={active === 'settings' ? 'page' : undefined}>
+            <Link href={href(base, '/settings')} prefetch className="btn bg sm" aria-current={active === 'settings' ? 'page' : undefined}>
               Settings
             </Link>
             {isAdmin ? (
-              <Link href={href(base, '/admin')} className="btn bg sm only-phone">
+              <Link href={href(base, '/admin')} prefetch className="btn bg sm only-phone">
                 Admin
               </Link>
             ) : null}

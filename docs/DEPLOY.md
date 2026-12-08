@@ -37,7 +37,10 @@ repo, **Root Directory empty**, config file `/services/worker/railway.json`, var
 ## 3. Vercel (web, Device API, Alexa endpoint)
 
 See [`apps/web/README.md`](../apps/web/README.md). Import the repo, **Root Directory `apps/web`**
-(keep “include files outside the root directory” on), framework Next.js. Variables:
+(keep “include files outside the root directory” on), framework Next.js. Functions run in
+`sfo1` (`apps/web/vercel.json`), next to the Supabase project in `us-west-1`: pages that read the
+database on the server make several queries each, and every one would otherwise cross the country.
+Variables:
 
 | Variable | Value |
 | --- | --- |

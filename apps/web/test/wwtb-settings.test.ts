@@ -197,3 +197,29 @@ describe('email relay (the worker sends WWTB email with the site\'s Resend key)'
     expect((await res.json()).error).toBe('resend 403: domain not verified');
   });
 });
+
+describe('quick tab switches', () => {
+  it('knows which tab a path is under, on either host', async () => {
+    const { tabOf } = await import('@/lib/wwtb/tabs');
+    expect(tabOf('/', '')).toBe('board');
+    expect(tabOf('/new', '')).toBe('board');
+    expect(tabOf('/edit/4', '')).toBe('board');
+    expect(tabOf('/chat', '')).toBe('chat');
+    expect(tabOf('/past/2026-12-07', '')).toBe('past');
+    expect(tabOf('/wwtb', '/wwtb')).toBe('board');
+    expect(tabOf('/wwtb/settings', '/wwtb')).toBe('settings');
+    expect(tabOf('/elsewhere', '')).toBeNull();
+  });
+
+  it('remembers each screen per account', async () => {
+    const { cachedValue, clearWwtbCache, rememberValue } = await import('@/lib/wwtb/cache');
+    const { cacheKey } = await import('@/components/wwtb/context');
+    const jo = { memberId: 1, name: 'Jonathan', hue: 1, isAdmin: false, email: 'jo@example.com' };
+    const dee = { ...jo, memberId: 2, email: 'dee@example.com' };
+    rememberValue(cacheKey(jo, 'board'), { week: 1 });
+    expect(cachedValue(cacheKey(jo, 'board'))).toEqual({ week: 1 });
+    expect(cachedValue(cacheKey(dee, 'board'))).toBeUndefined();
+    clearWwtbCache();
+    expect(cachedValue(cacheKey(jo, 'board'))).toBeUndefined();
+  });
+});

@@ -17,7 +17,8 @@ import {
 import { PhotoError, removePhotos, signedUrls, uploadPhoto } from '@/lib/wwtb/chat-photos';
 import type { ChatImage, ChatMessage, ChatPage, ChatRead } from '@/lib/wwtb/types';
 import { Avatar } from './bits';
-import { errorText, useWwtb } from './context';
+import { cachedValue, rememberValue } from '@/lib/wwtb/cache';
+import { cacheKey, errorText, useWwtb } from './context';
 import { Shell } from './Shell';
 
 const POLL_MS = 4000;
@@ -501,12 +502,22 @@ function topicFromUrl(): number | null {
   }
 }
 
+interface ChatSnapshot {
+  page: Omit<ChatPage, 'messages' | 'reads' | 'now'>;
+  messages: ChatMessage[];
+  reads: ChatRead[];
+  urls: Map<string, string>;
+}
+
 export function ChatScreen() {
   const { api, me, base, signOut } = useWwtb();
   const sb = useMemo(() => browserSupabase(), []);
-  const [page, setPage] = useState<Omit<ChatPage, 'messages' | 'reads' | 'now'> | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [reads, setReads] = useState<ChatRead[]>([]);
+  // Back on the chat: show what was here a moment ago while the first load refreshes it.
+  const snapKey = cacheKey(me, 'chat');
+  const [snap] = useState(() => cachedValue<ChatSnapshot>(snapKey));
+  const [page, setPage] = useState<Omit<ChatPage, 'messages' | 'reads' | 'now'> | null>(snap?.page ?? null);
+  const [messages, setMessages] = useState<ChatMessage[]>(snap?.messages ?? []);
+  const [reads, setReads] = useState<ChatRead[]>(snap?.reads ?? []);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [unreadAfter, setUnreadAfter] = useState<number | null>(null);
@@ -514,7 +525,7 @@ export function ChatScreen() {
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [editing, setEditing] = useState<ChatMessage | null>(null);
   const [topic, setTopic] = useState<{ id: number; title: string } | null>(null);
-  const [urls, setUrls] = useState<Map<string, string>>(new Map());
+  const [urls, setUrls] = useState<Map<string, string>>(snap?.urls ?? new Map());
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [newBelow, setNewBelow] = useState(0);
   const [olderBusy, setOlderBusy] = useState(false);
@@ -553,6 +564,10 @@ export function ChatScreen() {
       // next look tries again
     }
   }, [api, canPost]);
+
+  useEffect(() => {
+    if (page) rememberValue<ChatSnapshot>(snapKey, { page, messages, reads, urls });
+  }, [snapKey, page, messages, reads, urls]);
 
   // First load.
   const load = useCallback(async () => {

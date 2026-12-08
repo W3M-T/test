@@ -6,7 +6,8 @@ import type { Board, PastWeek, PastWeekRow, Topic, Week } from '@/lib/wwtb/types
 import { MAX_PICKS, picksOf, rundownText, summaryView } from '@/lib/wwtb/util';
 import { Avatar } from './bits';
 import { Loading, usePolling } from './Board';
-import { errorText, href, useWwtb } from './context';
+import { useCachedState } from '@/lib/wwtb/cache';
+import { cacheKey, errorText, href, useWwtb } from './context';
 import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Copy } from './icons';
 import { Shell } from './Shell';
 import { TopicCard, TopicLink } from './TopicCard';
@@ -173,7 +174,7 @@ export function RundownEmpty({ board, base }: { board: Board; base: string }) {
 
 export function RundownScreen() {
   const { api, me, base, signOut } = useWwtb();
-  const [board, setBoard] = useState<Board | null>(null);
+  const [board, setBoard] = useCachedState<Board | null>(cacheKey(me, 'board'), null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
     try {
@@ -182,7 +183,7 @@ export function RundownScreen() {
     } catch (e) {
       setError(errorText(e));
     }
-  }, [api]);
+  }, [api, setBoard]);
   usePolling(load);
   const picks = board ? picksOf(board.topics) : [];
   const locked = board?.week.status === 'locked' && me.memberId !== null;
@@ -248,7 +249,7 @@ export function PastListView({ weeks, base }: { weeks: PastWeekRow[]; base: stri
 
 export function PastScreen() {
   const { api, me, base, signOut } = useWwtb();
-  const [weeks, setWeeks] = useState<PastWeekRow[] | null>(null);
+  const [weeks, setWeeks] = useCachedState<PastWeekRow[] | null>(cacheKey(me, 'past'), null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
     try {
@@ -257,7 +258,7 @@ export function PastScreen() {
     } catch (e) {
       setError(errorText(e));
     }
-  }, [api]);
+  }, [api, setWeeks]);
   useEffect(() => {
     // Loading data from the API once on mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -308,7 +309,7 @@ export function PastWeekView({ data, base }: { data: PastWeek; base: string }) {
 
 export function PastWeekScreen({ showDate }: { showDate: string }) {
   const { api, me, base, signOut } = useWwtb();
-  const [data, setData] = useState<PastWeek | null | undefined>(undefined);
+  const [data, setData] = useCachedState<PastWeek | null | undefined>(cacheKey(me, `week:${showDate}`), undefined);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
     try {
@@ -317,7 +318,7 @@ export function PastWeekScreen({ showDate }: { showDate: string }) {
     } catch (e) {
       setError(errorText(e));
     }
-  }, [api, showDate]);
+  }, [api, showDate, setData]);
   useEffect(() => {
     // Loading data from the API once on mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
