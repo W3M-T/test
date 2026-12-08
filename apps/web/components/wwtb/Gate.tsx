@@ -1,7 +1,7 @@
 'use client';
 /**
- * WWTB sign-in gate. Signed-out visitors see only the sign-in card (no topics, names or times are
- * in the page; the data comes from RPCs that check the roster on every call). People sign in, or
+ * WWTB sign-in gate. Signed-out visitors see only the sign-in card (no board name, topics, names or
+ * times are in the page; the data comes from RPCs that check the roster on every call). People sign in, or
  * create a Poddn account, right here; the database says whether that account is on the team.
  *
  * Team codes: the admin gives each person their own code (or the link wwtb.poddn.com/?code=…).
@@ -72,20 +72,10 @@ export async function existingAccountOnly(idToken: string): Promise<string | nul
   return res.ok ? null : (res.error ?? 'Google sign-in didn’t work. Try again.');
 }
 
-function Title() {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center' }}>
-      <span className="eb">WWTB</span>
-      <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-.03em', lineHeight: 1.1 }}>What We Talkn About</span>
-    </div>
-  );
-}
-
 function Card({ children }: { children: ReactNode }) {
   return (
     <div className="pd center" style={{ gap: 24, padding: '32px 16px' }}>
       <div style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24 }}>
-        <Title />
         <div className="gl wwtb-signin" style={{ width: '100%', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: 18 }}>
           {children}
         </div>

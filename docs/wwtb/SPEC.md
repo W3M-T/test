@@ -135,7 +135,7 @@ Server-only environment variables, none public: `BOARD_TZ` (`America/Chicago`), 
 
 ## Security
 
-- Signed out sees nothing: every path returns the sign-in form, with no topics, names, show time or roster in the page.
+- Signed out sees nothing: every path returns the sign-in form, with no board name, topics, names, show time or roster in the page. The full name ("What We Talkn About") is for the team only; outside, the page is just "Sign in" and the tab and home-screen name is "WWTB".
 - Headers: `X-Robots-Tag: noindex, nofollow`, `robots.txt` disallowing everything, no sitemap, no social preview tags, `Cache-Control: no-store` on signed-in pages, a Content Security Policy, HSTS, `Referrer-Policy: no-referrer`.
 - Every change is a POST checked for same origin and authorized from the session.
 - Links must be http or https (blocks `javascript:`).

@@ -194,11 +194,11 @@ describe('WWTB helpers', () => {
 });
 
 describe('WWTB screens', () => {
-  it('signed out: the sign-in card only, with no topics, names or times', () => {
+  it('signed out: the sign-in card only, with no board name, topics, names or times', () => {
     const html = renderToStaticMarkup(<SignInCard sb={null} onSignedIn={() => {}} />);
     expect(html).toContain('Sign in');
     expect(html).not.toMatch(/Jonathan|Jason|Jayce|Darris|5:30|Newsletter/);
-    expect(html).toContain('What We Talkn About');
+    expect(html).not.toMatch(/What We Talk/i); // the board's name is for the team only
     expect(html).not.toContain('<svg'); // no logo
     expect(html).not.toContain('Team only');
   });

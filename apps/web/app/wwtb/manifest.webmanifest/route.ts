@@ -11,10 +11,9 @@ export async function GET() {
   const base = wwtbBase(h.get('x-forwarded-host') ?? h.get('host'));
   const manifest = {
     id: `${base}/`,
-    name: 'WWTB · What We Talkn About',
+    name: 'WWTB',
     short_name: 'WWTB',
-    description: 'The team’s topic board and chat.',
-    start_url: `${base}/`,
+        start_url: `${base}/`,
     scope: `${base}/`,
     display: 'standalone',
     orientation: 'portrait',
