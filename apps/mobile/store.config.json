@@ -11,7 +11,7 @@
       "en-US": {
         "title": "Poddn: Parents Talk It Out",
         "subtitle": "Real talk from real parents",
-        "description": "Some days you need advice. Some days you just need to vent. Poddn is where parents say it out loud, and hear back from people who actually get it.\n\nNo camera. No script. No highlight reel. Just real voices from real parents, talking about the stuff nobody posts.\n\n🎙 SAY IT OUT LOUD\nTap record and talk. The meltdown in aisle five. The bedtime trick that finally worked. The win you want someone to cheer with you. The question you’re almost too tired to ask. Thirty seconds or three minutes, and your phone’s mic is all you need.\n\n💬 HEAR BACK, IN THEIR OWN VOICE\nOther parents reply with their voice, not a thumbs-up. You hear the warmth, the laugh, the “oh my gosh, same.” Rather type? Leave a comment. Every pod is captioned too, so you can read along while the baby finally sleeps.\n\n👨‍👩‍👧 FIND YOUR PEOPLE\nNewborn fog, toddler chaos, teen eye-rolls and everything in between. Your feed fills up with the stages and topics you care about. Follow the voices you love, save the pods you’ll want again, and stop feeling like you’re the only one.\n\n🎧 MADE FOR FULL HANDS\nFolding laundry? Driving to practice? Listen with the screen off, through your earbuds or smart glasses. Say “next”, “like that” or “reply” and Poddn does the rest. Pair Alexa and keep listening all around the house.\n\n🔒 PRIVATE BY DESIGN\n• No camera, ever. You never show your face or your kids.\n• Only your username is shown.\n• Post anonymously when it’s too personal to sign.\n• Block or report anyone, anytime.\n• No third-party ad trackers, and we never sell your data.\n\nMoms, dads, grandparents, step-parents, single parents, foster and adoptive parents, guardians: every kind of parent belongs here.\n\nPull up a chair. You’re Poddn now.",
+        "description": "Some days you need advice. Some days you just need to vent. Poddn is where parents say it out loud, and hear back from people who actually get it.\n\nNo camera. No script. No highlight reel. Just real voices from real parents, talking about the stuff nobody posts.\n\nSAY IT OUT LOUD\nTap record and talk. The meltdown in aisle five. The bedtime trick that finally worked. The win you want someone to cheer with you. The question you’re almost too tired to ask. Thirty seconds or three minutes, and your phone’s mic is all you need.\n\nHEAR BACK, IN THEIR OWN VOICE\nOther parents reply with their voice, not a thumbs-up. You hear the warmth, the laugh, the “oh my gosh, same.” Rather type? Leave a comment. Every pod is captioned too, so you can read along while the baby finally sleeps.\n\nFIND YOUR PEOPLE\nNewborn fog, toddler chaos, teen eye-rolls and everything in between. Your feed fills up with the stages and topics you care about. Follow the voices you love, save the pods you’ll want again, and stop feeling like you’re the only one.\n\nMADE FOR FULL HANDS\nFolding laundry? Driving to practice? Listen with the screen off, through your earbuds or smart glasses. Say “next”, “like that” or “reply” and Poddn does the rest. Pair Alexa and keep listening all around the house.\n\nPRIVATE BY DESIGN\n• No camera, ever. You never show your face or your kids.\n• Only your username is shown.\n• Post anonymously when it’s too personal to sign.\n• Block or report anyone, anytime.\n• No third-party ad trackers, and we never sell your data.\n\nMoms, dads, grandparents, step-parents, single parents, foster and adoptive parents, guardians: every kind of parent belongs here.\n\nPull up a chair. You’re Poddn now.",
         "keywords": [
           "mom",
           "dad",
@@ -48,34 +48,6 @@
     "release": {
       "automaticRelease": false,
       "phasedRelease": true
-    },
-    "advisory": {
-      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
-      "contests": "NONE",
-      "gamblingSimulated": "NONE",
-      "gunsOrOtherWeapons": "NONE",
-      "medicalOrTreatmentInformation": "NONE",
-      "profanityOrCrudeHumor": "NONE",
-      "sexualContentGraphicAndNudity": "NONE",
-      "sexualContentOrNudity": "NONE",
-      "horrorOrFearThemes": "NONE",
-      "matureOrSuggestiveThemes": "NONE",
-      "violenceCartoonOrFantasy": "NONE",
-      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
-      "violenceRealistic": "NONE",
-      "unrestrictedWebAccess": false,
-      "gambling": false,
-      "lootBox": false,
-      "advertising": false,
-      "ageAssurance": false,
-      "parentalControls": false,
-      "healthOrWellnessTopics": false,
-      "messagingAndChat": true,
-      "userGeneratedContent": true,
-      "kidsAgeBand": null,
-      "ageRatingOverrideV2": "SIXTEEN_PLUS",
-      "ageRatingOverride": "NONE",
-      "koreaAgeRatingOverride": "NONE"
     }
   }
 }

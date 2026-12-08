@@ -18,19 +18,19 @@ Some days you need advice. Some days you just need to vent. Poddn is where paren
 
 No camera. No script. No highlight reel. Just real voices from real parents, talking about the stuff nobody posts.
 
-🎙 SAY IT OUT LOUD
+SAY IT OUT LOUD
 Tap record and talk. The meltdown in aisle five. The bedtime trick that finally worked. The win you want someone to cheer with you. The question you’re almost too tired to ask. Thirty seconds or three minutes, and your phone’s mic is all you need.
 
-💬 HEAR BACK, IN THEIR OWN VOICE
+HEAR BACK, IN THEIR OWN VOICE
 Other parents reply with their voice, not a thumbs-up. You hear the warmth, the laugh, the “oh my gosh, same.” Rather type? Leave a comment. Every pod is captioned too, so you can read along while the baby finally sleeps.
 
-👨‍👩‍👧 FIND YOUR PEOPLE
+FIND YOUR PEOPLE
 Newborn fog, toddler chaos, teen eye-rolls and everything in between. Your feed fills up with the stages and topics you care about. Follow the voices you love, save the pods you’ll want again, and stop feeling like you’re the only one.
 
-🎧 MADE FOR FULL HANDS
+MADE FOR FULL HANDS
 Folding laundry? Driving to practice? Listen with the screen off, through your earbuds or smart glasses. Say “next”, “like that” or “reply” and Poddn does the rest. Pair Alexa and keep listening all around the house.
 
-🔒 PRIVATE BY DESIGN
+PRIVATE BY DESIGN
 • No camera, ever. You never show your face or your kids.
 • Only your username is shown.
 • Post anonymously when it’s too personal to sign.

@@ -62,9 +62,9 @@ Then in App Store Connect, things `store.config.json` doesn't carry:
 - **Screenshots**: 6.9" iPhone (1320 × 2868) is required; 3 to 10. iPhone-only app
   (`supportsTablet: false`), so no iPad shots. Good ones: the feed, the recorder, a pod with
   captions and voice replies, hands-free mode, the profile.
-- **Age rating**: set by `store.config.json` (`advisory`): **16+**, the Terms' minimum age.
-  User-generated content and user messaging (comments and voice replies) yes; no ads,
-  unrestricted web access, gambling, contests or medical content.
+- **Age rating**: **16+**, the Terms' minimum age. User-generated content and user messaging
+  (comments and voice replies) yes; no ads, unrestricted web access, gambling, contests or
+  medical content; set the age override to 16+.
 - **App Privacy** (all "linked to the user", none "used for tracking"):
 
   | Apple category | Data | Purpose |
@@ -96,6 +96,8 @@ Then in App Store Connect, things `store.config.json` doesn't carry:
 - **Content**: App Review tests the app as a new user. A feed with a handful of pods from one
   account can be rejected as incomplete (guideline 4.2). Have the team post real pods across
   the categories before sending it for review. TestFlight has no such bar.
+- **Age rating**: Apple added a social-media question that `eas metadata:push` doesn't send yet,
+  so the questionnaire isn't in `store.config.json`: answer it in App Store Connect, as above.
 - **Release**: `store.config.json` asks for a phased release with manual release after
   approval, so you choose the launch moment.
 
