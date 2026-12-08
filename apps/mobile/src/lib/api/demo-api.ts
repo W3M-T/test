@@ -9,7 +9,7 @@ import {
   topicAffinity, trendingScore, WAVEFORM_BARS,
 } from '@poddn/core';
 import { buildDemoBlurbs, DEMO_BLURB_SEEDS, DEMO_PROFILES } from '@poddn/core/demo';
-import { ageOn, DEFAULT_EMAIL_PREFS, DEFAULT_PUSH_PREFS, MIN_AGE, type BlockedEntry } from '@poddn/core';
+import { ageOn, cleanTags, DEFAULT_EMAIL_PREFS, DEFAULT_PUSH_PREFS, MIN_AGE, type BlockedEntry } from '@poddn/core';
 import * as Crypto from 'expo-crypto';
 import type { LinkedDevice, PoddnApi, ProfilePatch, ProfileTab, PublishInput, ServerSettings } from './types';
 
@@ -354,7 +354,7 @@ export function createDemoApi(): PoddnApi {
       const blurb: BlurbCard = {
         id, kind: kindForDuration(input.durationMs), status: 'ready', duration_ms: Math.round(input.durationMs),
         audio_url: input.localUri, waveform, title: caption ?? (parent ? `Reply to @${parent.author.handle}` : 'My first pod'),
-        caption, transcript, transcript_segments: synthesizeSegments(transcript, input.durationMs), topic,
+        caption, transcript, transcript_segments: synthesizeSegments(transcript, input.durationMs), topic, tags: cleanTags(input.tags),
         is_anonymous: !!input.isAnonymous, is_duet: !!input.isDuet && !!parent, parent_id: parent?.id ?? null,
         root_id: parent ? parent.root_id ?? parent.id : null, created_at: new Date().toISOString(),
         listen_count: 0, like_count: 0, reply_count: 0, comment_count: 0, share_count: 0, save_count: 0,
@@ -369,6 +369,9 @@ export function createDemoApi(): PoddnApi {
       if (parent) parent.reply_count += 1;
       if (!input.isAnonymous) me.blurb_count += 1;
       return blurb;
+    },
+    async getAnonymousStatus() {
+      return { allowed: true, remaining_today: 3 };
     },
     async deleteBlurb(id) {
       const b = state.blurbs.get(id);
