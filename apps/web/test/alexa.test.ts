@@ -225,6 +225,14 @@ describe('Alexa skill', () => {
     expect(res.response.outputSpeech?.ssml).toContain("couldn't reach your phone");
   });
 
+  it('an empty category plays For You instead of leaving the speaker silent', async () => {
+    const base = fakeStore();
+    const store = fakeStore({ feed: vi.fn(async (req, viewer) => (req.mode === 'topic' ? [] : base.feed(req, viewer))) });
+    const res = await handleAlexa(envelope(intent('PlayTopicIntent', { topic: { value: 'wins', id: 'wins' } })), { store, siteUrl: SITE });
+    expect(res.response.outputSpeech?.ssml).toContain("There's nothing new in Wins yet");
+    expect(decodeToken(playDirective(res).audioItem.stream.token)).toMatchObject({ mode: 'for_you', topic: null });
+  });
+
   it('plays a topic from a resolved slot', async () => {
     const res = await handleAlexa(envelope(intent('PlayTopicIntent', { topic: { value: 'rants', id: 'venting' } })), { store: fakeStore(), siteUrl: SITE });
     const state = decodeToken(playDirective(res).audioItem.stream.token)!;

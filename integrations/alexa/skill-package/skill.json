@@ -5,10 +5,10 @@
         "en-US": {
           "name": "Poddn",
           "summary": "A feed of people talking. Listen to short spoken thoughts, and post your own.",
-          "description": "Poddn is a network of thought. Say \"Alexa, open podden\" to hear short thoughts from people around the world. While it's playing you can say next, back, pause, or ask podden who is this, like this, save this, or follow them. Say \"Alexa, ask podden to play wins\" (or venting, tips, questions, funny, trending or following) to switch feeds.\n\nWant to say something back? Say \"Alexa, tell podden I have a thought\", or \"Alexa, tell podden reply\" while a pod is playing. Your voice is recorded in the Poddn app, not on the speaker: Poddn sends a notification to your phone that opens the recorder, ready to reply to the pod you were hearing.\n\nLink your Poddn account to like, save, follow, comment and record by voice: say \"Alexa, ask podden to link my account\" and enter the 6-digit code in the Poddn app or at poddn.com/link.",
+          "description": "Poddn is a network of thought. Say \"Alexa, open podden\" to hear short thoughts from people around the world. While it's playing you can say next, back, pause, or ask podden who is this, like this, save this, or follow them. Say \"Alexa, ask podden to play tips\" (or venting, wins, questions, funny, trending or following) to switch feeds.\n\nWant to say something back? Say \"Alexa, tell podden I have a thought\", or \"Alexa, tell podden reply\" while a pod is playing. Your voice is recorded in the Poddn app, not on the speaker: Poddn sends a notification to your phone that opens the recorder, ready to reply to the pod you were hearing.\n\nLink your Poddn account to like, save, follow, comment and record by voice: say \"Alexa, ask podden to link my account\" and enter the 6-digit code in the Poddn app or at poddn.com/link.",
           "examplePhrases": [
             "Alexa, open podden",
-            "Alexa, ask podden to play wins",
+            "Alexa, ask podden to play tips",
             "Alexa, tell podden I have a thought"
           ],
           "keywords": [
@@ -27,7 +27,7 @@
       "distributionCountries": [
         "US"
       ],
-      "testingInstructions": "Say 'Alexa, open podden' to start playback; next, back, pause, resume and 'ask podden who is this' work without an account. Linking is optional: create a free account at https://www.poddn.com/signup (email code), then say 'Alexa, ask podden to link my account' to hear a 6-digit code and enter it at https://www.poddn.com/link. Once linked: 'tell podden like this', 'save this', 'follow them', 'comment that was so true'. Recording: Alexa skills can't capture audio, so 'tell podden I have a thought' (or 'tell podden reply' during playback) sends a push notification to the Poddn phone app (or a browser with notifications on at poddn.com) that opens the recorder. Without a phone or browser with notifications on, Alexa says so and explains how to turn them on.",
+      "testingInstructions": "Say 'Alexa, open podden' to start playback; next, back, pause, resume and 'ask podden who is this' work without an account. Poddn is pronounced 'podden'; the invocation name is the Poddn brand (poddn.com, owned by the developer) written as it's spoken. Linking is optional: create a free account at https://www.poddn.com/signup (email code), then say 'Alexa, ask podden to link my account' to hear a 6-digit code and enter it at https://www.poddn.com/link. Once linked: 'tell podden like this', 'save this', 'follow them', 'comment that was so true'. Recording: Alexa skills can't capture audio, so 'tell podden I have a thought' (or 'tell podden reply' during playback) sends a push notification to the Poddn phone app (or a browser with notifications on at poddn.com) that opens the recorder. Without a phone or browser with notifications on, Alexa says so and explains how to turn them on.",
       "category": "SOCIAL_NETWORKING"
     },
     "apis": {
