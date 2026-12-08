@@ -5,7 +5,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Glass } from '@/components/ui/glass';
 import { Icon } from '@/components/ui/icon';
 import { Waveform } from '@/components/ui/waveform';
-import { STATUS_LABEL } from '@/components/feed/blurb-page';
+import { STATUS_LABEL } from '@/components/feed/pod-card';
 import { useActions } from '@/hooks/use-actions';
 import { useCardView } from '@/lib/card-store';
 import { useToast } from '@/providers/toast';

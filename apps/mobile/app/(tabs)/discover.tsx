@@ -1,7 +1,7 @@
 import { TOPICS, brandHue, formatCount, type BlurbCard, nameOf } from '@poddn/core';
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
-import { useDeferredValue, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useDeferredValue, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurbRow } from '@/components/blurb-row';
@@ -17,7 +17,12 @@ import { colors, fonts, TAB_BAR_HEIGHT, type } from '@/theme';
 export default function Discover() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const [query, setQuery] = useState('');
+  // `q` comes from a pod's tags (the pod page) and opens the search filled in.
+  const params = useLocalSearchParams<{ q?: string }>();
+  const [query, setQuery] = useState(params.q ?? '');
+  useEffect(() => {
+    if (params.q) setQuery(params.q);
+  }, [params.q]);
   const q = useDeferredValue(query.trim());
   const api = getApi();
 
