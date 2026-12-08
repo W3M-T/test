@@ -73,11 +73,9 @@
       "messagingAndChat": true,
       "userGeneratedContent": true,
       "kidsAgeBand": null,
-      "ageRatingOverrideV2": "SIXTEEN_PLUS"
-    },
-    "review": {
-      "demoRequired": false,
-      "notes": "Poddn is a voice network for parents. Sign in with the \"Continue with Apple\" button (tap You in the bottom bar, then Sign in); it creates an account in a few seconds. Email sign-in uses a one-time code sent by email, so no password demo account is needed. Record a pod with the mic button in the bottom bar; it is transcribed and appears in the feed. Pods and profiles have Report and Block in their \"•••\" menu, and a long press on a comment offers the same; reports go to our moderators (Community Guidelines: https://www.poddn.com/guidelines). Accounts can be deleted in Settings → Delete account. The microphone is used only while recording or when the user turns on voice commands; background audio keeps the feed playing with the screen locked."
+      "ageRatingOverrideV2": "SIXTEEN_PLUS",
+      "ageRatingOverride": "NONE",
+      "koreaAgeRatingOverride": "NONE"
     }
   }
 }
