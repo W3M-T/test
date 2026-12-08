@@ -14,3 +14,4 @@ export * from './api';
 export * from './handles';
 export * from './safety';
 export * from './anonymous';
+export * from './pending';
