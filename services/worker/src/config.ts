@@ -33,6 +33,8 @@ export interface WorkerConfig {
   /** WWTB email (Resend). No key, no email. */
   resendApiKey: string | null;
   wwtbEmailFrom: string;
+  /** Without RESEND_API_KEY, WWTB email goes through the web app's relay, which has the key. 'off' disables it. */
+  wwtbEmailRelayUrl: string | null;
   /** Where WWTB lives, for links in emails. */
   wwtbUrl: string;
 }
@@ -56,6 +58,11 @@ function num(name: string, fallback: number): number {
 function opt(name: string): string | null {
   const v = process.env[name]?.trim();
   return v ? v : null;
+}
+
+function relayUrl(v: string | null): string | null {
+  if (v?.toLowerCase() === 'off') return null;
+  return v ?? 'https://www.poddn.com/api/wwtb/email';
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
@@ -88,6 +95,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     vapidSubject: opt('VAPID_SUBJECT') ?? 'https://wwtb.poddn.com',
     resendApiKey: opt('RESEND_API_KEY'),
     wwtbEmailFrom: opt('WWTB_EMAIL_FROM') ?? 'WWTB <wwtb@poddn.com>',
+    wwtbEmailRelayUrl: relayUrl(opt('WWTB_EMAIL_RELAY_URL')),
     wwtbUrl: (opt('WWTB_URL') ?? 'https://wwtb.poddn.com').replace(/\/+$/, ''),
   };
 }

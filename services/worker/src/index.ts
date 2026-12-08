@@ -30,7 +30,7 @@ import { startScoring } from './scoring';
 import { initErrorReporter } from './sentry';
 import { createBlurbStore, createJobQueue, createServiceClient } from './supabase';
 import { createOpenAIChatSummarizer } from './wwtb/chat';
-import { createResendMailer, createWebPushSender } from './wwtb/notify';
+import { createRelayMailer, createResendMailer, createWebPushSender, relayToken } from './wwtb/notify';
 import { createOpenAISummarizer } from './wwtb/summarize';
 
 async function main() {
@@ -63,7 +63,12 @@ async function main() {
   const pushSender = config.vapidPublicKey && config.vapidPrivateKey
     ? createWebPushSender({ publicKey: config.vapidPublicKey, privateKey: config.vapidPrivateKey, subject: config.vapidSubject })
     : null;
-  const mailer = config.resendApiKey ? createResendMailer(config.resendApiKey, config.wwtbEmailFrom, `${config.wwtbUrl}/settings`) : null;
+  // WWTB email: the worker's own Resend key if it has one, else the web app's relay (which has the site's key).
+  const mailer = config.resendApiKey
+    ? createResendMailer(config.resendApiKey, config.wwtbEmailFrom, `${config.wwtbUrl}/settings`)
+    : config.wwtbEmailRelayUrl
+      ? createRelayMailer(config.wwtbEmailRelayUrl, relayToken(config.supabaseServiceRoleKey))
+      : null;
   const wwtbLog = log.child({ component: 'wwtb' });
   if (!openai) {
     log.warn('OPENAI_API_KEY not set: moderation is unavailable, so every new blurb is HELD for human review (fail closed)');
@@ -119,7 +124,7 @@ async function main() {
     ai_daily_budget_usd: config.aiDailyBudgetUsd,
     push: !!push,
     wwtb_push: !!pushSender,
-    wwtb_email: !!mailer,
+    wwtb_email: config.resendApiKey ? "direct" : mailer ? "relay" : false,
     sentry: !!config.sentryDsn,
   }));
   log.info('health server listening', { port: config.port });

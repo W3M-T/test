@@ -66,9 +66,11 @@ one can read.
 - **Email** (to the account's address, through Resend, from `wwtb@poddn.com`): a missed-chat digest
   (off by default; after 15 minutes unread, at most once every 3 hours; `wwtb_email_chat` jobs) and
   board updates (on by default; a new board opens, the week is closed; `wwtb_email_board` jobs).
-  The worker needs `RESEND_API_KEY`.
+  The worker sends them through the web app (`POST /api/wwtb/email`), which uses the site's
+  `RESEND_API_KEY` on Vercel; the worker proves itself with a token derived from the service key
+  both already have. A `RESEND_API_KEY` on the worker makes it send directly instead.
 
-Without the VAPID keys or the Resend key on the worker, those jobs finish without sending.
+Without the VAPID keys (push) or a Resend key on either side (email), those jobs finish without sending.
 
 Who is who: the WWTB **admin** is any Poddn admin (`profiles.role = 'admin'`). The roster (Jonathan,
 Jason, Jayce, Darris, Jay J) is seeded by name with no accounts linked.
