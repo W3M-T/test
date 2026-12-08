@@ -9,6 +9,8 @@ export type ProfileTab = 'blurbs' | 'replies' | 'saved';
 
 export interface ServerSettings {
   push: Record<PushCategory, boolean>;
+  /** Email digests of activity you haven't seen. */
+  email: Record<PushCategory, boolean>;
   [key: string]: unknown;
 }
 
@@ -63,6 +65,10 @@ export interface PoddnApi {
   exportData(): Promise<unknown>;
   getSettings(): Promise<ServerSettings>;
   updateSettings(patch: Partial<ServerSettings>): Promise<ServerSettings>;
+  /** A test notification to every device you get them on (this phone, browsers). At most one a minute. */
+  sendTestPush(): Promise<{ app_devices: number; browsers: number }>;
+  /** Whether you're on the WWTB team (the same check WWTB uses), for the dashboard link. */
+  isWwtbMember(): Promise<boolean>;
 
   // Reads
   getFeed(req: FeedRequest): Promise<BlurbCard[]>;

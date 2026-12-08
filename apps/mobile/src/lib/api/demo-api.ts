@@ -9,7 +9,7 @@ import {
   topicAffinity, trendingScore, WAVEFORM_BARS,
 } from '@poddn/core';
 import { buildDemoBlurbs, DEMO_BLURB_SEEDS, DEMO_PROFILES } from '@poddn/core/demo';
-import { ageOn, DEFAULT_PUSH_PREFS, MIN_AGE, type BlockedEntry } from '@poddn/core';
+import { ageOn, DEFAULT_EMAIL_PREFS, DEFAULT_PUSH_PREFS, MIN_AGE, type BlockedEntry } from '@poddn/core';
 import * as Crypto from 'expo-crypto';
 import type { LinkedDevice, PoddnApi, ProfilePatch, ProfileTab, PublishInput, ServerSettings } from './types';
 
@@ -75,7 +75,7 @@ function seed(): State {
     blocked: new Map(),
     anonBlocks: new Map(),
     reports: new Set(),
-    settings: { push: { ...DEFAULT_PUSH_PREFS } },
+    settings: { push: { ...DEFAULT_PUSH_PREFS }, email: { ...DEFAULT_EMAIL_PREFS } },
   };
 }
 
@@ -457,8 +457,18 @@ export function createDemoApi(): PoddnApi {
       return state.settings;
     },
     async updateSettings(patch) {
-      state.settings = { ...state.settings, ...patch, push: { ...state.settings.push, ...(patch.push ?? {}) } };
+      state.settings = {
+        ...state.settings, ...patch,
+        push: { ...state.settings.push, ...(patch.push ?? {}) },
+        email: { ...state.settings.email, ...(patch.email ?? {}) },
+      };
       return state.settings;
+    },
+    async sendTestPush() {
+      return { app_devices: 0, browsers: 0 };
+    },
+    async isWwtbMember() {
+      return false;
     },
 
     async claimDeviceCode(code) {

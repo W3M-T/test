@@ -6,14 +6,16 @@ import { useEffect, useRef, useState } from 'react';
 import { fetchOwnHandle } from '@/lib/account';
 import { loginHref, signupHref } from '@/lib/auth';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
+import { useWwtbMember, WWTB_URL } from '@/lib/wwtb-link';
 
-type State = { status: 'loading' } | { status: 'out' } | { status: 'in'; email: string | null; handle: string | null };
+type State = { status: 'loading' } | { status: 'out' } | { status: 'in'; id: string; email: string | null; handle: string | null };
 
 export function AuthNav({ variant = 'site' }: { variant?: 'site' | 'listener' }) {
   const sb = clientIsDemo ? null : browserSupabase();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [here, setHere] = useState('');
   const menu = useRef<HTMLDetailsElement>(null);
+  const wwtb = useWwtbMember(sb, state.status === 'in' ? state.id : null);
 
   useEffect(() => {
     setHere(window.location.pathname + window.location.search);
@@ -23,9 +25,9 @@ export function AuthNav({ variant = 'site' }: { variant?: 'site' | 'listener' })
       if (!alive) return;
       if (!session?.user) { setState({ status: 'out' }); return; }
       const { id, email } = session.user;
-      setState((s) => ({ status: 'in', email: email ?? null, handle: s.status === 'in' ? s.handle : null }));
+      setState((s) => ({ status: 'in', id, email: email ?? null, handle: s.status === 'in' && s.id === id ? s.handle : null }));
       void fetchOwnHandle(sb, id).then((handle) => {
-        if (alive) setState({ status: 'in', email: email ?? null, handle });
+        if (alive) setState({ status: 'in', id, email: email ?? null, handle });
       });
     };
     void sb.auth.getSession().then(({ data }) => apply(data.session));
@@ -69,6 +71,7 @@ export function AuthNav({ variant = 'site' }: { variant?: 'site' | 'listener' })
         {state.handle && <Link role="menuitem" href={`/u/${state.handle}`}>Your profile</Link>}
         <Link role="menuitem" href="/listen">Listen</Link>
         <Link role="menuitem" href="/settings">Settings</Link>
+        {wwtb && <a role="menuitem" href={WWTB_URL} data-wwtb-dashboard>WWTB dashboard</a>}
         <button
           role="menuitem"
           type="button"

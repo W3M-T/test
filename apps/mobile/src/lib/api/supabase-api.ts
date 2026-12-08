@@ -1,7 +1,7 @@
 import type {
   AppNotification, BlockedEntry, BlurbCard, Comment, FeedRequest, HandleCheck, ListenEvent, Profile, ReportResult, SearchResults,
 } from '@poddn/core';
-import { DEFAULT_PUSH_PREFS } from '@poddn/core';
+import { DEFAULT_EMAIL_PREFS, DEFAULT_PUSH_PREFS } from '@poddn/core';
 import { TOPICS } from '@poddn/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { File } from 'expo-file-system';
@@ -286,11 +286,19 @@ export function createSupabaseApi(sb: SupabaseClient): PoddnApi {
     },
     async getSettings() {
       const s = (check(await sb.rpc('get_my_settings')) as Partial<ServerSettings> | null) ?? {};
-      return { ...s, push: { ...DEFAULT_PUSH_PREFS, ...(s.push ?? {}) } };
+      return { ...s, push: { ...DEFAULT_PUSH_PREFS, ...(s.push ?? {}) }, email: { ...DEFAULT_EMAIL_PREFS, ...(s.email ?? {}) } };
     },
     async updateSettings(patch) {
       const s = (check(await sb.rpc('update_my_settings', { p_patch: patch })) as Partial<ServerSettings> | null) ?? {};
-      return { ...s, push: { ...DEFAULT_PUSH_PREFS, ...(s.push ?? {}) } };
+      return { ...s, push: { ...DEFAULT_PUSH_PREFS, ...(s.push ?? {}) }, email: { ...DEFAULT_EMAIL_PREFS, ...(s.email ?? {}) } };
+    },
+    async sendTestPush() {
+      return check(await sb.rpc('push_test')) as { app_devices: number; browsers: number };
+    },
+    async isWwtbMember() {
+      const { data, error } = await sb.rpc('wwtb_me');
+      if (error) return false;
+      return !!(data as { allowed?: boolean } | null)?.allowed;
     },
 
     async claimDeviceCode(code) {

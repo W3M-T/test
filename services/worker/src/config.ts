@@ -37,6 +37,11 @@ export interface WorkerConfig {
   wwtbEmailRelayUrl: string | null;
   /** Where WWTB lives, for links in emails. */
   wwtbUrl: string;
+  /** The Poddn website, for links in emails. */
+  siteUrl: string;
+  /** Poddn email digests go through the web app's relay (it has the Resend key). 'off' disables them. */
+  emailRelayUrl: string | null;
+  emailDigestIntervalMs: number;
 }
 
 function int(name: string, fallback: number, min = 0): number {
@@ -70,6 +75,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
   if (missing.length) {
     throw new Error(`Missing required environment variables: ${missing.join(', ')}. See services/worker/.env.example`);
   }
+  const siteUrl = (opt('SITE_URL') ?? 'https://www.poddn.com').replace(/\/+$/, '');
   return {
     supabaseUrl: env.SUPABASE_URL!.trim(),
     supabaseServiceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY!.trim(),
@@ -97,5 +103,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): WorkerConfig {
     wwtbEmailFrom: opt('WWTB_EMAIL_FROM') ?? 'WWTB <wwtb@poddn.com>',
     wwtbEmailRelayUrl: relayUrl(opt('WWTB_EMAIL_RELAY_URL')),
     wwtbUrl: (opt('WWTB_URL') ?? 'https://wwtb.poddn.com').replace(/\/+$/, ''),
+    siteUrl,
+    emailRelayUrl: opt('EMAIL_RELAY_URL')?.toLowerCase() === 'off' ? null : (opt('EMAIL_RELAY_URL') ?? `${siteUrl}/api/email/relay`),
+    emailDigestIntervalMs: int('EMAIL_DIGEST_INTERVAL_MS', 300_000, 10_000),
   };
 }

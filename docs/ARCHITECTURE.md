@@ -54,6 +54,22 @@ HUD or headset) → the user enters it in the app (Settings → Devices) or at `
 (`claim_device_link`) → the device polls `pair/poll` and receives a bearer token (only its
 SHA-256 hash is stored). Alexa is recognised by its `userId` instead of polling.
 
+**Notifications.** Likes, follows, comments, replies and moderation notices land in
+`public.notifications` (the Inbox). The worker's push sender (`PUSH_ENABLED=true`) claims new
+ones with `claim_push_batch()` and sends each to the person's phone app (Expo push) and to every
+browser they turned notifications on in at poddn.com Settings (`web_push_subs`, standard Web Push
+signed with the VAPID key pair WWTB also uses; `public/sw.js` shows them). Settings → "Send a
+test" reaches every device. Email: anything still unread after 30 minutes goes into a digest
+(`claim_email_digests()`, at most one per person every 6 hours, per-kind choices in
+`settings.email`); the worker posts it to the web app's `/api/email/relay`, which sends it through
+Resend with a signed one-click unsubscribe link (`/api/email/unsubscribe`). The phone app needs
+Apple's push key (set up during the first iOS build) and, on Android, Firebase Cloud Messaging
+credentials uploaded to EAS (see APP_STORE.md).
+
+**WWTB link.** WWTB members sign in with their Poddn account, so `wwtb_me()` tells the site and
+the app who is on the team: they get "WWTB dashboard" in the account menu (web) and in Settings
+(web and app), which opens wwtb.poddn.com.
+
 **Anonymous posts.** `author_id` is always stored (moderation, blocking), but every read RPC
 masks it unless the viewer is the author. Anonymous posts never appear on profiles or in
 Following.
@@ -73,7 +89,11 @@ Following.
 | `OPENAI_API_KEY` | worker | transcription (timestamps), moderation, titles + topic suggestions; demo TTS |
 | `ENRICH_MODEL` | worker | title/topic model, default `gpt-6-luna` (falls back to heuristics) |
 | `WORKER_CONCURRENCY`, `RENDER_CONCURRENCY`, `POLL_INTERVAL_MS`, `SCORE_INTERVAL_MS` | worker | defaults 8 / 2 / 2000 / 300000 (pods and share videos run in separate lanes) |
-| `EXPO_ACCESS_TOKEN` | worker (optional) | push notifications via Expo |
+| `PUSH_ENABLED` | worker | `true` in production: push to the phone app (Expo) and to browsers on poddn.com (Web Push, with `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`, shared with WWTB) |
+| `EXPO_ACCESS_TOKEN` | worker (optional) | push notifications via Expo (only with enhanced push security) |
+| `SITE_URL`, `EMAIL_RELAY_URL`, `EMAIL_DIGEST_INTERVAL_MS` | worker (optional) | email digests of unseen activity, sent through the web app's `/api/email/relay` (it holds `RESEND_API_KEY`); defaults `https://www.poddn.com`, `${SITE_URL}/api/email/relay`, 300000 |
+| `NOTIFY_EMAIL_FROM` | web (optional) | sender for activity emails, default `Poddn <hello@poddn.com>` |
+| `NEXT_PUBLIC_WWTB_URL` / `EXPO_PUBLIC_WWTB_URL` | web / mobile (optional) | the "WWTB dashboard" link team members see, default `https://wwtb.poddn.com` |
 
 ## Testing
 
