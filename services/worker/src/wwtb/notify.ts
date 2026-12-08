@@ -157,6 +157,27 @@ export function createRelayMailer(url: string, token: string, fetchImpl: typeof 
   };
 }
 
+/**
+ * Boot check for the relay: an empty batch sends nothing, but tells us whether the web app accepts
+ * our token (400, "emails must be a non-empty list") or not (401), or has no Resend key (503).
+ */
+export async function checkRelay(url: string, token: string, fetchImpl: typeof fetch = fetch): Promise<'ok' | 'unauthorized' | 'unconfigured' | string> {
+  try {
+    const res = await fetchImpl(url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ emails: [] }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (res.status === 400) return 'ok';
+    if (res.status === 401) return 'unauthorized';
+    if (res.status === 503) return 'unconfigured';
+    return `http ${res.status}`;
+  } catch (e) {
+    return (e as Error).message;
+  }
+}
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 

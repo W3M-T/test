@@ -30,7 +30,7 @@ import { startScoring } from './scoring';
 import { initErrorReporter } from './sentry';
 import { createBlurbStore, createJobQueue, createServiceClient } from './supabase';
 import { createOpenAIChatSummarizer } from './wwtb/chat';
-import { createRelayMailer, createResendMailer, createWebPushSender, relayToken } from './wwtb/notify';
+import { checkRelay, createRelayMailer, createResendMailer, createWebPushSender, relayToken } from './wwtb/notify';
 import { createOpenAISummarizer } from './wwtb/summarize';
 
 async function main() {
@@ -70,6 +70,13 @@ async function main() {
       ? createRelayMailer(config.wwtbEmailRelayUrl, relayToken(config.supabaseServiceRoleKey))
       : null;
   const wwtbLog = log.child({ component: 'wwtb' });
+  if (!config.resendApiKey && config.wwtbEmailRelayUrl) {
+    const relayUrl = config.wwtbEmailRelayUrl;
+    void checkRelay(relayUrl, relayToken(config.supabaseServiceRoleKey)).then((r) => {
+      if (r === 'ok') wwtbLog.info('wwtb email relay ok', { url: relayUrl });
+      else wwtbLog.warn('wwtb email relay not usable: WWTB email will fail', { url: relayUrl, result: r });
+    });
+  }
   if (!openai) {
     log.warn('OPENAI_API_KEY not set: moderation is unavailable, so every new blurb is HELD for human review (fail closed)');
   }
@@ -124,7 +131,7 @@ async function main() {
     ai_daily_budget_usd: config.aiDailyBudgetUsd,
     push: !!push,
     wwtb_push: !!pushSender,
-    wwtb_email: config.resendApiKey ? "direct" : mailer ? "relay" : false,
+    wwtb_email: config.resendApiKey ? 'direct' : mailer ? 'relay' : false,
     sentry: !!config.sentryDsn,
   }));
   log.info('health server listening', { port: config.port });

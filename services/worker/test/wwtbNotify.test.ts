@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { wwtbEmailBoardJob, wwtbEmailChatJob, wwtbNotifyJob } from '../src/jobs/wwtbNotify';
 import type { JobRow } from '../src/supabase';
 import {
-  boardEmails, chatDigestEmail, createRelayMailer, createResendMailer, relayToken, createWebPushSender, isPushEndpoint, type OutgoingEmail, type PushOutcome, type PushSender, pushPayload,
+  boardEmails, chatDigestEmail, checkRelay, createRelayMailer, createResendMailer, relayToken, createWebPushSender, isPushEndpoint, type OutgoingEmail, type PushOutcome, type PushSender, pushPayload,
 } from '../src/wwtb/notify';
 
 function job(type: string, payload: Record<string, unknown>): JobRow {
@@ -171,6 +171,18 @@ describe('emails', () => {
     expect(calls.slice(1).map((c) => JSON.parse(String(c.init.body)).emails.length)).toEqual([100, 50]);
     const bad = createRelayMailer('u', 't', (async () => new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 })) as unknown as typeof fetch);
     await expect(bad.send([{ to: 'a@x.com', subject: 's', text: 't', html: 'h' }])).rejects.toThrow('email relay 401: unauthorized');
+  });
+
+  it('relay boot check: an empty batch tells whether the token is accepted', async () => {
+    const answer = (status: number) => (async (_u: string, init: RequestInit) => {
+      expect(JSON.parse(String(init.body))).toEqual({ emails: [] });
+      return new Response('{}', { status });
+    }) as unknown as typeof fetch;
+    expect(await checkRelay('u', 't', answer(400))).toBe('ok');
+    expect(await checkRelay('u', 't', answer(401))).toBe('unauthorized');
+    expect(await checkRelay('u', 't', answer(503))).toBe('unconfigured');
+    expect(await checkRelay('u', 't', answer(404))).toBe('http 404');
+    expect(await checkRelay('u', 't', (async () => { throw new Error('offline'); }) as unknown as typeof fetch)).toBe('offline');
   });
 
   it('digest job: sends, then records what it covered', async () => {
