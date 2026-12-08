@@ -1,7 +1,8 @@
 import type { Topic, Week } from './types';
 import { fmtDayTime } from './time';
 
-export const MAX_TOPICS_PER_PERSON = 5;
+/** Per person per week (the database enforces it too). */
+export const MAX_TOPICS_PER_PERSON = 20;
 export const MAX_PICKS = 5;
 export const MAX_SUMMARY_RUNS = 10;
 export const TITLE_MAX = 120;
@@ -51,6 +52,16 @@ export function summaryView(t: Pick<Topic, 'summary_status' | 'summary_requested
     if (now.getTime() - at < SUMMARY_STALE_MS) return 'pending';
   }
   return 'unavailable';
+}
+
+/** Most thumbs-ups first; ties go to the one added first. The order the five are filled in at the lock. */
+export function byVotes(topics: Topic[]): Topic[] {
+  return [...topics].sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0) || a.created_at.localeCompare(b.created_at) || a.id - b.id);
+}
+
+/** The five that would fill the show if the board locked now: the top thumbs-ups (at least one each). */
+export function topFive(topics: Topic[]): Topic[] {
+  return byVotes(topics.filter((t) => (t.votes ?? 0) > 0)).slice(0, MAX_PICKS);
 }
 
 export function picksOf(topics: Topic[]): Topic[] {

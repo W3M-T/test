@@ -272,3 +272,15 @@
 .pd .sdev{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .pd .sdev li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}
 @media (max-width:520px){.pd .sset{padding:20px 18px}.pd .sstack{padding:20px 14px 48px}}
+/* ---- Thumbs-ups and the top 5 ---- */
+.pd .thumbs-wrap{display:flex;flex-direction:column;gap:6px}
+.pd .thumbs{display:flex;align-items:center;gap:10px;min-width:0}
+.pd .thumb{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;background:var(--glass);border:1px solid var(--gb);color:#fff;font-size:15px;font-weight:700;cursor:pointer;flex:none;font-variant-numeric:tabular-nums}
+.pd .thumb.on{background:var(--grad);border-color:transparent;color:var(--on)}
+.pd .thumb.ro{cursor:default;height:32px;padding:0 12px;font-size:14px}
+.pd .thumb:disabled{cursor:progress}
+.pd .thumbs-who{font-size:13px;font-weight:600;color:rgba(255,255,255,.58);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pd .top5{margin-left:auto;flex:none;display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;background:rgba(17,232,249,.12);border:1px solid rgba(17,232,249,.45);font-size:12px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+.pd .slot .votes{font-size:13px;font-weight:700;color:rgba(255,255,255,.7);white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){.pd .thumb{transition:filter .15s,background-color .15s}}
+.pd .thumb:not(:disabled):hover{filter:brightness(1.08)}

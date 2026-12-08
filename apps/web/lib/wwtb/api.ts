@@ -14,6 +14,8 @@ export interface WwtbApi {
   addTopic(weekId: number, title: string, description: string, link: string): Promise<number>;
   editTopic(topicId: number, title: string, description: string, link: string): Promise<number>;
   withdrawTopic(topicId: number): Promise<void>;
+  /** Thumbs-up on or off; returns the topic's count. */
+  vote(topicId: number, on: boolean): Promise<number>;
   retrySummary(topicId: number): Promise<boolean>;
   select(weekId: number, topicId: number): Promise<number>;
   deselect(weekId: number, topicId: number): Promise<void>;
@@ -81,6 +83,7 @@ export function createWwtbApi(sb: SupabaseClient): WwtbApi {
     editTopic: (topicId, title, description, link) =>
       call<number>('wwtb_edit_topic', { p_topic: topicId, p_title: title, p_description: description, p_link: link }),
     withdrawTopic: (topicId) => call<void>('wwtb_withdraw_topic', { p_topic: topicId }),
+    vote: (topicId, on) => call<number>('wwtb_vote', { p_topic: topicId, p_on: on }),
     retrySummary: (topicId) => call<boolean>('wwtb_retry_summary', { p_topic: topicId }),
     select: (weekId, topicId) => call<number>('wwtb_select', { p_week: weekId, p_topic: topicId }),
     deselect: (weekId, topicId) => call<void>('wwtb_deselect', { p_week: weekId, p_topic: topicId }),

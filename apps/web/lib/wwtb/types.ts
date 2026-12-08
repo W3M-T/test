@@ -30,6 +30,9 @@ export interface Topic {
   created_at: string;
   edited_at: string | null;
   position: number | null;
+  /** Thumbs-ups, and who gave them (roster ids). */
+  votes?: number;
+  voter_ids?: number[];
 }
 
 export interface Me {

@@ -57,7 +57,7 @@ Any signed-in member, from open until Friday 11:59 PM. The server rejects anythi
 | Short description | Required, up to 500 characters |
 | Link | Optional, one `http` or `https` address, up to 2,000 characters. Shown as the site name, opens in a new tab with `noopener noreferrer nofollow` |
 
-- Up to **5 topics per person per week** (config constant).
+- Up to **20 topics per person per week** (was 5; the team can put up as many as it likes, and thumbs-ups decide which five go first).
 - Members edit or withdraw their own topics until the cutoff. An edit re-runs the AI summary and shows an "edited" mark with the time.
 - After the cutoff only an admin can remove a topic, and the removal is logged.
 - Every topic shows its submitter and the time added, in Central Time.
@@ -75,6 +75,15 @@ Every new or edited topic gets a 2–3 sentence summary (about 60 words at most)
 - **Label**: every summary is tagged "AI summary".
 - **Untrusted text**: titles, descriptions and fetched pages go to the model as quoted data, never as instructions. The result is stored and shown as plain text.
 - **Provider**: OpenAI with its own `OPENAI_API_KEY`. Provide a `fake` provider (env switch) for tests and local development. Only title, description and link text go to the provider, never names or emails.
+
+## Thumbs-ups and the top 5
+
+While the board is open, any member can give any topic a thumbs-up (their own too), once each, and take it back. The count and who gave them show on the card.
+
+- The open board lists topics by thumbs-ups, most first; ties go to the one added first. The five at the top carry a "Top 5 · N" badge, and the side panel (and the phone summary) shows **Top 5 so far**. Only topics with at least one thumbs-up count.
+- Thumbs-ups close with submissions (Saturday 12:00 AM). After that the count is shown read-only.
+- **Auto-fill**: when the board locks and nobody has picked yet, those five become the picks, in that order, and the room gets a line: "WWTB put the top thumbs-ups in the rundown: 1. …". Nothing runs on a schedule, so this happens on the first look after the lock (the board, or any select, deselect or reorder), once per week. Reopening the week clears it so it can run again at the new cutoff (existing picks are kept).
+- Members can still deselect, swap and reorder the five as before.
 
 ## Selecting the five and the Rundown
 
@@ -153,7 +162,7 @@ Server-only environment variables, none public: `BOARD_TZ` (`America/Chicago`), 
 
 ## Not in v1
 
-Current events; voting, ranking or scoring (the AI never picks); comments and reactions on topics (the team chat, added later, has reactions); email or push notifications (added later in Settings); open signup and self-service recovery; carrying topics over; uploads and rich text; anything shared with poddn.com (no link, login or database); analytics and tracking scripts; task screens and role assignment beyond admin and member.
+Current events; the AI ranking or picking topics (team thumbs-ups order the board and fill the five; the AI never does); comments and reactions on topics (the team chat, added later, has reactions); email or push notifications (added later in Settings); open signup and self-service recovery; carrying topics over; uploads and rich text; anything shared with poddn.com (no link, login or database); analytics and tracking scripts; task screens and role assignment beyond admin and member.
 
 ## Acceptance checks (write them as tests where possible)
 

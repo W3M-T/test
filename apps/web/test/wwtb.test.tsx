@@ -18,8 +18,11 @@ import { config, proxy } from '@/proxy';
 import { createWwtbApi } from '@/lib/wwtb/api';
 import { isWwtbHost, wwtbBase, wwtbCsp, wwtbPathsAllowedOn, wwtbRewritePath } from '@/lib/wwtb/host';
 import { fmtCutoff, fmtDayTime, fmtTimeLeft, fmtWeekdayTime, parseLocalDateTime } from '@/lib/wwtb/time';
-import { linkError, picksOf, rundownText, safeHref, siteName, summaryView } from '@/lib/wwtb/util';
+import { byVotes, linkError, MAX_TOPICS_PER_PERSON, picksOf, rundownText, safeHref, siteName, summaryView, topFive } from '@/lib/wwtb/util';
 import { boardFixture, eventsFixture, pastWeekFixture, pastWeeksFixture, rosterFixture, TZ } from './wwtb-fixtures';
+
+const noopAsync = async () => {};
+const noopActions = { select: noopAsync, deselect: noopAsync, withdraw: noopAsync, retry: noopAsync, remove: noopAsync, vote: noopAsync };
 
 const req = (url: string, init: { host?: string; cookie?: string } = {}) =>
   new NextRequest(url, { headers: { ...(init.host ? { host: init.host } : {}), ...(init.cookie ? { cookie: init.cookie } : {}) } });
@@ -246,7 +249,8 @@ describe('WWTB screens', () => {
     expect(html).toContain('Closes Friday<br/>11:59 PM');
     expect(html).toContain('Show Mon Dec 14 · 5:30 PM CT');
     expect(html).toContain('About a day and a half left.');
-    expect(html).toContain('You&#x27;ve added 1 of 5 topics');
+    expect(html).toContain('You&#x27;ve added 1 of 20 topics');
+    expect(html).toContain('Top 5 so far');
     expect(html).toContain('href="/new"');
     expect(html).toContain('Summarizing…');
     expect(html).toContain('Summary unavailable.');
@@ -254,6 +258,50 @@ describe('WWTB screens', () => {
     expect(html).toContain('href="/edit/4"');
     expect(html).toContain('rel="noopener noreferrer nofollow"');
     expect(html).not.toContain('Select</button>');
+  });
+
+  it('open board: thumbs-ups sort the board, mark the top 5 and show who', () => {
+    const b = boardFixture('open');
+    // Topics 1-4 (oldest first: 1, 2, 3, 4). Jonathan (me, id 1) thumbed topic 3.
+    const v: Record<number, number[]> = { 1: [2], 2: [3, 4], 3: [1, 2, 4], 4: [] };
+    b.topics = b.topics.map((t) => ({ ...t, votes: v[t.id]!.length, voter_ids: v[t.id]! }));
+    const html = renderToStaticMarkup(<BoardView board={b} base="" filter={{ kind: 'all' }} actions={noopActions} />);
+    const order = [...html.matchAll(/<article class="tc[^"]*" data-topic-id="(\d+)"/g)].map((m) => Number(m[1]));
+    expect(order.slice(0, 4)).toEqual([3, 2, 1, 4]);
+    expect(html).toContain('Top 5 · 1');
+    expect(html).toContain('Top 5 · 3');
+    expect(html).not.toContain('Top 5 · 4'); // no thumbs-ups, not in the top 5
+    expect(html).toMatch(/class="thumb on" aria-pressed="true" aria-label="Thumbs-up “Why self-checkout lanes are disappearing” \(3 thumbs-ups\)"/);
+    expect(html).toContain('you, Jason, Darris');
+    expect(html).toContain('aria-label="1 thumbs-up"');
+    expect(html).toContain('Needs a thumbs-up'); // only three have any
+  });
+
+  it('thumbs-ups are read-only once submissions close, and hidden when zero', () => {
+    const b = boardFixture('locked', 'Jason');
+    b.topics = b.topics.map((t) => ({ ...t, votes: t.id === 7 ? 2 : 0, voter_ids: t.id === 7 ? [1, 3] : [] }));
+    const html = renderToStaticMarkup(<BoardView board={b} base="" filter={{ kind: 'all' }} actions={noopActions} />);
+    expect(html).toContain('class="thumb ro" aria-label="2 thumbs-ups"');
+    expect(html).toContain('Jonathan, Jayce');
+    expect(html).not.toContain('aria-pressed="false" aria-label="Thumbs-up');
+    expect(html).not.toContain('Top 5 ·');
+    expect((html.match(/class="thumb[ "]/g) ?? []).length).toBe(1);
+  });
+
+  it('top five: most thumbs-ups, ties to the one added first, none without a thumbs-up', () => {
+    const t = (id: number, votes: number, created_at: string) => ({ ...boardFixture('open').topics[0]!, id, votes, created_at });
+    const topics = [t(1, 2, '2026-12-09T03:00:00Z'), t(2, 0, '2026-12-09T01:00:00Z'), t(3, 5, '2026-12-09T09:00:00Z'), t(4, 2, '2026-12-09T02:00:00Z'), t(5, 1, '2026-12-09T04:00:00Z'), t(6, 1, '2026-12-09T05:00:00Z'), t(7, 1, '2026-12-09T06:00:00Z')];
+    expect(topFive(topics).map((x) => x.id)).toEqual([3, 4, 1, 5, 6]);
+    expect(byVotes(topics).map((x) => x.id)).toEqual([3, 4, 1, 5, 6, 7, 2]);
+    expect(topFive(topics.map((x) => ({ ...x, votes: 0 })))).toEqual([]);
+    expect(MAX_TOPICS_PER_PERSON).toBe(20);
+  });
+
+  it('a thumbs-up calls the API with the topic', async () => {
+    const calls: unknown[] = [];
+    const sb = { rpc: async (fn: string, args: unknown) => (calls.push([fn, args]), { data: 3, error: null }) };
+    expect(await createWwtbApi(sb as never).vote(9, true)).toBe(3);
+    expect(calls).toEqual([['wwtb_vote', { p_topic: 9, p_on: true }]]);
   });
 
   it('locked board: Select buttons, numbered picks, "Five already selected" when full', () => {
