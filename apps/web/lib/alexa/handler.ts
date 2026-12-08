@@ -136,12 +136,19 @@ export async function handleAlexa(env: AlexaEnvelope, deps: AlexaDeps): Promise<
       effectiveMode = 'for_you';
       lead = `Link your account to hear people you follow. For now, here's what people are saying.`;
     }
-    const state: QueueState = { mode: effectiveMode, topic, current: '', recent: [] };
-    const b = await firstPlayable(deps, effectiveMode, topic, [], viewer);
-    if (!b) {
-      return speak({ speech: escapeSsml(topic ? `There's nothing new about ${getTopic(topic)?.name ?? topic} right now. Try another topic.` : 'Nothing to play right now. Check back soon.') });
+    let b = await firstPlayable(deps, effectiveMode, topic, [], viewer);
+    if (!b && effectiveMode !== 'for_you') {
+      // An empty category or feed never leaves the speaker silent: play For You instead.
+      const empty = topic ? (getTopic(topic)?.name ?? topic) : FEED_LABEL[effectiveMode];
+      b = await firstPlayable(deps, 'for_you', null, [], viewer);
+      if (b) {
+        effectiveMode = 'for_you';
+        topic = null;
+        lead = `There's nothing new in ${empty} yet, so here's what people are saying.`;
+      }
     }
-    state.current = b.id;
+    if (!b) return speak({ speech: escapeSsml('Nothing to play right now. Check back soon.') });
+    const state: QueueState = { mode: effectiveMode, topic, current: b.id, recent: [] };
     const glance = toGlanceCard(b);
     return speak({
       speech: `${escapeSsml(lead)} <break time="300ms"/> ${escapeSsml(narratorIntro(b))}`,
