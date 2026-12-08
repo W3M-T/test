@@ -56,8 +56,8 @@ function seed(): State {
     return { id: p.id, handle: p.handle, display_name: p.display_name, avatar_url: null, is_verified: p.is_verified };
   };
   const firstComments: Comment[] = [
-    { id: 'c1', blurb_id: blurbs[1]!.id, body: 'This is exactly why I like listening instead of scrolling.', source: 'app', created_at: ago(1), author: actor(4) },
-    { id: 'c2', blurb_id: blurbs[1]!.id, body: 'Opinions > audiences. Saving this one.', source: 'alexa', created_at: ago(2), author: actor(6) },
+    { id: 'c1', blurb_id: blurbs[1]!.id, body: 'Trying this tomorrow morning. Wish me luck.', source: 'app', created_at: ago(1), author: actor(4) },
+    { id: 'c2', blurb_id: blurbs[1]!.id, body: '“Both of them yours” is genius. Saving this.', source: 'alexa', created_at: ago(2), author: actor(6) },
   ];
   return {
     me, onboarded: true, profiles, blurbs: byId, order: blurbs.map((b) => b.id),

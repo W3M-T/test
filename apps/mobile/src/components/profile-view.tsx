@@ -44,7 +44,7 @@ export function ProfileView({ profile, header, self }: { profile: Profile; heade
       <View style={styles.top}>
         <Avatar author={profile} size={96} ring />
         <View style={styles.stats}>
-          <Stat value={profile.blurb_count} label="Blurbs" />
+          <Stat value={profile.blurb_count} label="Pods" />
           <View style={styles.divider} />
           <Stat value={profile.follower_count + followerDelta} label="Followers" />
           <View style={styles.divider} />

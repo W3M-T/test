@@ -27,7 +27,7 @@ export function demoModState(now: Date = new Date()) {
       target_type: 'comment', target_id: id(1), report_ids: [id(101), id(102)], report_count: 2,
       reasons: ['violence', 'harassment'], urgent: true, first_reported_at: ago(52, now),
       details: ['This reads like a threat.', 'He posted my workplace earlier.'],
-      author: author('leo.courtside', { strikes: 1 }),
+      author: { id: id(3), handle: 'quiet.storm88', display_name: 'quiet.storm88', strikes: 1, suspended_until: null, banned: false },
       target: { body: 'I know where you work. Keep talking and see what happens.', blurb_id: leo.id, blurb_title: leo.title, created_at: ago(70, now) },
     },
     {
@@ -40,8 +40,8 @@ export function demoModState(now: Date = new Date()) {
     {
       target_type: 'blurb', target_id: dre.id, report_ids: [id(104), id(105), id(106)], report_count: 3,
       reasons: ['spam'], urgent: false, first_reported_at: ago(60 * 26, now),
-      details: ['Same pitch posted 5 times', 'Links to a course in his bio'],
-      author: author('dre_builds'),
+      details: ['Same question posted 5 times in an hour', 'Floods the Questions category'],
+      author: author('dre.dadmode'),
       target: { title: dre.title, transcript: dre.transcript, caption: dre.caption, status: dre.status, is_anonymous: false, has_audio: true, topic: dre.topic, duration_ms: dre.duration_ms },
     },
     {
@@ -65,7 +65,7 @@ export function demoModState(now: Date = new Date()) {
       id: leo.id, title: leo.title, transcript: leo.transcript, caption: null, topic: leo.topic, is_anonymous: false,
       duration_ms: leo.duration_ms, created_at: ago(7, now), held_reason: 'Moderation provider unavailable (fail closed)',
       moderation: { error: 'timeout after 3 attempts' },
-      author: author('leo.courtside', { strikes: 1 }), demo_audio_url: resolveAudioUrl(demoAudioKey(leo.id)),
+      author: author('grandpa.leo', { strikes: 1 }), demo_audio_url: resolveAudioUrl(demoAudioKey(leo.id)),
     },
   ];
 

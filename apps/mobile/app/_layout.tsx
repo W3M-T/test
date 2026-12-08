@@ -13,6 +13,7 @@ import { resetCardStore } from '@/lib/card-store';
 import { track } from '@/lib/analytics';
 import { useEffect, useRef, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { StoreShotInsets } from '@/lib/store-shot-insets';
 import { ActionSheetProvider } from '@/providers/action-sheet';
 import { PlayerProvider, usePlayerControls } from '@/providers/player';
 import { SessionProvider, useSession } from '@/providers/session';
@@ -125,56 +126,58 @@ function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider value={theme}>
-          <SettingsProvider>
-            <SessionProvider>
-              <ToastProvider>
-                <ActionSheetProvider>
-                <PlayerProvider>
-                  <VoiceProvider>
-                    <StatusBar style="light" />
-                    <OnboardingGate />
-                    <AccountScope />
-                    <LiveUpdates />
-                    <NotificationRouter />
-                    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
-                      <Stack.Screen name="(tabs)" />
-                      <Stack.Screen name="record" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-                      <Stack.Screen name="hands-free" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
-                      <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
-                      <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-                      <Stack.Screen
-                        name="report"
-                        options={{
-                          presentation: 'formSheet',
-                          sheetGrabberVisible: true,
-                          sheetAllowedDetents: [0.85, 1],
-                          sheetCornerRadius: 28,
-                          contentStyle: { backgroundColor: colors.bgRaised },
-                        }}
-                      />
-                      <Stack.Screen
-                        name="comments/[id]"
-                        options={{
-                          presentation: 'formSheet',
-                          sheetGrabberVisible: true,
-                          sheetAllowedDetents: [0.65, 1],
-                          sheetCornerRadius: 28,
-                          contentStyle: { backgroundColor: colors.bgRaised },
-                        }}
-                      />
-                    </Stack>
-                  </VoiceProvider>
-                </PlayerProvider>
-                </ActionSheetProvider>
-              </ToastProvider>
-            </SessionProvider>
-          </SettingsProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    </GestureHandlerRootView>
+    <StoreShotInsets>
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider value={theme}>
+            <SettingsProvider>
+              <SessionProvider>
+                <ToastProvider>
+                  <ActionSheetProvider>
+                  <PlayerProvider>
+                    <VoiceProvider>
+                      <StatusBar style="light" />
+                      <OnboardingGate />
+                      <AccountScope />
+                      <LiveUpdates />
+                      <NotificationRouter />
+                      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
+                        <Stack.Screen name="(tabs)" />
+                        <Stack.Screen name="record" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+                        <Stack.Screen name="hands-free" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+                        <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
+                        <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+                        <Stack.Screen
+                          name="report"
+                          options={{
+                            presentation: 'formSheet',
+                            sheetGrabberVisible: true,
+                            sheetAllowedDetents: [0.85, 1],
+                            sheetCornerRadius: 28,
+                            contentStyle: { backgroundColor: colors.bgRaised },
+                          }}
+                        />
+                        <Stack.Screen
+                          name="comments/[id]"
+                          options={{
+                            presentation: 'formSheet',
+                            sheetGrabberVisible: true,
+                            sheetAllowedDetents: [0.65, 1],
+                            sheetCornerRadius: 28,
+                            contentStyle: { backgroundColor: colors.bgRaised },
+                          }}
+                        />
+                      </Stack>
+                    </VoiceProvider>
+                  </PlayerProvider>
+                  </ActionSheetProvider>
+                </ToastProvider>
+              </SessionProvider>
+            </SettingsProvider>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </GestureHandlerRootView>
+    </StoreShotInsets>
   );
 }
 
