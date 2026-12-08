@@ -207,6 +207,8 @@ end $$;
 
 -- ------------------------------------------------------------------ email digests
 alter table public.notifications add column if not exists emailed_at timestamptz;
+-- Digests start with what happens from now on, not a backlog nobody expected an email about.
+update public.notifications set emailed_at = now() where emailed_at is null;
 create index if not exists notifications_unemailed_idx on public.notifications (created_at)
   where emailed_at is null and read_at is null;
 
