@@ -181,8 +181,14 @@ export interface FetchOptions {
   maxRedirects?: number;
 }
 
-/** Fetches a public page and returns its readable text (title, description, body text). */
-export async function fetchPageText(link: string, opts: FetchOptions = {}): Promise<string> {
+export interface FetchedPage {
+  url: URL;
+  contentType: string;
+  body: string;
+}
+
+/** Fetches a public text page (every redirect hop checked again). */
+export async function fetchPage(link: string, opts: FetchOptions = {}): Promise<FetchedPage> {
   const transport = opts.transport ?? nodeTransport();
   const maxBytes = opts.maxBytes ?? 200_000;
   const maxRedirects = opts.maxRedirects ?? 5;
@@ -197,12 +203,18 @@ export async function fetchPageText(link: string, opts: FetchOptions = {}): Prom
     }
     if (res.status < 200 || res.status >= 300) throw new LinkFetchError(`HTTP ${res.status}`);
     if (!isTextType(res.contentType)) throw new LinkFetchError('Not a text page');
-    const text = res.contentType.includes('html') ? htmlToText(res.body) : res.body;
-    const clean = text.replace(/\s+/g, ' ').trim();
-    if (clean.length < 40) throw new LinkFetchError('No readable text');
-    return clean.slice(0, 12_000);
+    return { url, contentType: res.contentType, body: res.body };
   }
   throw new LinkFetchError('Too many redirects');
+}
+
+/** Fetches a public page and returns its readable text (title, description, body text). */
+export async function fetchPageText(link: string, opts: FetchOptions = {}): Promise<string> {
+  const page = await fetchPage(link, opts);
+  const text = page.contentType.includes('html') ? htmlToText(page.body) : page.body;
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length < 40) throw new LinkFetchError('No readable text');
+  return clean.slice(0, 12_000);
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" };
@@ -218,8 +230,11 @@ export function htmlToText(html: string): string {
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<br\s*\/?>|<\/(p|div|li|h[1-6]|tr|section|article)>/gi, '\n')
     .replace(/<[^>]+>/g, ' ');
-  return [title, desc, body]
-    .join('\n')
+  return decodeEntities([title, desc, body].join('\n'));
+}
+
+export function decodeEntities(text: string): string {
+  return text
     .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+\d*);/gi, (m, e: string) => {
       if (e[0] === '#') {
         const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);

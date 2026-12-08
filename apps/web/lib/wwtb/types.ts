@@ -86,3 +86,54 @@ export interface EventRow {
   kind: string;
   detail: string;
 }
+
+/** Team chat (supabase/migrations/20261209000001_wwtb_chat.sql). */
+export interface ChatImage {
+  path: string;
+  w: number;
+  h: number;
+}
+
+export interface ChatReaction {
+  emoji: string;
+  member_ids: number[];
+}
+
+export interface ChatMessage {
+  id: number;
+  kind: 'text' | 'system' | 'ai';
+  member_id: number | null;
+  member_name: string | null;
+  member_hue: number | null;
+  body: string;
+  images: ChatImage[];
+  reply: { id: number; member_name: string; body: string; images: number; deleted: boolean } | null;
+  topic: { id: number; title: string; week_id: number } | null;
+  link: { url: string; title: string | null; description: string | null; site: string | null; status: 'pending' | 'ready' | 'failed' | null } | null;
+  ai: { status: 'pending' | 'ready' | 'failed' | null; count: number | null; requested_by: string | null } | null;
+  reactions: ChatReaction[];
+  created_at: string;
+  edited_at: string | null;
+  deleted: boolean;
+}
+
+export interface ChatRead {
+  member_id: number;
+  last_read_id: number;
+}
+
+export interface ChatPage {
+  now: string;
+  me: { member_id: number | null; name: string; is_admin: boolean };
+  members: { id: number; name: string; hue: number | null }[];
+  messages: ChatMessage[];
+  has_more: boolean;
+  last_read_id: number;
+  reads: ChatRead[];
+}
+
+export interface ChatUpdates {
+  now: string;
+  messages: ChatMessage[];
+  reads: ChatRead[];
+}
