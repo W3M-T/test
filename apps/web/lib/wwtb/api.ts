@@ -4,7 +4,7 @@
  * picks); this file only shapes calls. Errors carry the database's own message.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Board, EventRow, Me, PastWeek, PastWeekRow, RosterRow, Week } from './types';
+import type { Board, ChatImage, ChatMessage, ChatPage, ChatUpdates, EventRow, Me, PastWeek, PastWeekRow, RosterRow, Week } from './types';
 
 export interface WwtbApi {
   me(): Promise<Me>;
@@ -31,6 +31,20 @@ export interface WwtbApi {
   createCode(id: number): Promise<string>;
   /** Links the signed-in account to the roster row the code was made for. */
   redeemCode(code: string): Promise<{ ok: boolean; name?: string; error?: string }>;
+  /** Team chat: a page of history (newest last), before a message id or the latest. */
+  chat(before?: number | null, limit?: number): Promise<ChatPage>;
+  /** Messages new or changed since the last look (`since` is the `now` the last answer gave). */
+  chatUpdates(since: string): Promise<ChatUpdates>;
+  chatUnread(): Promise<number>;
+  chatSend(body: string, replyTo: number | null, topicId: number | null, images: ChatImage[]): Promise<ChatMessage>;
+  chatEdit(messageId: number, body: string): Promise<ChatMessage>;
+  chatDelete(messageId: number): Promise<void>;
+  /** Toggles an emoji; resolves true when it's now on. */
+  chatReact(messageId: number, emoji: string): Promise<boolean>;
+  /** Marks everything up to messageId read; resolves to the unread count left. */
+  chatRead(messageId: number): Promise<number>;
+  /** Asks for an AI catch-up summary; resolves to its (pending) message. */
+  chatSummarize(): Promise<ChatMessage>;
 }
 
 export class WwtbError extends Error {
@@ -71,6 +85,16 @@ export function createWwtbApi(sb: SupabaseClient): WwtbApi {
     reopen: (weekId, untilIso) => call<Week>('wwtb_admin_reopen', { p_week: weekId, p_until: untilIso }),
     closeWeek: (weekId) => call<void>('wwtb_admin_close_week', { p_week: weekId }),
     removeTopic: (topicId, reason) => call<void>('wwtb_admin_remove_topic', { p_topic: topicId, p_reason: reason }),
+    chat: (before = null, limit = 50) => call<ChatPage>('wwtb_chat', { p_before: before, p_limit: limit }),
+    chatUpdates: (since) => call<ChatUpdates>('wwtb_chat_updates', { p_since: since }),
+    chatUnread: async () => (await call<number | null>('wwtb_chat_unread')) ?? 0,
+    chatSend: (body, replyTo, topicId, images) =>
+      call<ChatMessage>('wwtb_chat_send', { p_body: body, p_reply_to: replyTo, p_topic: topicId, p_images: images }),
+    chatEdit: (messageId, body) => call<ChatMessage>('wwtb_chat_edit', { p_message: messageId, p_body: body }),
+    chatDelete: (messageId) => call<void>('wwtb_chat_delete', { p_message: messageId }),
+    chatReact: (messageId, emoji) => call<boolean>('wwtb_chat_react', { p_message: messageId, p_emoji: emoji }),
+    chatRead: async (messageId) => (await call<number | null>('wwtb_chat_read', { p_message: messageId })) ?? 0,
+    chatSummarize: () => call<ChatMessage>('wwtb_chat_summarize'),
     events: async (limit, offset) => (await call<{ total: number; rows: EventRow[] } | null>('wwtb_admin_events', { p_limit: limit, p_offset: offset })) ?? { total: 0, rows: [] },
   };
 }

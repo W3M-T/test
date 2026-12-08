@@ -20,6 +20,7 @@ import { moderateCommentJob, moderateProfileJob } from './jobs/moderateText';
 import { publishAudioJob, quarantineAudioJob } from './jobs/moveAudio';
 import { processAudioJob } from './jobs/processAudio';
 import { renderVideoJob } from './jobs/renderVideo';
+import { wwtbChatLinkJob, wwtbChatSummaryJob } from './jobs/wwtbChat';
 import { wwtbSummaryJob } from './jobs/wwtbSummary';
 import { JobRunner } from './jobs/runner';
 import { createLogger, errorMessage } from './log';
@@ -27,6 +28,7 @@ import { startPushSender } from './push';
 import { startScoring } from './scoring';
 import { initErrorReporter } from './sentry';
 import { createBlurbStore, createJobQueue, createServiceClient } from './supabase';
+import { createOpenAIChatSummarizer } from './wwtb/chat';
 import { createOpenAISummarizer } from './wwtb/summarize';
 
 async function main() {
@@ -54,6 +56,7 @@ async function main() {
   const enricher = openai ? createOpenAIEnricher(openai, config.enrichModel, log.child({ component: 'enrich' })) : heuristicEnricher();
   // WWTB team board: topic summaries on the same key (no key: summaries show as unavailable).
   const summarizer = openai ? createOpenAISummarizer(openai, config.wwtbSummaryModel) : null;
+  const chatSummarizer = openai ? createOpenAIChatSummarizer(openai, config.wwtbSummaryModel) : null;
   if (!openai) {
     log.warn('OPENAI_API_KEY not set: moderation is unavailable, so every new blurb is HELD for human review (fail closed)');
   }
@@ -79,6 +82,8 @@ async function main() {
     delete_account: (job) => deleteAccountJob(job, { store, log }),
     render_video: (job) => renderVideoJob(job, { store, log }),
     wwtb_summary: (job) => wwtbSummaryJob(job, { store, summarizer, budget, log: log.child({ component: 'wwtb' }) }),
+    wwtb_chat_link: (job) => wwtbChatLinkJob(job, { store, log: log.child({ component: 'wwtb' }) }),
+    wwtb_chat_summary: (job) => wwtbChatSummaryJob(job, { store, summarizer: chatSummarizer, budget }),
   });
   const queue = createJobQueue(db);
   const onError = (err: unknown, context: Record<string, unknown>) => reporter.capture(err, context);

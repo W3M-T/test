@@ -59,11 +59,14 @@ export const WWTB_HEADERS: Record<string, string> = {
  * A strict CSP for WWTB pages: scripts only with this request's nonce (Google's sign-in script is
  * loaded by our own nonced code, which 'strict-dynamic' allows); data only from Supabase, plus
  * accounts.google.com for the "Continue with Google" button's frame, styles and token request.
+ * Images from the page itself or Supabase Storage (team chat photos, via signed links).
  */
 export function wwtbCsp(nonce: string, supabaseUrl: string, opts: { dev?: boolean; https?: boolean } = {}): string {
   let supa = '';
+  let origin = '';
   try {
     const u = new URL(supabaseUrl);
+    origin = ` ${u.origin}`;
     supa = ` ${u.origin} wss://${u.host}`;
   } catch {
     // no Supabase configured
@@ -72,7 +75,8 @@ export function wwtbCsp(nonce: string, supabaseUrl: string, opts: { dev?: boolea
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${opts.dev ? " 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
-    "img-src 'self' data: blob:",
+    // Chat photos are shown from short-lived signed Supabase Storage links.
+    `img-src 'self' data: blob:${origin}`,
     "font-src 'self'",
     `connect-src 'self'${supa} https://accounts.google.com/gsi/`,
     'frame-src https://accounts.google.com/gsi/',

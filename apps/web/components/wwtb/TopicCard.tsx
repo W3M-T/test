@@ -237,6 +237,11 @@ export function TopicCard({
       </p>
       <TopicLink link={topic.link} />
       <SummaryBox topic={topic} now={now} onRetry={mode !== 'archived' && canAct && actions ? () => actions.retry(topic) : undefined} />
+      {canAct && mode !== 'archived' ? (
+        <Link className="lk discuss" href={href(base, `/chat?topic=${topic.id}`)}>
+          Discuss in chat
+        </Link>
+      ) : null}
       {mode === 'open' && own ? <OwnerActions topic={topic} base={base} actions={actions} /> : null}
       {mode === 'locked' && canAct ? <SelectButton topic={topic} full={full} actions={actions} /> : null}
       {isAdmin && mode !== 'archived' && !(mode === 'open' && own) ? <RemoveTopic topic={topic} actions={actions} divider={mode === 'open'} /> : null}

@@ -16,7 +16,35 @@ the team signs in with their Poddn accounts.
 | Data and rules | `supabase/migrations/20261207000001_wwtb.sql`: a private `wwtb` schema (not exposed by the API; RLS on every table, no policies) and `public.wwtb_*` functions. Every call checks that the caller is an active roster member linked to their Poddn account, or a Poddn admin. The cutoff (Friday 11:59:59 PM accepted, Saturday 12:00:00 AM refused), the 5-topics cap, the five picks (one transaction with a row lock on the week), the weekly cycle in Central time (daylight saving included) and the audit log all live here. Nothing runs on a schedule: status comes from stored times on each call, and the next board is created on first visit. |
 | Pages | `apps/web/app/wwtb/*` and `apps/web/components/wwtb/*`, client pages like `/admin` that call the RPCs as the signed-in person, polling every 10 s. `apps/web/proxy.ts` serves them on wwtb.poddn.com (every path there → `/wwtb/*`, with a nonce CSP, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, HSTS; robots.txt disallows everything). `/wwtb` 404s on poddn.com in production. |
 | AI summaries | `services/worker/src/jobs/wwtbSummary.ts`: `wwtb_summary` jobs (queued by the database on add, edit and Retry), on the worker's OpenAI key, model (`WWTB_SUMMARY_MODEL`, default `ENRICH_MODEL`) and daily AI budget. Links are read safely (`src/wwtb/linkText.ts`: public http/https only, private addresses refused in the socket lookup so redirects and DNS rebinding are covered, 5 s, 200 KB, text only). Three retries, then "Summary unavailable" with Retry; at most 10 runs per topic. |
-| Tests | `supabase/tests/zz_wwtb_test.sql` and `wwtb_concurrency.sh` (`npm run test:db`), `apps/web/test/wwtb.test.tsx`, `services/worker/test/wwtb.test.ts` (`npm test`). |
+| Team chat | `/chat` (see below): `supabase/migrations/20261209000001_wwtb_chat.sql`, `apps/web/components/wwtb/Chat.tsx`, `apps/web/lib/wwtb/chat*.ts`, `services/worker/src/jobs/wwtbChat.ts`. |
+| Tests | `supabase/tests/zz_wwtb_test.sql`, `zz_wwtb_x_chat_test.sql` and `wwtb_concurrency.sh` (`npm run test:db`), `apps/web/test/wwtb.test.tsx`, `wwtb-chat.test.ts`, `services/worker/test/wwtb.test.ts`, `wwtbChat.test.ts` (`npm test`). |
+
+## Team chat
+
+One ongoing room for the roster at **wwtb.poddn.com/chat**, with every message kept. It works much like a
+group chat app: your messages sit on the right and the team's on the left, with names and colors.
+
+- **Messages**: text up to 4,000 characters, emoji (picker in the composer), **replies** (quote the
+  message; tap the quote to jump to it), **reactions** (8 quick ones), **edit** and **delete** your own
+  (the admin can delete anyone's; that goes in the audit log). Enter sends on a laptop; on a phone,
+  the send button does.
+- **Photos**: up to 4 per message. They are shrunk to 1600 px and re-encoded in the browser, which also
+  strips location data, then stored in the private `wwtb-chat` bucket. Only the team can see them, through
+  links that expire after an hour; a deleted message's photos can no longer be opened.
+- **Links**: posted links are clickable, and the worker adds a preview card (title, description, site
+  name; `wwtb_chat_link` jobs). No images from other sites are loaded.
+- **Topics**: "Discuss in chat" on a board card starts a message about that topic. Board activity
+  (a topic added, a new board, the week closed, reopened or moved) appears in the room as a short line.
+- **Catch me up**: an AI summary of what was said since the last summary (or of the last 40 messages),
+  posted into the room (`wwtb_chat_summary` jobs, on the worker's OpenAI key and daily AI budget; one at
+  a time, 10 a day per person). The model gets first names, the messages and this week's topic titles:
+  never emails.
+- **Unread**: a "New messages" line where you left off, a count on the Chat tab, and "Seen by …" under
+  your latest message.
+
+The page checks for new messages every 4 seconds while it is open; the database returns whatever is new
+or changed since the last look. Posting needs a roster row linked to your account; a Poddn admin without
+one can read.
 
 Who is who: the WWTB **admin** is any Poddn admin (`profiles.role = 'admin'`). The roster (Jonathan,
 Jason, Jayce, Darris, Jay J) is seeded by name with no accounts linked.
