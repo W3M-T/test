@@ -20,7 +20,7 @@ function Glow({ id, color, opacity, size }: { id: string; color: string; opacity
   );
 }
 
-/** Slowly drifting, topic-tinted light behind each blurb — the "page" under the glass. */
+/** Slowly drifting, topic-tinted light behind each pod, toned like the website's aurora. */
 export const Aurora = memo(function Aurora({ topic, active = true }: { topic: string | null; active?: boolean }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const hue = getTopic(topic)?.hue ?? brandHue;
@@ -38,20 +38,21 @@ export const Aurora = memo(function Aurora({ topic, active = true }: { topic: st
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]} />
       <Animated.View style={[styles.blob, { top: -260, left: -240 }, blobA]}>
-        <Glow id={`a${uid}`} color={`hsl(${hue}, 90%, 60%)`} opacity={0.28} size={680} />
+        <Glow id={`a${uid}`} color={`hsl(${hue}, 90%, 60%)`} opacity={0.22} size={680} />
       </Animated.View>
       <Animated.View style={[styles.blob, { top: 120, right: -300 }, blobB]}>
-        <Glow id={`b${uid}`} color={`hsl(${(hue + 50) % 360}, 85%, 58%)`} opacity={0.2} size={620} />
+        <Glow id={`b${uid}`} color={`hsl(${(hue + 50) % 360}, 85%, 55%)`} opacity={0.15} size={620} />
       </Animated.View>
       <View style={[styles.blob, { bottom: -260, left: -200 }]}>
-        <Glow id={`c${uid}`} color="hsl(335, 100%, 60%)" opacity={0.14} size={560} />
+        <Glow id={`c${uid}`} color={`hsl(${(hue + 320) % 360}, 90%, 62%)`} opacity={0.1} size={560} />
       </View>
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
           <LinearGradient id={`v${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={colors.bg} stopOpacity={0.1} />
-            <Stop offset="0.55" stopColor={colors.bg} stopOpacity={0.45} />
-            <Stop offset="1" stopColor={colors.bg} stopOpacity={0.9} />
+            {/* The website's veil: a little darker at the top, clear in the middle, dark at the bottom. */}
+            <Stop offset="0" stopColor={colors.bg} stopOpacity={0.35} />
+            <Stop offset="0.4" stopColor={colors.bg} stopOpacity={0.15} />
+            <Stop offset="1" stopColor={colors.bg} stopOpacity={0.88} />
           </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#v${uid})`} />

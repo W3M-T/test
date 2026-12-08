@@ -1,8 +1,7 @@
-import type { FeedMode } from '@poddn/core';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { FeedHeader } from '@/components/feed/feed-header';
+import { FeedHeader, type HomeMode } from '@/components/feed/feed-header';
 import { FeedPager } from '@/components/feed/feed-pager';
 import { Aurora } from '@/components/ui/aurora';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -10,20 +9,27 @@ import { GradientButton } from '@/components/ui/gradient-button';
 import { useFeed } from '@/hooks/use-feed';
 import { colors } from '@/theme';
 
-type HomeMode = Exclude<FeedMode, 'topic'>;
-
 export default function HomeFeed() {
   // `t` is a nonce from voice commands: saying "trending" again after tapping another tab must
   // still switch, even though the `mode` param itself didn't change.
   const params = useLocalSearchParams<{ mode?: HomeMode; t?: string }>();
   const router = useRouter();
   const [mode, setMode] = useState<HomeMode>(params.mode ?? 'for_you');
+  // A category chosen in the row under the tabs plays in place, as on the website.
+  const [topic, setTopic] = useState<string | null>(null);
   useEffect(() => {
-    if (params.mode && params.mode !== mode) setMode(params.mode);
+    if (params.mode) {
+      setMode(params.mode);
+      setTopic(null);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.mode, params.t]);
+  const pickMode = (m: HomeMode) => {
+    setMode(m);
+    setTopic(null);
+  };
 
-  const feed = useFeed(mode);
+  const feed = useFeed(topic ? 'topic' : mode, topic);
 
   return (
     <View style={styles.root}>
@@ -46,27 +52,27 @@ export default function HomeFeed() {
         <View style={styles.center}>
           <Aurora topic={null} />
           <EmptyState
-            icon={mode === 'following' ? 'users' : 'waves'}
-            title={mode === 'following' ? 'No one you follow has posted yet' : 'You’ve heard everything new'}
-            body={mode === 'following' ? 'Follow voices you like from For You and they’ll show up here.' : 'Check back soon — or be the voice someone hears next.'}
+            icon={mode === 'following' && !topic ? 'users' : 'waves'}
+            title={topic ? 'Nothing here yet' : mode === 'following' ? 'No one you follow has posted yet' : 'You’ve heard everything new'}
+            body={topic ? 'Be the first voice in this category.' : mode === 'following' ? 'Follow voices you like from For You and they’ll show up here.' : 'Check back soon — or be the voice someone hears next.'}
             action={
-              mode === 'following'
-                ? <GradientButton title="Go to For You" onPress={() => setMode('for_you')} />
+              mode === 'following' && !topic
+                ? <GradientButton title="Go to For You" onPress={() => pickMode('for_you')} />
                 : <GradientButton title="Record a pod" onPress={() => router.push('/record')} />
             }
           />
         </View>
       ) : (
         <FeedPager
-          key={mode}
-          queueKey={`home:${mode}`}
+          key={topic ?? mode}
+          queueKey={topic ? `home:topic:${topic}` : `home:${mode}`}
           items={feed.items}
           onNearEnd={() => {
             if (feed.hasNextPage && !feed.isFetchingNextPage) feed.fetchNextPage();
           }}
         />
       )}
-      <FeedHeader mode={mode} onChange={setMode} onHandsFree={() => router.push('/hands-free')} />
+      <FeedHeader mode={mode} topic={topic} onMode={pickMode} onTopic={setTopic} />
     </View>
   );
 }

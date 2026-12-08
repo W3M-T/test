@@ -40,7 +40,7 @@ describe('demo data layer', () => {
     expect(sofia.viewer_follows).toBe(true);
     expect(demoProfileBlurbs(sofia.id, 'replies').every((b) => b.parent_id)).toBe(true);
     expect(demoReplies('00000000-0000-4000-9000-000000000008')).toHaveLength(1);
-    expect(demoSearch('chicken')[0]!.title).toContain('chicken');
+    expect(demoSearch('lasagna')[0]!.title).toContain('10:30');
     expect(demoBlurbs().find((b) => b.is_anonymous)!.author.id).toBeNull();
   });
 

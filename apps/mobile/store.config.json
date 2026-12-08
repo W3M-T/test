@@ -30,7 +30,17 @@
         "promoText": "Talk it out with parents who get it. Press record, say what's on your mind, and hear back in their own voices.",
         "privacyPolicyUrl": "https://www.poddn.com/privacy",
         "supportUrl": "https://www.poddn.com/support",
-        "marketingUrl": "https://www.poddn.com"
+        "marketingUrl": "https://www.poddn.com",
+        "screenshots": {
+          "APP_IPHONE_67": [
+            "./store/screenshots/ios/01-feed.png",
+            "./store/screenshots/ios/02-conversation.png",
+            "./store/screenshots/ios/03-record.png",
+            "./store/screenshots/ios/04-discover.png",
+            "./store/screenshots/ios/05-hands-free.png",
+            "./store/screenshots/ios/06-profile.png"
+          ]
+        }
       }
     },
     "release": {

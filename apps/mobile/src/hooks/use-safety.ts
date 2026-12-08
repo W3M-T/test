@@ -62,6 +62,29 @@ export function useSafety() {
     }
   }, [api, refreshAll, requireAuth, toast]);
 
+  /** Asks, then deletes your own pod everywhere (the rail's Delete and the ⋯ menu). */
+  const deletePod = useCallback((card: BlurbCard, opts: { onDeleted?: () => void } = {}) => {
+    sheet({
+      title: 'Delete this pod?', message: 'It disappears from every feed and its audio is deleted. This can’t be undone.',
+      options: [{
+        label: 'Delete', destructive: true,
+        onPress: async () => {
+          try {
+            await api.deleteBlurb(card.id);
+          } catch (e) {
+            toast((e as Error).message, 'error');
+            return;
+          }
+          refreshAll();
+          qc.invalidateQueries({ queryKey: ['profile-blurbs'] });
+          qc.invalidateQueries({ queryKey: ['blurb', card.id] });
+          toast('Deleted');
+          opts.onDeleted?.();
+        },
+      }],
+    });
+  }, [api, qc, refreshAll, sheet, toast]);
+
   const blurbMenu = useCallback((card: BlurbCard, opts: { onDeleted?: () => void } = {}) => {
     const mine = card.viewer.is_author || (!!profile && card.author.id === profile.id);
     const name = card.is_anonymous ? 'this anonymous voice' : `@${card.author.handle}`;
@@ -72,25 +95,7 @@ export function useSafety() {
         ...(mine
           ? [{
               label: 'Delete pod', icon: 'block' as const, destructive: true,
-              onPress: () => sheet({
-                title: 'Delete this pod?', message: 'It disappears from every feed and its audio is deleted. This can’t be undone.',
-                options: [{
-                  label: 'Delete', destructive: true,
-                  onPress: async () => {
-                    try {
-                      await api.deleteBlurb(card.id);
-                    } catch (e) {
-                      toast((e as Error).message, 'error');
-                      return;
-                    }
-                    refreshAll();
-                    qc.invalidateQueries({ queryKey: ['profile-blurbs'] });
-                    qc.invalidateQueries({ queryKey: ['blurb', card.id] });
-                    toast('Deleted');
-                    opts.onDeleted?.();
-                  },
-                }],
-              }),
+              onPress: () => deletePod(card, opts),
             }]
           : [
               { label: 'Report pod', icon: 'flag' as const, destructive: true, onPress: () => report('blurb', card.id, card.title ?? 'this pod') },
@@ -100,7 +105,7 @@ export function useSafety() {
             ]),
       ],
     });
-  }, [api, blockAnonymous, blockProfile, profile, qc, refreshAll, report, share, sheet, toast]);
+  }, [blockAnonymous, blockProfile, deletePod, profile, report, share, sheet]);
 
   /**
    * `card` is the pod the comment is on (when the screen has it): its author may delete any
@@ -146,5 +151,5 @@ export function useSafety() {
     });
   }, [blockProfile, report, sheet]);
 
-  return { blurbMenu, commentMenu, profileMenu, report, blockProfile, blockAnonymous };
+  return { blurbMenu, deletePod, commentMenu, profileMenu, report, blockProfile, blockAnonymous };
 }

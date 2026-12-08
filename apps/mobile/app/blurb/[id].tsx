@@ -71,7 +71,7 @@ export default function BlurbDetail() {
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
-        <BlurbPage card={b} height={pageHeight} active={player.queueKey === key && player.index === 0} topInset={insets.top} bottomInset={12} />
+        <BlurbPage card={b} height={pageHeight} active={player.queueKey === key && player.index === 0} topInset={insets.top} bottomInset={12} headerHeight={56} />
         <View style={styles.thread}>
           <View style={styles.threadHeader}>
             <Text style={styles.threadTitle}>Conversation</Text>
