@@ -17,11 +17,13 @@
     "@sentry/node": "^11.22.0",
     "@supabase/supabase-js": "^2.120.0",
     "openai": "^7.66.0",
-    "satori": "^0.64.3"
+    "satori": "^0.64.3",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@poddn/core": "*",
     "@types/node": "^22.20.7",
+    "@types/web-push": "^3.6.4",
     "tsup": "^9.0.0",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",

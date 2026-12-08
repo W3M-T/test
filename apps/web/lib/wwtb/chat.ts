@@ -26,6 +26,17 @@ export function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]): 
   return [...byId.values()].sort((a, b) => a.id - b.id);
 }
 
+/** Drops messages hidden with "Delete for me". */
+export function withoutHidden(messages: ChatMessage[], hidden: ReadonlySet<number>): ChatMessage[] {
+  return hidden.size === 0 || !messages.some((m) => hidden.has(m.id)) ? messages : messages.filter((m) => !hidden.has(m.id));
+}
+
+/** What a deleted message says in its place, the WhatsApp way. */
+export function deletedText(m: Pick<ChatMessage, 'member_id' | 'deleted_by_admin'>, meId: number | null): string {
+  if (m.deleted_by_admin) return 'This message was deleted by the admin';
+  return meId !== null && m.member_id === meId ? 'You deleted this message' : 'This message was deleted';
+}
+
 export type Token = { kind: 'text'; text: string } | { kind: 'link'; text: string; href: string };
 
 const URL_RE = /https?:\/\/[^\s<>"]+/gi;

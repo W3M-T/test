@@ -1,0 +1,183 @@
+// WWTB notifications in the worker: web push (known push services only, gone devices removed,
+// encrypted payloads a real browser key can decrypt) and email (digest and board, via Resend).
+import { createECDH, randomBytes } from 'node:crypto';
+import webpush from 'web-push';
+import { describe, expect, it } from 'vitest';
+import { wwtbEmailBoardJob, wwtbEmailChatJob, wwtbNotifyJob } from '../src/jobs/wwtbNotify';
+import type { JobRow } from '../src/supabase';
+import {
+  boardEmails, chatDigestEmail, createResendMailer, createWebPushSender, isPushEndpoint, type OutgoingEmail, type PushOutcome, type PushSender, pushPayload,
+} from '../src/wwtb/notify';
+
+function job(type: string, payload: Record<string, unknown>): JobRow {
+  return { id: 7, type, blurb_id: null, payload, status: 'running', attempts: 1, max_attempts: 3 };
+}
+
+function store(answers: Record<string, unknown>) {
+  const calls: { name: string; args: Record<string, unknown> }[] = [];
+  return {
+    calls,
+    async rpc<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
+      calls.push({ name, args });
+      return (name in answers ? answers[name] : null) as T;
+    },
+  };
+}
+
+const SUB = (id: number, endpoint: string) => ({ id, endpoint, p256dh: 'k', auth: 'a', unread: 3 });
+
+describe('push endpoints', () => {
+  it('accepts the browsers’ push services only', () => {
+    expect(isPushEndpoint('https://fcm.googleapis.com/fcm/send/abc')).toBe(true);
+    expect(isPushEndpoint('https://web.push.apple.com/QGabc')).toBe(true);
+    expect(isPushEndpoint('https://updates.push.services.mozilla.com/wpush/v2/x')).toBe(true);
+    expect(isPushEndpoint('https://wns2-by3p.notify.windows.com/w/?token=x')).toBe(true);
+    expect(isPushEndpoint('http://fcm.googleapis.com/fcm/send/abc')).toBe(false);
+    expect(isPushEndpoint('https://fcm.googleapis.com.evil.com/x')).toBe(false);
+    expect(isPushEndpoint('https://fcm.googleapis.com:8443/x')).toBe(false);
+    expect(isPushEndpoint('https://user@fcm.googleapis.com/x')).toBe(false);
+    expect(isPushEndpoint('https://169.254.169.254/latest')).toBe(false);
+    expect(isPushEndpoint('not a url')).toBe(false);
+  });
+
+  it('keeps payloads small', () => {
+    const p = JSON.parse(pushPayload(SUB(1, 'https://fcm.googleapis.com/x'), { title: 't'.repeat(500), body: 'b'.repeat(5000), url: '/chat', tag: 'wwtb-chat' }));
+    expect(p.title).toHaveLength(120);
+    expect(p.body).toHaveLength(400);
+    expect(p.unread).toBe(3);
+  });
+});
+
+describe('web push sender', () => {
+  const vapid = { ...webpush.generateVAPIDKeys(), subject: 'https://wwtb.poddn.com' };
+
+  it('encrypts for the device with VAPID, and reads gone subscriptions', async () => {
+    // A real browser-style key pair, so the library really encrypts.
+    const ecdh = createECDH('prime256v1');
+    ecdh.generateKeys();
+    const p256dh = ecdh.getPublicKey().toString('base64url');
+    const auth = randomBytes(16).toString('base64url');
+    const seen: { endpoint: string; opts: Record<string, unknown> }[] = [];
+    const fake = (async (sub: { endpoint: string }, payload: string, opts: Record<string, unknown>) => {
+      // generateRequestDetails does the real encryption + VAPID signing.
+      const details = webpush.generateRequestDetails(sub as never, payload, opts as never);
+      expect(details.headers.Authorization).toMatch(/^vapid t=.+, k=/);
+      expect(details.headers['Content-Encoding']).toBe('aes128gcm');
+      expect(Buffer.isBuffer(details.body)).toBe(true);
+      seen.push({ endpoint: sub.endpoint, opts });
+      if (sub.endpoint.endsWith('/gone')) throw Object.assign(new Error('gone'), { statusCode: 410 });
+      if (sub.endpoint.endsWith('/down')) throw Object.assign(new Error('down'), { statusCode: 503 });
+      return { statusCode: 201, body: '', headers: {} };
+    }) as unknown as typeof webpush.sendNotification;
+    const sender = createWebPushSender(vapid, fake);
+    const msg = { title: 'Fay', body: 'hi', url: '/chat', tag: 'wwtb-chat' };
+    expect(await sender.send({ id: 1, endpoint: 'https://fcm.googleapis.com/fcm/send/ok', p256dh, auth }, msg)).toBe('ok');
+    expect(await sender.send({ id: 2, endpoint: 'https://fcm.googleapis.com/fcm/send/gone', p256dh, auth }, msg)).toBe('gone');
+    expect(await sender.send({ id: 3, endpoint: 'https://fcm.googleapis.com/fcm/send/down', p256dh, auth }, msg)).toBe('failed');
+    expect(await sender.send({ id: 4, endpoint: 'https://evil.example.com/x', p256dh, auth }, msg)).toBe('gone');
+    expect(seen).toHaveLength(3);
+    expect(seen[0]!.opts).toMatchObject({ urgency: 'high', TTL: 6 * 3600 });
+  });
+});
+
+describe('wwtb_notify job', () => {
+  const input = {
+    title: 'Fay', body: 'Anyone seen it?', url: '/chat', tag: 'wwtb-chat',
+    subs: [SUB(1, 'https://fcm.googleapis.com/a'), SUB(2, 'https://fcm.googleapis.com/b'), SUB(3, 'https://fcm.googleapis.com/c')],
+  };
+  const sender = (r: Record<number, PushOutcome>): PushSender & { sent: number[] } => {
+    const sent: number[] = [];
+    return { sent, async send(t) { sent.push(t.id); return r[t.id] ?? 'ok'; } };
+  };
+
+  it('sends to every device and reports back', async () => {
+    const s = store({ wwtb_worker_notify_input: input });
+    const out = sender({ 2: 'gone', 3: 'failed' });
+    expect(await wwtbNotifyJob(job('wwtb_notify', { message_id: 5 }), { store: s, sender: out })).toEqual({ ok: 1, gone: 1, failed: 1 });
+    expect(s.calls[0]).toEqual({ name: 'wwtb_worker_notify_input', args: { p_payload: { message_id: 5 } } });
+    expect(s.calls[1]).toEqual({ name: 'wwtb_worker_push_result', args: { p_ok: [1], p_gone: [2], p_failed: [3] } });
+    expect(out.sent.sort()).toEqual([1, 2, 3]);
+  });
+
+  it('nothing to send, or no keys: finishes quietly', async () => {
+    expect(await wwtbNotifyJob(job('wwtb_notify', { message_id: 5 }), { store: store({}), sender: sender({}) })).toBe('stale');
+    const s = store({ wwtb_worker_notify_input: input });
+    expect(await wwtbNotifyJob(job('wwtb_notify', { message_id: 5 }), { store: s, sender: null })).toBe('off');
+    expect(s.calls).toHaveLength(1);
+  });
+});
+
+describe('emails', () => {
+  const digest = {
+    email: 'eve@example.com', name: 'Eve', count: 10, last_id: 99,
+    messages: [{ from: 'Fay', body: 'Look <here> & there', at: '2026-12-08T10:00:00Z' }, { from: 'Dee', body: 'Line one\nline two', at: '2026-12-08T10:01:00Z' }],
+  };
+
+  it('digest: subject, escaped html, links to the chat and settings', () => {
+    const e = chatDigestEmail(digest, 'https://wwtb.poddn.com');
+    expect(e.to).toBe('eve@example.com');
+    expect(e.subject).toBe('10 new messages in the WWTB chat');
+    expect(e.html).toContain('Look &lt;here&gt; &amp; there');
+    expect(e.html).not.toContain('<here>');
+    expect(e.html).toContain('Line one<br>line two');
+    expect(e.html).toContain('https://wwtb.poddn.com/chat');
+    expect(e.html).toContain('https://wwtb.poddn.com/settings');
+    expect(e.text).toContain('Fay: Look <here> & there');
+    expect(e.text).toContain('plus 8 more');
+    expect(chatDigestEmail({ ...digest, count: 1, messages: [digest.messages[0]!] }, 'https://wwtb.poddn.com').subject).toBe('Fay wrote in the WWTB chat');
+  });
+
+  it('board: one email per person', () => {
+    const emails = boardEmails({ subject: 'WWTB: a new board is open', body: 'A new board is open for the show on Thu.', url: '/',
+      recipients: [{ email: 'a@x.com', name: 'A' }, { email: 'b@x.com', name: 'B' }] }, 'https://wwtb.poddn.com');
+    expect(emails.map((e) => e.to)).toEqual(['a@x.com', 'b@x.com']);
+    expect(emails[0]!.html).toContain('Open the board');
+    expect(emails[0]!.text).toContain('https://wwtb.poddn.com\n');
+    const closed = boardEmails({ subject: 'x', body: 'y', url: '/rundown', recipients: [{ email: 'a@x.com', name: 'A' }] }, 'https://wwtb.poddn.com');
+    expect(closed[0]!.text).toContain('https://wwtb.poddn.com/rundown');
+  });
+
+  it('resend: batch call with the from address and an unsubscribe link', async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return new Response(JSON.stringify({ data: [] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const m = createResendMailer('re_test', 'WWTB <wwtb@poddn.com>', 'https://wwtb.poddn.com/settings', fetchImpl);
+    await m.send([{ to: 'a@x.com', subject: 's', text: 't', html: 'h' }]);
+    expect(calls[0]!.url).toBe('https://api.resend.com/emails/batch');
+    const body = JSON.parse(String(calls[0]!.init.body));
+    expect(body[0]).toMatchObject({ from: 'WWTB <wwtb@poddn.com>', to: ['a@x.com'], headers: { 'List-Unsubscribe': '<https://wwtb.poddn.com/settings>' } });
+    expect((calls[0]!.init.headers as Record<string, string>).Authorization).toBe('Bearer re_test');
+    const bad = createResendMailer('re_test', 'x', 'y', (async () => new Response(JSON.stringify({ message: 'domain not verified' }), { status: 403 })) as unknown as typeof fetch);
+    await expect(bad.send([{ to: 'a@x.com', subject: 's', text: 't', html: 'h' }])).rejects.toThrow('resend 403: domain not verified');
+  });
+
+  it('digest job: sends, then records what it covered', async () => {
+    const sent: OutgoingEmail[] = [];
+    const s = store({ wwtb_worker_email_chat_input: digest });
+    const mailer = { async send(e: OutgoingEmail[]) { sent.push(...e); } };
+    expect(await wwtbEmailChatJob(job('wwtb_email_chat', { member_id: 4 }), { store: s, mailer, site: 'https://wwtb.poddn.com' })).toBe('sent');
+    expect(sent).toHaveLength(1);
+    expect(s.calls[1]).toEqual({ name: 'wwtb_worker_email_chat_done', args: { p_member: 4, p_last_id: 99 } });
+  });
+
+  it('digest job: a failed send is retried, not recorded', async () => {
+    const s = store({ wwtb_worker_email_chat_input: digest });
+    const mailer = { async send() { throw new Error('resend 500'); } };
+    await expect(wwtbEmailChatJob(job('wwtb_email_chat', { member_id: 4 }), { store: s, mailer, site: 'https://wwtb.poddn.com' })).rejects.toThrow('resend 500');
+    expect(s.calls.map((c) => c.name)).toEqual(['wwtb_worker_email_chat_input']);
+  });
+
+  it('board job and no-key paths', async () => {
+    const sent: OutgoingEmail[] = [];
+    const mailer = { async send(e: OutgoingEmail[]) { sent.push(...e); } };
+    const s = store({ wwtb_worker_email_board_input: { subject: 'WWTB: a new board is open', body: 'b', url: '/', recipients: [{ email: 'a@x.com', name: 'A' }] } });
+    expect(await wwtbEmailBoardJob(job('wwtb_email_board', { message_id: 3, kind: 'week_opened' }), { store: s, mailer, site: 'https://wwtb.poddn.com' })).toBe(1);
+    expect(s.calls[0]!.args).toEqual({ p_message: 3, p_kind: 'week_opened' });
+    expect(await wwtbEmailBoardJob(job('wwtb_email_board', { message_id: 3, kind: 'week_opened' }), { store: store({}), mailer, site: 'x' })).toBe('stale');
+    expect(await wwtbEmailBoardJob(job('wwtb_email_board', { message_id: 3, kind: 'week_opened' }), { store: s, mailer: null, site: 'x' })).toBe('off');
+    expect(await wwtbEmailChatJob(job('wwtb_email_chat', { member_id: 4 }), { store: s, mailer: null, site: 'x' })).toBe('off');
+    await expect(wwtbEmailChatJob(job('wwtb_email_chat', {}), { store: s, mailer, site: 'x' })).rejects.toThrow('member_id');
+  });
+});

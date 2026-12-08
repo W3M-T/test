@@ -115,6 +115,8 @@ export interface ChatMessage {
   created_at: string;
   edited_at: string | null;
   deleted: boolean;
+  /** Deleted by someone other than the author (the admin). */
+  deleted_by_admin?: boolean;
 }
 
 export interface ChatRead {
@@ -135,5 +137,27 @@ export interface ChatPage {
 export interface ChatUpdates {
   now: string;
   messages: ChatMessage[];
+  /** Messages the caller hid ("Delete for me") lately, maybe on another device. */
+  hidden?: number[];
   reads: ChatRead[];
 }
+
+/** WWTB Settings: notifications (supabase/migrations/20261210000001_wwtb_delete_notify.sql). */
+export interface NotifyPrefs {
+  push_chat: 'all' | 'replies' | 'off';
+  push_board: boolean;
+  email_chat: boolean;
+  email_board: boolean;
+}
+
+export interface PushDevice {
+  id: number;
+  label: string;
+  endpoint: string;
+  created_at: string;
+  last_ok_at: string | null;
+}
+
+export type NotifySettings =
+  | { member: false }
+  | { member: true; email: string | null; prefs: NotifyPrefs; devices: PushDevice[] };

@@ -11,7 +11,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { browserSupabase } from '@/lib/client-data';
 import {
-  buildRows, EMOJI, isEmojiOnly, lastId, linkify, listNames, MAX_BODY, MAX_PHOTOS, mergeMessages, photoBox, QUICK_REACTIONS, seenBy, snippet, timeLabel,
+  buildRows, deletedText, EMOJI, isEmojiOnly, lastId, linkify, listNames, MAX_BODY, MAX_PHOTOS, mergeMessages, photoBox, QUICK_REACTIONS, seenBy, snippet, timeLabel,
+  withoutHidden,
 } from '@/lib/wwtb/chat';
 import { PhotoError, removePhotos, signedUrls, uploadPhoto } from '@/lib/wwtb/chat-photos';
 import type { ChatImage, ChatMessage, ChatPage, ChatRead } from '@/lib/wwtb/types';
@@ -39,6 +40,7 @@ const IconReply = () => <Svg size={16}><path d="M9 14 4 9l5-5" /><path d="M4 9h1
 const IconX = ({ size = 16 }: { size?: number }) => <Svg size={size}><path d="M18 6 6 18M6 6l12 12" /></Svg>;
 const IconDown = () => <Svg><path d="m6 9 6 6 6-6" /></Svg>;
 const IconMore = () => <Svg size={18}><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></Svg>;
+const IconBan = () => <Svg size={15}><circle cx="12" cy="12" r="9" /><path d="m5.6 5.6 12.8 12.8" /></Svg>;
 const IconSparkle = () => (
   <Svg size={18}><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></Svg>
 );
@@ -78,6 +80,7 @@ interface MessageProps {
   onReply: (m: ChatMessage) => void;
   onEdit: (m: ChatMessage) => void;
   onDelete: (m: ChatMessage) => Promise<void>;
+  onHide: (m: ChatMessage) => void;
   onJump: (id: number) => void;
   onPhoto: (url: string) => void;
   onDiscuss: (topic: { id: number; title: string }) => void;
@@ -145,10 +148,19 @@ function Message(p: MessageProps) {
           ) : (
             <p className="t3">Summary unavailable. Tap “Catch me up” to try again.</p>
           )}
-          {p.isAdmin && !m.deleted && status !== 'pending' ? (
-            <button type="button" className="btn bq sm" style={{ alignSelf: 'flex-start', height: 36, padding: 0 }} onClick={() => void p.onDelete(m)}>
-              Remove
-            </button>
+          {status !== 'pending' && (p.canPost || (p.isAdmin && !m.deleted)) ? (
+            <div style={{ display: 'flex', gap: 16 }}>
+              {p.canPost ? (
+                <button type="button" className="btn bq sm" style={{ height: 36, padding: 0 }} onClick={() => p.onHide(m)}>
+                  Delete for me
+                </button>
+              ) : null}
+              {p.isAdmin && !m.deleted ? (
+                <button type="button" className="btn bq sm" style={{ height: 36, padding: 0 }} onClick={() => void p.onDelete(m)}>
+                  Remove for everyone
+                </button>
+              ) : null}
+            </div>
           ) : null}
         </div>
       </div>
@@ -156,11 +168,14 @@ function Message(p: MessageProps) {
   }
 
   const emojiOnly = !m.deleted && m.images.length === 0 && !m.reply && isEmojiOnly(m.body);
+  // "Delete for everyone": your own messages (the admin: anyone's). "Delete for me": any message, tombstones too.
   const canDelete = !m.deleted && (mine || p.isAdmin);
+  const canHide = p.canPost;
   const canEdit = !m.deleted && mine;
+  const hasActions = !m.deleted || canHide;
   const toggle = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest('a,button,input,textarea')) return;
-    if (m.deleted) return;
+    if (!hasActions) return;
     p.onSelect(p.selected ? null : m.id);
   };
 
@@ -176,13 +191,13 @@ function Message(p: MessageProps) {
         <div className="cline">
           <div className={`cb${emojiOnly ? ' emoji' : ''}${m.deleted ? ' del' : ''}`} onClick={toggle}>
             {m.deleted ? (
-              <span className="t3">Message deleted</span>
+              <span className="cdel"><IconBan /> {deletedText(m, p.meId)}</span>
             ) : (
               <>
                 {m.reply ? (
                   <button type="button" className="cq" onClick={() => p.onJump(m.reply!.id)}>
                     <b>{m.reply.member_name}</b>
-                    <span>{m.reply.deleted ? 'Message deleted' : m.reply.body || (m.reply.images ? '📷 Photo' : '')}</span>
+                    <span className={m.reply.deleted ? 'cdel' : undefined}>{m.reply.deleted ? <><IconBan /> This message was deleted</> : m.reply.body || (m.reply.images ? '📷 Photo' : '')}</span>
                   </button>
                 ) : null}
                 {m.topic ? (
@@ -210,7 +225,7 @@ function Message(p: MessageProps) {
               <time dateTime={m.created_at} title={new Date(m.created_at).toLocaleString()}>{timeLabel(m.created_at)}</time>
             </span>
           </div>
-          {!m.deleted ? (
+          {hasActions ? (
             <button type="button" className="cmore" aria-label="Message actions" aria-expanded={p.selected} onClick={() => p.onSelect(p.selected ? null : m.id)}>
               <IconMore />
             </button>
@@ -232,7 +247,7 @@ function Message(p: MessageProps) {
         ) : null}
         {p.selected ? (
           <div className="cact" role="toolbar" aria-label="Message actions">
-            {p.canPost ? (
+            {p.canPost && !m.deleted ? (
               <div className="cqr">
                 {QUICK_REACTIONS.map((e) => (
                   <button key={e} type="button" aria-label={`React ${e}`} onClick={() => { p.onReact(m, e); p.onSelect(null); }}>{e}</button>
@@ -240,19 +255,26 @@ function Message(p: MessageProps) {
               </div>
             ) : null}
             {confirming ? (
-              <div className="cbtns">
-                <span className="t3" style={{ fontSize: 13.5 }}>Delete this message?</span>
-                <button type="button" className="btn bz sm" disabled={busy} onClick={async () => { setBusy(true); try { await p.onDelete(m); } finally { setBusy(false); } }}>Delete</button>
-                <button type="button" className="btn bq sm" onClick={() => setConfirming(false)}>Keep</button>
+              <div className="cbtns cdelask" role="group" aria-label="Delete message">
+                <span className="t3" style={{ fontSize: 13.5, width: '100%' }}>{m.deleted ? 'Remove this from your chat?' : 'Delete message?'}</span>
+                {canDelete ? (
+                  <button type="button" className="btn bz sm" disabled={busy} onClick={async () => { setBusy(true); try { await p.onDelete(m); } finally { setBusy(false); } }}>
+                    Delete for everyone
+                  </button>
+                ) : null}
+                {canHide ? (
+                  <button type="button" className={`btn ${canDelete ? 'bg' : 'bz'} sm`} disabled={busy} onClick={() => p.onHide(m)}>Delete for me</button>
+                ) : null}
+                <button type="button" className="btn bq sm" onClick={() => setConfirming(false)}>Cancel</button>
               </div>
             ) : (
               <div className="cbtns">
-                {p.canPost ? <button type="button" className="btn bg sm" onClick={() => p.onReply(m)}><IconReply /> Reply</button> : null}
+                {p.canPost && !m.deleted ? <button type="button" className="btn bg sm" onClick={() => p.onReply(m)}><IconReply /> Reply</button> : null}
                 {m.body ? (
                   <button type="button" className="btn bg sm" onClick={() => { void navigator.clipboard?.writeText(m.body); p.onSelect(null); }}>Copy</button>
                 ) : null}
                 {canEdit && m.body !== undefined ? <button type="button" className="btn bg sm" onClick={() => p.onEdit(m)}>Edit</button> : null}
-                {canDelete ? <button type="button" className="btn bz sm" onClick={() => setConfirming(true)}>Delete</button> : null}
+                {canDelete || canHide ? <button type="button" className="btn bz sm" onClick={() => setConfirming(true)}>Delete</button> : null}
               </div>
             )}
           </div>
@@ -507,6 +529,8 @@ export function ChatScreen() {
   const firstScroll = useRef(true);
   const msgsRef = useRef<ChatMessage[]>([]);
   msgsRef.current = messages;
+  /** Hidden with "Delete for me" here or on another device: kept out of every merge. */
+  const hidden = useRef<Set<number>>(new Set());
   const hasMoreRef = useRef(false);
   hasMoreRef.current = page?.has_more ?? false;
 
@@ -535,7 +559,7 @@ export function ChatScreen() {
     try {
       const p = await api.chat(null, 50);
       setPage({ me: p.me, members: p.members, has_more: p.has_more, last_read_id: p.last_read_id });
-      setMessages(p.messages);
+      setMessages(withoutHidden(p.messages, hidden.current));
       setReads(p.reads);
       since.current = p.now;
       myRead.current = p.last_read_id;
@@ -564,10 +588,15 @@ export function ChatScreen() {
       const u = await api.chatUpdates(since.current);
       since.current = u.now;
       setReads(u.reads);
+      if (u.hidden?.length) {
+        for (const id of u.hidden) hidden.current.add(id);
+        setMessages((cur) => withoutHidden(cur, hidden.current));
+        setSelected((s) => (s !== null && hidden.current.has(s) ? null : s));
+      }
       if (u.messages.length) {
         const before = lastId(msgsRef.current);
         const freshFromOthers = u.messages.filter((m) => m.id > before && m.member_id !== meId).length;
-        setMessages((cur) => mergeMessages(cur, u.messages));
+        setMessages((cur) => withoutHidden(mergeMessages(cur, u.messages), hidden.current));
         if (freshFromOthers) {
           if (atBottom.current) requestAnimationFrame(() => scrollToBottom(true));
           else setNewBelow((n) => n + freshFromOthers);
@@ -624,7 +653,7 @@ export function ChatScreen() {
     try {
       const p = await api.chat(first.id, 50);
       if (list.current) keepOffset.current = list.current.scrollHeight - list.current.scrollTop;
-      setMessages((cur) => mergeMessages(cur, p.messages));
+      setMessages((cur) => withoutHidden(mergeMessages(cur, p.messages), hidden.current));
       setPage((pg) => (pg ? { ...pg, has_more: p.has_more } : pg));
       hasMoreRef.current = p.has_more;
       return p.messages.length > 0;
@@ -670,6 +699,17 @@ export function ChatScreen() {
       return null;
     }
   };
+  /** For calls that return nothing (the database answers null): true when it worked. */
+  const attempt = async (fn: () => Promise<unknown>): Promise<boolean> => {
+    setActionError(null);
+    try {
+      await fn();
+      return true;
+    } catch (e) {
+      setActionError(errorText(e));
+      return false;
+    }
+  };
 
   const send = async (body: string, images: ChatImage[]) => {
     setActionError(null);
@@ -707,11 +747,24 @@ export function ChatScreen() {
   };
 
   const remove = async (m: ChatMessage) => {
-    const ok = await run(() => api.chatDelete(m.id));
-    if (ok === null) return;
+    if (!(await attempt(() => api.chatDelete(m.id)))) return;
     if (sb && m.member_id === meId && m.images.length) void removePhotos(sb, m.images.map((i) => i.path));
     setSelected(null);
     await poll();
+  };
+
+  // "Delete for me": gone at once; put back if the database says no.
+  const hide = (m: ChatMessage) => {
+    hidden.current.add(m.id);
+    setMessages((cur) => withoutHidden(cur, hidden.current));
+    setSelected(null);
+    if (replyTo?.id === m.id) setReplyTo(null);
+    if (editing?.id === m.id) setEditing(null);
+    void attempt(() => api.chatHide(m.id)).then((ok) => {
+      if (ok) return;
+      hidden.current.delete(m.id);
+      setMessages((cur) => mergeMessages(cur, [m]));
+    });
   };
 
   const summarize = async () => {
@@ -794,6 +847,7 @@ export function ChatScreen() {
                       onReply={(m) => { setReplyTo(m); setEditing(null); setSelected(null); }}
                       onEdit={(m) => { setEditing(m); setReplyTo(null); setSelected(null); }}
                       onDelete={remove}
+                      onHide={hide}
                       onJump={(id) => void jumpTo(id)}
                       onPhoto={setLightbox}
                       onDiscuss={(t) => { setTopic(t); setEditing(null); }}

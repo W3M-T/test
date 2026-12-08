@@ -21,6 +21,7 @@ import { publishAudioJob, quarantineAudioJob } from './jobs/moveAudio';
 import { processAudioJob } from './jobs/processAudio';
 import { renderVideoJob } from './jobs/renderVideo';
 import { wwtbChatLinkJob, wwtbChatSummaryJob } from './jobs/wwtbChat';
+import { wwtbEmailBoardJob, wwtbEmailChatJob, wwtbNotifyJob } from './jobs/wwtbNotify';
 import { wwtbSummaryJob } from './jobs/wwtbSummary';
 import { JobRunner } from './jobs/runner';
 import { createLogger, errorMessage } from './log';
@@ -29,6 +30,7 @@ import { startScoring } from './scoring';
 import { initErrorReporter } from './sentry';
 import { createBlurbStore, createJobQueue, createServiceClient } from './supabase';
 import { createOpenAIChatSummarizer } from './wwtb/chat';
+import { createResendMailer, createWebPushSender } from './wwtb/notify';
 import { createOpenAISummarizer } from './wwtb/summarize';
 
 async function main() {
@@ -57,6 +59,12 @@ async function main() {
   // WWTB team board: topic summaries on the same key (no key: summaries show as unavailable).
   const summarizer = openai ? createOpenAISummarizer(openai, config.wwtbSummaryModel) : null;
   const chatSummarizer = openai ? createOpenAIChatSummarizer(openai, config.wwtbSummaryModel) : null;
+  // WWTB notifications: push needs the VAPID key pair, email a Resend key. Without them the jobs finish quietly.
+  const pushSender = config.vapidPublicKey && config.vapidPrivateKey
+    ? createWebPushSender({ publicKey: config.vapidPublicKey, privateKey: config.vapidPrivateKey, subject: config.vapidSubject })
+    : null;
+  const mailer = config.resendApiKey ? createResendMailer(config.resendApiKey, config.wwtbEmailFrom, `${config.wwtbUrl}/settings`) : null;
+  const wwtbLog = log.child({ component: 'wwtb' });
   if (!openai) {
     log.warn('OPENAI_API_KEY not set: moderation is unavailable, so every new blurb is HELD for human review (fail closed)');
   }
@@ -84,6 +92,9 @@ async function main() {
     wwtb_summary: (job) => wwtbSummaryJob(job, { store, summarizer, budget, log: log.child({ component: 'wwtb' }) }),
     wwtb_chat_link: (job) => wwtbChatLinkJob(job, { store, log: log.child({ component: 'wwtb' }) }),
     wwtb_chat_summary: (job) => wwtbChatSummaryJob(job, { store, summarizer: chatSummarizer, budget }),
+    wwtb_notify: (job) => wwtbNotifyJob(job, { store, sender: pushSender, log: wwtbLog }),
+    wwtb_email_chat: (job) => wwtbEmailChatJob(job, { store, mailer, site: config.wwtbUrl, log: wwtbLog }),
+    wwtb_email_board: (job) => wwtbEmailBoardJob(job, { store, mailer, site: config.wwtbUrl, log: wwtbLog }),
   });
   const queue = createJobQueue(db);
   const onError = (err: unknown, context: Record<string, unknown>) => reporter.capture(err, context);
@@ -107,6 +118,8 @@ async function main() {
     enrichment: openai ? `openai (${config.enrichModel})` : 'heuristic',
     ai_daily_budget_usd: config.aiDailyBudgetUsd,
     push: !!push,
+    wwtb_push: !!pushSender,
+    wwtb_email: !!mailer,
     sentry: !!config.sentryDsn,
   }));
   log.info('health server listening', { port: config.port });

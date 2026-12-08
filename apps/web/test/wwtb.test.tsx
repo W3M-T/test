@@ -7,7 +7,7 @@ import { NextRequest } from 'next/server';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GET as robotsGet } from '@/app/wwtb/robots.txt/route';
-import { metadata as wwtbMeta } from '@/app/wwtb/layout';
+import { wwtbMetadata as wwtbMeta } from '@/lib/wwtb/meta';
 import { AdminView } from '@/components/wwtb/Admin';
 import { BoardView } from '@/components/wwtb/Board';
 import { CodeForm, formatCode, JoinForm, SignInCard } from '@/components/wwtb/Gate';
