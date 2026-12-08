@@ -11,6 +11,7 @@ glasses, earbuds, Alexa and VR headsets, with the phone app as home base.
 | 🧱 Architecture & env vars | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | 🕶️ Glasses, Alexa, VR, Device API | [`docs/DEVICES.md`](docs/DEVICES.md) |
 | 🚀 Deploy (Supabase → Railway → Vercel → EAS) | [`docs/DEPLOY.md`](docs/DEPLOY.md) |
+| 📱 App Store and Google Play | [`docs/APP_STORE.md`](docs/APP_STORE.md) |
 
 ## What's in the box
 

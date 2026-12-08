@@ -3,6 +3,10 @@ import type { ExpoConfig } from 'expo/config';
 // The EAS project @pensygroup/poddn (EAS_PROJECT_ID overrides it, e.g. for a fork).
 const projectId = process.env.EAS_PROJECT_ID ?? 'ef2fdc20-0969-4504-941d-b7c1caebf069';
 const webHost = process.env.EXPO_PUBLIC_WEB_HOST ?? 'poddn.com';
+// Links open the app on both the bare domain and www: the site serves from www (poddn.com 308s
+// there), and Apple and Google check each host's own file without following redirects.
+const bareHost = webHost.replace(/^www\./, '');
+const linkHosts = [bareHost, `www.${bareHost}`];
 // Crash reporting: the Sentry plugin (source-map upload) is only added when an org is configured.
 // Social sign-in (see docs/social-sign-in-setup.md). The Google iOS client ID is a public identifier;
 // EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID overrides it ("off" leaves Google out). Apple needs no keys.
@@ -35,7 +39,7 @@ const config: ExpoConfig = {
     usesAppleSignIn: true,
     // Which paths open the app on iOS is decided by the site's apple-app-site-association
     // (apps/web/app/.well-known/apple-app-site-association): /b, /u, /@, /listen and /link.
-    associatedDomains: [`applinks:${webHost}`],
+    associatedDomains: linkHosts.map((h) => `applinks:${h}`),
     infoPlist: {
       NSMicrophoneUsageDescription: 'Poddn uses your microphone (or your glasses’ mic) to record pods and voice replies.',
       NSSpeechRecognitionUsageDescription: 'Poddn listens for hands-free commands like “next”, “like that” and “reply”.',
@@ -54,16 +58,16 @@ const config: ExpoConfig = {
       {
         action: 'VIEW',
         autoVerify: true,
-        data: [
-          { scheme: 'https', host: webHost, pathPrefix: '/b/' },
-          { scheme: 'https', host: webHost, pathPrefix: '/u/' },
-          { scheme: 'https', host: webHost, pathPattern: '/@.*' },
+        data: linkHosts.flatMap((host) => [
+          { scheme: 'https', host, pathPrefix: '/b/' },
+          { scheme: 'https', host, pathPrefix: '/u/' },
+          { scheme: 'https', host, pathPattern: '/@.*' },
           // Handled by app/+native-intent.tsx (listener → feed, device pairing → Settings › Devices).
-          { scheme: 'https', host: webHost, path: '/listen' },
-          { scheme: 'https', host: webHost, pathPrefix: '/listen/' },
-          { scheme: 'https', host: webHost, path: '/link' },
-          { scheme: 'https', host: webHost, pathPrefix: '/link/' },
-        ],
+          { scheme: 'https', host, path: '/listen' },
+          { scheme: 'https', host, pathPrefix: '/listen/' },
+          { scheme: 'https', host, path: '/link' },
+          { scheme: 'https', host, pathPrefix: '/link/' },
+        ]),
         category: ['BROWSABLE', 'DEFAULT'],
       },
     ],

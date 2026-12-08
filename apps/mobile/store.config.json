@@ -1,0 +1,41 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "copyright": "2026 Pensy Group LLC",
+    "categories": [
+      "SOCIAL_NETWORKING",
+      "LIFESTYLE"
+    ],
+    "info": {
+      "en-US": {
+        "title": "Poddn: Parents Talk It Out",
+        "subtitle": "Vent, ask, share. No camera.",
+        "description": "Poddn is the voice network for every kind of parent. Press record, say what's on your mind, and hear back from parents who get it. No camera, no script, no editing.\n\nSAY IT OUT LOUD\n• Vent about the meltdown, share the trick that finally worked, celebrate a win or ask a question.\n• Short voice posts (\"pods\") from a few seconds to a few minutes. Your phone's mic is plenty.\n• Every pod gets automatic captions, so you can read along or listen.\n\nHEAR BACK\n• Parents reply with their own voice, or leave a comment.\n• Swipe through a feed of real voices, picked for the stages and topics you care about: newborns, toddlers, teens and everything in between.\n• Follow the people you like hearing from. Like and save pods to come back to.\n\nMADE FOR BUSY HANDS\n• Listen with the screen off, from your lock screen, earbuds or smart glasses.\n• Hands-free voice commands: \"next\", \"like that\", \"reply\", \"save\".\n• Pair Alexa or a headset and keep listening around the house.\n\nPRIVATE BY DESIGN\n• No camera, ever. You never have to show your face or say your kids' names.\n• Your profile shows only your username.\n• Block and report anyone, and delete your account any time from Settings.\n• No third-party ad trackers, and we never sell your information.\n\nFor moms, dads, grandparents, step-parents, single parents, foster and adoptive parents and guardians. Now you're Poddn.",
+        "keywords": [
+          "mom",
+          "dad",
+          "parenting",
+          "voice",
+          "audio",
+          "community",
+          "toddler",
+          "newborn",
+          "baby",
+          "advice",
+          "support",
+          "grandparent",
+          "foster"
+        ],
+        "releaseNotes": "The first version of Poddn: record pods, hear back from other parents, and listen hands-free.",
+        "promoText": "Talk it out with parents who get it. Press record, say what's on your mind, and hear back in their own voices.",
+        "privacyPolicyUrl": "https://www.poddn.com/privacy",
+        "supportUrl": "https://www.poddn.com/support",
+        "marketingUrl": "https://www.poddn.com"
+      }
+    },
+    "release": {
+      "automaticRelease": false,
+      "phasedRelease": true
+    }
+  }
+}
