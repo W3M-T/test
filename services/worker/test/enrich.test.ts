@@ -38,7 +38,7 @@ describe('OpenAI title + category + tags enricher', () => {
     expect(p.input).toContain("Author's caption: Hot take");
     expect(p.input).toContain(`<transcript>\n${transcript}\n</transcript>`);
     const schema = (p.text as { format: { schema: { properties: Record<string, { enum?: string[]; maxItems?: number; items?: { enum: string[] } }>; required: string[] } } }).format.schema;
-    expect(schema.properties.category!.enum).toEqual(['venting', 'tips', 'wins', 'questions']);
+    expect(schema.properties.category!.enum).toEqual(['venting', 'tips', 'wins', 'questions', 'funny']);
     expect(schema.properties.tags!.maxItems).toBe(5);
     expect(schema.properties.tags!.items!.enum).toContain('toddlers');
     expect(schema.required).toEqual(['title', 'category', 'tags']);

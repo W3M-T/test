@@ -15,7 +15,7 @@ Lean-back Poddn on smart speakers. Invocation name: **“podden”**
 | --- | --- |
 | “Alexa, open Poddn” | Plays For You (announces each speaker) |
 | “Alexa, next / previous / pause / resume / start over” | Built-in AudioPlayer navigation |
-| “Alexa, ask Poddn to play wins” | Category feed: venting, tips, wins or questions (+ synonyms such as “rants”, “advice”) |
+| “Alexa, ask Poddn to play wins” | Category feed: venting, tips, wins, questions or funny (+ synonyms such as “rants”, “advice”, “laughs”) |
 | “Alexa, ask Poddn to play trending / following” | Feed switch |
 | “Alexa, ask Poddn who is this” | Speaker + what they said (anonymous stays anonymous) |
 | “Alexa, tell Poddn I like this / save this / follow them” | Needs a linked account |

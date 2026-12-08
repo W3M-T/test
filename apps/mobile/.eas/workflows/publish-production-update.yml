@@ -1,0 +1,33 @@
+# Publishes the app's JavaScript to installed phones (EAS Update, channel "production") every time
+# a change to the app or the shared core reaches the production branch, so phones pick it up the
+# way the website does (see src/lib/live-updates.ts). Native changes still need a store build:
+# bump `version` in app.config.ts, which also gives the new build its own runtime.
+# Needs the GitHub repo linked to the Expo project (expo.dev → Poddn → Project settings → GitHub,
+# base directory apps/mobile). Can also be run by hand: npx eas-cli workflow:run publish-production-update.yml
+name: Publish production update
+
+on:
+  push:
+    branches:
+      - ccr-24289aa5-fzoluj
+    paths:
+      - apps/mobile/**
+      - packages/core/**
+      - '!**/*.md'
+      - '!apps/mobile/store.config.json'
+  workflow_dispatch: {}
+
+concurrency:
+  group: publish-production-update
+  cancel_in_progress: false
+
+jobs:
+  publish:
+    name: Publish update
+    type: update
+    # The Supabase URL and anon key live in the EAS "production" environment; without them the
+    # bundle would run in demo mode.
+    environment: production
+    params:
+      channel: production
+      platform: all

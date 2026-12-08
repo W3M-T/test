@@ -135,8 +135,16 @@ describe('voice grammar', () => {
 });
 
 describe('categories + tags', () => {
-  it('has four categories', () => {
-    expect(TOPICS.map((t) => t.slug)).toEqual(['venting', 'tips', 'wins', 'questions']);
+  it('has five categories', () => {
+    expect(TOPICS.map((t) => t.slug)).toEqual(['venting', 'tips', 'wins', 'questions', 'funny']);
+  });
+  it('funny: voice, aliases, narration', () => {
+    expect(matchTopic('funny')?.slug).toBe('funny');
+    expect(matchTopic('Funny moments')?.slug).toBe('funny');
+    expect(matchTopic('laughs')?.slug).toBe('funny');
+    expect(matchTopic('humor')?.slug).toBe('funny');
+    expect(parseVoiceCommand('play funny')).toEqual({ type: 'topic', topic: 'funny' });
+    expect(getTopic('funny')?.spoken).toBe('with something funny');
   });
   it('questions: voice, narration', () => {
     expect(matchTopic('question')?.slug).toBe('questions');

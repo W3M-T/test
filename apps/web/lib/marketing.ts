@@ -135,7 +135,7 @@ export const MARKETING_PAGES: MarketingPage[] = [
     ],
     faq: [
       ['Is Poddn for dads?', 'Yes. Poddn is for every kind of parent, and #Dads is one of its parent tags. Dads, step-dads, grandpas and guardians are all welcome.'],
-      ['What do dads talk about on Poddn?', 'Sleep, discipline, sports, school, money, co-parenting, being a dad at all. Pods go in Venting, Tips, Wins or Questions.'],
+      ['What do dads talk about on Poddn?', 'Sleep, discipline, sports, school, money, co-parenting, being a dad at all. Pods go in Venting, Tips, Wins, Questions or Funny.'],
       ['Do I need to show my face?', 'No. There is no camera in Poddn. Only your @username is shown.'],
       FREE,
     ],
@@ -456,7 +456,7 @@ export const MARKETING_PAGES: MarketingPage[] = [
     ],
     faq: [
       ['Is Poddn a replacement for parent groups?', 'Use both if you like. Poddn is where you go to hear and be heard: short voice pods from parents, organized by category and parent tags.'],
-      ['Can I ask parenting questions on Poddn?', 'Yes. Questions is one of the four categories, alongside Venting, Tips and Wins. Other parents reply with their own voice or a comment.'],
+      ['Can I ask parenting questions on Poddn?', 'Yes. Questions is one of the five categories, alongside Venting, Tips, Wins and Funny. Other parents reply with their own voice or a comment.'],
       ['Is my real name shown?', 'No. People on Poddn are shown by @username only.'],
       FREE,
     ],

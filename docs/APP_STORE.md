@@ -120,7 +120,24 @@ Then in App Store Connect, things `store.config.json` doesn't carry:
 
 ## Later releases
 
-- JavaScript-only changes: `npx eas-cli@latest update --channel production --message "…"`
-  (same `1.0.0` runtime, no review).
-- Anything native (new module, permission, app config change): bump `version` in
-  `app.config.ts`, then `eas build --profile production --auto-submit` per platform.
+**JavaScript changes reach phones on their own.** Every push to the production branch that
+touches `apps/mobile/**` or `packages/core/**` runs the Expo workflow
+`apps/mobile/.eas/workflows/publish-production-update.yml`, which publishes an EAS Update to the
+`production` channel with the production settings. The GitHub repo is linked to the Expo project
+(base directory `apps/mobile`) so Expo sees those pushes. Runs are listed at
+expo.dev → Poddn → Workflows; to publish by hand: `npx eas-cli@latest workflow:run publish-production-update.yml`
+(from `apps/mobile`).
+
+On the phone (`src/lib/live-updates.ts`) the app checks when it opens and whenever it comes back
+to the foreground, downloads the update in the background, and switches to it the next time it
+comes back to the foreground while nothing is playing and nobody is recording. Failing that, it
+loads on the next launch.
+
+What an update can't change: anything native (a new native module, a permission, an icon, app
+links or other app config). For those, bump `version` in `app.config.ts` (the runtime follows the
+version, so older builds never get an update they can't run), then
+`npx eas-cli@latest build --profile production --auto-submit` per platform.
+
+The website is a separate app (Next.js on Vercel). Shared things (the categories, voice
+commands and other `@poddn/core` code, plus everything on the server: database, AI, feeds) update
+both at once. Screens built for the website only change the website.
