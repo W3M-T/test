@@ -19,26 +19,37 @@ revoke all on public.record_prompts from public, anon, authenticated;
 
 -- For the Alexa endpoint (service role, acting for a linked Alexa account): queue a "tap to
 -- record" push. A pod to reply to only counts while it's up. Nothing is queued when the person has
--- no phone app or browser with push on, or asked in the last 20 seconds (a repeat is already on
--- its way). Returns how many devices it reaches, so Alexa can say so when there are none.
+-- no phone app or browser with push on. While one is still waiting to go out, a new ask replaces
+-- its target (the latest "reply" / "I have a thought" wins) instead of sending two. At most 6 a
+-- minute, so a stuck speaker can't flood a phone. Returns how many devices it reaches and what the
+-- push that goes out will open, so Alexa says exactly that.
 create or replace function public.request_record_prompt(p_user uuid, p_reply_to uuid default null, p_source text default 'alexa')
 returns jsonb
 language plpgsql volatile security definer set search_path = public as $$
-declare v_apps integer; v_browsers integer; v_reply uuid; v_queued boolean := false;
+declare v_apps integer; v_browsers integer; v_reply uuid; v_pending bigint; v_queued boolean := false;
+  v_source text := case when p_source in ('alexa', 'device') then p_source else 'alexa' end;
 begin
   if p_user is null or not exists (select 1 from public.profiles where id = p_user and banned_at is null) then
     raise exception 'No such account.' using errcode = 'P0002';
   end if;
+  -- One ask at a time per person, so two at once can't both insert.
+  perform pg_advisory_xact_lock(hashtext('public.request_record_prompt'), hashtext(p_user::text));
   select count(*) into v_apps from public.push_tokens where user_id = p_user;
   select count(*) into v_browsers from public.web_push_subs where user_id = p_user;
   if p_reply_to is not null then
     select b.id into v_reply from public.blurbs b where b.id = p_reply_to and b.status = 'ready';
   end if;
-  if v_apps + v_browsers > 0
-     and not exists (select 1 from public.record_prompts where user_id = p_user and created_at > now() - interval '20 seconds') then
-    insert into public.record_prompts (user_id, reply_to, source)
-    values (p_user, v_reply, case when p_source in ('alexa', 'device') then p_source else 'alexa' end);
-    v_queued := true;
+  if v_apps + v_browsers > 0 then
+    select id into v_pending from public.record_prompts
+    where user_id = p_user and pushed_at is null and created_at > now() - interval '5 minutes'
+    order by created_at desc limit 1;
+    if v_pending is not null then
+      update public.record_prompts set reply_to = v_reply, source = v_source where id = v_pending;
+      v_queued := true;
+    elsif (select count(*) from public.record_prompts where user_id = p_user and created_at > now() - interval '1 minute') < 6 then
+      insert into public.record_prompts (user_id, reply_to, source) values (p_user, v_reply, v_source);
+      v_queued := true;
+    end if;
   end if;
   delete from public.record_prompts where created_at < now() - interval '1 day';
   return jsonb_build_object('app_devices', v_apps, 'browsers', v_browsers, 'reply_to', v_reply, 'queued', v_queued);

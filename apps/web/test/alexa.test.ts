@@ -191,10 +191,31 @@ describe('Alexa skill', () => {
     expect(res.response.directives).toBeUndefined(); // keeps playing: nothing to record on
   });
 
-  it('a repeat within seconds says the button is already on its way', async () => {
+  it('says so when it has just sent several (rate limited)', async () => {
     const store = fakeStore({ promptRecord: vi.fn(async () => ({ app_devices: 1, browsers: 1, reply_to: null, queued: false })) });
     const res = await handleAlexa(envelope(intent('RecordIntent'), { user: LINKED_ALEXA_USER }), { store, siteUrl: SITE });
-    expect(res.response.outputSpeech?.ssml).toContain("on its way");
+    expect(res.response.outputSpeech?.ssml).toContain('just sent you a few');
+    expect(res.response.outputSpeech?.ssml).not.toContain('I sent you a button');
+  });
+
+  it('"reply" after the feed has finished does not reply to the last pod heard', async () => {
+    const store = fakeStore();
+    const token = encodeToken({ mode: 'for_you', topic: null, current: MAYA, recent: [] });
+    const env = envelope(intent('ReplyIntent'), { token, user: LINKED_ALEXA_USER });
+    env.context!.AudioPlayer!.playerActivity = 'FINISHED';
+    const res = await handleAlexa(env, { store, siteUrl: SITE });
+    expect(store.promptRecord).toHaveBeenCalledWith(USER_ID, null, 'alexa');
+    expect(res.response.outputSpeech?.ssml).toContain('nothing to reply to');
+    expect(res.response.directives ?? []).toEqual([]);
+  });
+
+  it('"reply" right after pausing still replies to that pod', async () => {
+    const store = fakeStore();
+    const token = encodeToken({ mode: 'for_you', topic: null, current: MAYA, recent: [] });
+    const env = envelope(intent('ReplyIntent'), { token, user: LINKED_ALEXA_USER });
+    env.context!.AudioPlayer!.playerActivity = 'STOPPED';
+    await handleAlexa(env, { store, siteUrl: SITE });
+    expect(store.promptRecord).toHaveBeenCalledWith(USER_ID, MAYA, 'alexa');
   });
 
   it('a failed record prompt is spoken, not thrown', async () => {

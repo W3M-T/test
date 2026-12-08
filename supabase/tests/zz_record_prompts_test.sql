@@ -32,8 +32,14 @@ begin
   -- A reply prompt for a pod that's up: queued, and sent once as type 'record'.
   v := public.request_record_prompt(me, pod, 'alexa');
   assert (v ->> 'queued')::boolean and (v ->> 'app_devices')::int = 1 and v ->> 'reply_to' = pod::text, 'queued with the pod';
+  -- "I have a thought" right after: the waiting push now opens a new pod, and there's still one.
+  v := public.request_record_prompt(me, null, 'alexa');
+  assert (v ->> 'queued')::boolean and v -> 'reply_to' = 'null'::jsonb, 'the latest ask wins';
+  assert (select count(*) from public.record_prompts where user_id = me and pushed_at is null) = 1, 'one push, not two';
+  assert (select reply_to from public.record_prompts where user_id = me and pushed_at is null) is null, 'retargeted to a new pod';
+  -- And "reply" again: back to the pod.
   v := public.request_record_prompt(me, pod, 'alexa');
-  assert not (v ->> 'queued')::boolean, 'a repeat within 20 seconds is not queued twice';
+  assert v ->> 'reply_to' = pod::text and (select reply_to from public.record_prompts where user_id = me and pushed_at is null) = pod, 'retargeted to the pod';
   v := public.claim_push_batch(100);
   select x into item from jsonb_array_elements(v) x where x ->> 'type' = 'record';
   assert item is not null, 'the prompt goes out';
@@ -59,6 +65,17 @@ begin
   v := public.request_record_prompt(nodev, null, 'alexa');
   assert not (v ->> 'queued')::boolean and (v ->> 'app_devices')::int = 0 and (v ->> 'browsers')::int = 0, 'nothing to reach';
   assert not exists (select 1 from public.record_prompts where user_id = nodev), 'nothing queued';
+
+  -- A missed push can be asked for again right away (it was already sent), up to 6 a minute.
+  delete from public.record_prompts where user_id = me;
+  for i in 1..6 loop
+    v := public.request_record_prompt(me, null, 'alexa');
+    assert (v ->> 'queued')::boolean, 'asking again after a push went out sends another';
+    perform public.claim_push_batch(100);
+  end loop;
+  v := public.request_record_prompt(me, null, 'alexa');
+  assert not (v ->> 'queued')::boolean, 'the 7th in a minute is not sent';
+  delete from public.record_prompts where user_id = me;
 
   -- Stale prompts (the person has walked away) are never sent.
   update public.record_prompts set created_at = created_at - interval '1 minute';

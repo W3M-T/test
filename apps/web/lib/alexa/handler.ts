@@ -329,7 +329,11 @@ export async function handleAlexa(env: AlexaEnvelope, deps: AlexaDeps): Promise<
     if (!viewer) {
       return speak({ speech: escapeSsml(`Speakers can't record, so ${BRAND.name} sends a record button to your phone. Link your account first. Say: Alexa, ask ${invocation} to link my account.`) });
     }
-    const playing = reply ? await currentBlurb() : null;
+    // Alexa keeps the last stream's token after the feed has ended; only a pod that's still in
+    // the player (playing, paused or stopped by this very request) is something to reply to.
+    const activity = env.context?.AudioPlayer?.playerActivity;
+    const inPlayer = !!playerToken && activity !== 'IDLE' && activity !== 'FINISHED';
+    const playing = reply && inPlayer ? await currentBlurb() : null;
     let prompt: RecordPrompt;
     try {
       prompt = await deps.store.promptRecord(viewer, playing?.id ?? null, 'alexa');
@@ -337,18 +341,21 @@ export async function handleAlexa(env: AlexaEnvelope, deps: AlexaDeps): Promise<
       console.error('[alexa] record prompt', e);
       return speak({ speech: escapeSsml(`Sorry, I couldn't reach your phone just now. Open ${BRAND.name} and tap record.`) });
     }
-    const stop: AlexaDirective[] = playerToken ? [{ type: 'AudioPlayer.Stop' }] : [];
+    const stop: AlexaDirective[] = inPlayer ? [{ type: 'AudioPlayer.Stop' }] : [];
     if (prompt.app_devices + prompt.browsers === 0) {
       return speak({
         speech: escapeSsml(`I couldn't find a phone to send it to. Open the ${BRAND.name} app, turn on notifications in Settings, then ask me again. Or just tap record in the app.`),
         card: { title: `Record on ${BRAND.name}`, content: `Turn on notifications in the ${BRAND.name} app (Settings → Notifications), then say "Alexa, tell ${invocation} I have a thought".\nOr record now: ${deps.siteUrl}/record` },
       });
     }
+    if (!prompt.queued) {
+      return speak({ speech: escapeSsml(`I've just sent you a few. Check your phone, or open ${BRAND.name} and tap record.`), directives: stop });
+    }
     const replyingTo = prompt.reply_to && playing?.id === prompt.reply_to ? playing : null;
     const who = replyingTo ? (replyingTo.is_anonymous ? 'this pod' : spokenName(replyingTo.author.handle)) : null;
     const lead = reply && !replyingTo ? "There's nothing to reply to right now, so I sent you a button to record a new pod." : `Check your phone. I sent you a button to ${who ? `reply to ${who}` : 'record a pod'}.`;
     return speak({
-      speech: `${escapeSsml(lead)} <break time="200ms"/> ${escapeSsml(prompt.queued ? 'Tap it and start talking.' : "It's on its way. Tap it and start talking.")}`,
+      speech: `${escapeSsml(lead)} <break time="200ms"/> ${escapeSsml('Tap it and start talking.')}`,
       card: {
         title: who ? `Reply to ${who}` : 'Record your pod',
         content: `Tap the ${BRAND.name} notification on your phone to open the recorder.\n${replyingTo ? `${deps.siteUrl}/b/${replyingTo.id}` : `${deps.siteUrl}/record`}`,
