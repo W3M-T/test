@@ -1,6 +1,7 @@
 import type { ExpoConfig } from 'expo/config';
 
-const projectId = process.env.EAS_PROJECT_ID;
+// The EAS project @pensygroup/poddn (EAS_PROJECT_ID overrides it, e.g. for a fork).
+const projectId = process.env.EAS_PROJECT_ID ?? 'ef2fdc20-0969-4504-941d-b7c1caebf069';
 const webHost = process.env.EXPO_PUBLIC_WEB_HOST ?? 'poddn.com';
 // Crash reporting: the Sentry plugin (source-map upload) is only added when an org is configured.
 // Social sign-in (see docs/social-sign-in-setup.md). The Google iOS client ID is a public identifier;
@@ -17,8 +18,9 @@ const sentryPlugin: [string, Record<string, unknown>][] = process.env.SENTRY_ORG
 const config: ExpoConfig = {
   name: 'Poddn',
   slug: 'poddn',
+  owner: 'pensygroup',
   scheme: 'poddn',
-  version: '0.1.0',
+  version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   userInterfaceStyle: 'dark',
