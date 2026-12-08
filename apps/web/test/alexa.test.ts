@@ -143,6 +143,67 @@ describe('Alexa skill', () => {
     expect(res.response.card?.content).toContain('482 915');
   });
 
+  it('"I have a thought" sends a record button to the linked phone (speakers cannot record)', async () => {
+    const store = fakeStore();
+    const unlinked = await handleAlexa(envelope(intent('RecordIntent')), { store, siteUrl: SITE });
+    expect(unlinked.response.outputSpeech?.ssml).toContain('link my account');
+    expect(store.promptRecord).not.toHaveBeenCalled();
+
+    const res = await handleAlexa(envelope(intent('RecordIntent'), { user: LINKED_ALEXA_USER }), { store, siteUrl: SITE });
+    expect(store.promptRecord).toHaveBeenCalledWith(USER_ID, null, 'alexa');
+    expect(res.response.outputSpeech?.ssml).toContain('Check your phone');
+    expect(res.response.outputSpeech?.ssml).toContain('record a pod');
+    expect(res.response.card?.content).toContain(`${SITE}/record`);
+    expect(res.response.directives ?? []).toEqual([]); // nothing was playing
+    expect(res.response.shouldEndSession).toBe(true);
+  });
+
+  it('"reply" while a pod plays stops playback and prompts a reply to that pod', async () => {
+    const store = fakeStore();
+    const token = encodeToken({ mode: 'for_you', topic: null, current: MAYA, recent: [] });
+    const res = await handleAlexa(envelope(intent('ReplyIntent'), { token, user: LINKED_ALEXA_USER }), { store, siteUrl: SITE });
+    expect(store.promptRecord).toHaveBeenCalledWith(USER_ID, MAYA, 'alexa');
+    expect(res.response.outputSpeech?.ssml).toContain('reply to maya talks');
+    expect(res.response.directives).toEqual([{ type: 'AudioPlayer.Stop' }]);
+    expect(res.response.card?.content).toContain(`${SITE}/b/${MAYA}`);
+  });
+
+  it('replying to an anonymous pod never names the speaker', async () => {
+    const anon = '00000000-0000-4000-9000-000000000008';
+    const token = encodeToken({ mode: 'for_you', topic: null, current: anon, recent: [] });
+    const res = await handleAlexa(envelope(intent('ReplyIntent'), { token, user: LINKED_ALEXA_USER }), { store: fakeStore(), siteUrl: SITE });
+    expect(res.response.outputSpeech?.ssml).toContain('reply to this pod');
+    expect(JSON.stringify(res.response)).not.toMatch(/priya/i);
+  });
+
+  it('"reply" with nothing playing records a new pod instead', async () => {
+    const store = fakeStore();
+    const res = await handleAlexa(envelope(intent('ReplyIntent'), { user: LINKED_ALEXA_USER }), { store, siteUrl: SITE });
+    expect(store.promptRecord).toHaveBeenCalledWith(USER_ID, null, 'alexa');
+    expect(res.response.outputSpeech?.ssml).toContain("nothing to reply to");
+  });
+
+  it('says how to turn on notifications when there is no phone or browser to reach', async () => {
+    const store = fakeStore({ promptRecord: vi.fn(async () => ({ app_devices: 0, browsers: 0, reply_to: null, queued: false })) });
+    const token = encodeToken({ mode: 'for_you', topic: null, current: MAYA, recent: [] });
+    const res = await handleAlexa(envelope(intent('RecordIntent'), { token, user: LINKED_ALEXA_USER }), { store, siteUrl: SITE });
+    expect(res.response.outputSpeech?.ssml).toContain("couldn't find a phone");
+    expect(res.response.directives).toBeUndefined(); // keeps playing: nothing to record on
+  });
+
+  it('a repeat within seconds says the button is already on its way', async () => {
+    const store = fakeStore({ promptRecord: vi.fn(async () => ({ app_devices: 1, browsers: 1, reply_to: null, queued: false })) });
+    const res = await handleAlexa(envelope(intent('RecordIntent'), { user: LINKED_ALEXA_USER }), { store, siteUrl: SITE });
+    expect(res.response.outputSpeech?.ssml).toContain("on its way");
+  });
+
+  it('a failed record prompt is spoken, not thrown', async () => {
+    const store = fakeStore({ promptRecord: vi.fn(async () => { throw new Error('db down'); }) });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await handleAlexa(envelope(intent('RecordIntent'), { user: LINKED_ALEXA_USER }), { store, siteUrl: SITE });
+    expect(res.response.outputSpeech?.ssml).toContain("couldn't reach your phone");
+  });
+
   it('plays a topic from a resolved slot', async () => {
     const res = await handleAlexa(envelope(intent('PlayTopicIntent', { topic: { value: 'rants', id: 'venting' } })), { store: fakeStore(), siteUrl: SITE });
     const state = decodeToken(playDirective(res).audioItem.stream.token)!;
