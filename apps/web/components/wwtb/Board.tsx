@@ -5,7 +5,8 @@ import { fmtCutoff, fmtDayTime, fmtTimeLeft } from '@/lib/wwtb/time';
 import type { Board, Topic } from '@/lib/wwtb/types';
 import { MAX_PICKS, MAX_TOPICS_PER_PERSON, picksOf } from '@/lib/wwtb/util';
 import { Avatar, Segments, StatusPill } from './bits';
-import { errorText, href, useWwtb } from './context';
+import { useCachedState } from '@/lib/wwtb/cache';
+import { cacheKey, errorText, href, useWwtb } from './context';
 import { Plus } from './icons';
 import { Shell } from './Shell';
 import { type CardActions, TopicCard } from './TopicCard';
@@ -335,7 +336,7 @@ export function Loading({ error, onRetry }: { error: string | null; onRetry?: ()
 
 export function BoardScreen() {
   const { api, me, base, signOut } = useWwtb();
-  const [board, setBoard] = useState<Board | null>(null);
+  const [board, setBoard] = useCachedState<Board | null>(cacheKey(me, 'board'), null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
   const load = useCallback(async () => {
@@ -345,7 +346,7 @@ export function BoardScreen() {
     } catch (e) {
       setError(errorText(e));
     }
-  }, [api]);
+  }, [api, setBoard]);
   usePolling(load);
   const actions = useCardActions(load);
   useEffect(() => {

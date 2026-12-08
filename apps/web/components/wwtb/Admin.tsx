@@ -5,7 +5,8 @@ import { fmtDay, fmtDayTime, fmtWeekdayTime, localParts, parseLocalDateTime, toL
 import type { Board, EventRow, RosterRow, Week } from '@/lib/wwtb/types';
 import { avatarBackground, StatusPill } from './bits';
 import { Loading } from './Board';
-import { errorText, href, useWwtb } from './context';
+import { useCachedState } from '@/lib/wwtb/cache';
+import { cacheKey, errorText, href, useWwtb } from './context';
 import { ArrowLeft } from './icons';
 import { Shell } from './Shell';
 
@@ -560,7 +561,7 @@ function NotAdmin({ base }: { base: string }) {
 
 export function AdminScreen() {
   const { api, me, base, signOut } = useWwtb();
-  const [data, setData] = useState<{ roster: RosterRow[]; board: Board; events: EventRow[] } | null>(null);
+  const [data, setData] = useCachedState<{ roster: RosterRow[]; board: Board; events: EventRow[] } | null>(cacheKey(me, 'admin'), null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
     try {
@@ -570,7 +571,7 @@ export function AdminScreen() {
     } catch (e) {
       setError(errorText(e));
     }
-  }, [api]);
+  }, [api, setData]);
   useEffect(() => {
     // Loading data from the API once on mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect

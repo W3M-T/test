@@ -24,6 +24,11 @@ export interface WwtbCtx {
 
 export const WwtbContext = createContext<WwtbCtx | null>(null);
 
+/** Cache key for a screen's data, per account (see lib/wwtb/cache). */
+export function cacheKey(me: WwtbMe, what: string): string {
+  return `${me.email ?? ''}#${me.memberId ?? 'admin'}:${what}`;
+}
+
 export function useWwtb(): WwtbCtx {
   const ctx = useContext(WwtbContext);
   if (!ctx) throw new Error('useWwtb outside the WWTB gate');
