@@ -118,11 +118,13 @@ begin
   v := wwtb.add_topic(pg_temp.uid('jayce'), w, '<b>Bold</b> & <script>x</script>', 'desc', null, '2026-12-10 12:00-06');
   assert (select title from wwtb.topics where id = v) = '<b>Bold</b> & <script>x</script>';
   perform wwtb.withdraw_topic(pg_temp.uid('jayce'), v, '2026-12-10 12:01-06');
-  -- Five topics per person per week.
+  -- More than five topics per person is fine now (the cap is 20; zz_wwtb_z_votes_test checks it).
   for i in 1..4 loop
     perform wwtb.add_topic(pg_temp.uid('jason'), w, 'Jason topic ' || i, 'desc', null, '2026-12-10 12:00-06');
   end loop;
-  assert pg_temp.raises(format($q$select wwtb.add_topic(pg_temp.uid('jason'), %s, 'Sixth', 'desc', null, '2026-12-10 12:00-06')$q$, w), 'already added 5'), 'sixth topic refused';
+  v := wwtb.add_topic(pg_temp.uid('jason'), w, 'Sixth', 'desc', null, '2026-12-10 12:00-06');
+  assert v is not null, 'a sixth topic is accepted';
+  perform wwtb.withdraw_topic(pg_temp.uid('jason'), v, '2026-12-10 12:00-06');
   -- Others are unaffected.
   for i in 1..3 loop
     perform wwtb.add_topic(pg_temp.uid('jayce'), w, 'Jayce topic ' || i, 'desc', null, '2026-12-10 13:00-06');
@@ -140,7 +142,7 @@ end $$;
 do $$
 declare v integer := (select v from t where k = 't1'); j public.jobs;
 begin
-  assert (select count(*) from public.jobs where type = 'wwtb_summary') = 13, 'one job per add or edit (12 adds, 1 edit)';
+  assert (select count(*) from public.jobs where type = 'wwtb_summary') = 14, 'one job per add or edit (13 adds, 1 edit)';
   select * into j from public.jobs where type = 'wwtb_summary' and (payload ->> 'topic_id')::int = v order by id desc limit 1;
   assert (j.payload ->> 'version')::int = 1 and j.max_attempts = 4, 'latest job is for the edited version';
   assert public.wwtb_summary_input(v, 0) is null, 'stale version gets nothing';

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { fmtCutoff, fmtDayTime, fmtTimeLeft } from '@/lib/wwtb/time';
 import type { Board, Topic } from '@/lib/wwtb/types';
-import { MAX_PICKS, MAX_TOPICS_PER_PERSON, picksOf } from '@/lib/wwtb/util';
+import { MAX_PICKS, MAX_TOPICS_PER_PERSON, byVotes, picksOf, topFive } from '@/lib/wwtb/util';
 import { Avatar, Segments, StatusPill } from './bits';
 import { useCachedState } from '@/lib/wwtb/cache';
 import { cacheKey, errorText, href, useWwtb } from './context';
@@ -59,7 +59,12 @@ export function BoardView({
   const mine = topics.filter((t) => me.member_id !== null && t.member_id === me.member_id);
   const picks = picksOf(topics);
   const full = picks.length >= MAX_PICKS;
-  const shown = topics.filter((t: Topic) => {
+  // Most thumbs-ups first (ties: added first), the order the five are filled in.
+  const top = topFive(topics);
+  const topRank = new Map(top.map((t, i) => [t.id, i + 1]));
+  const names = new Map(board.members.map((m) => [m.id, m.name]));
+  const nameOf = (id: number) => names.get(id);
+  const shown = byVotes(topics).filter((t: Topic) => {
     if (filter.kind === 'mine') return me.member_id !== null && t.member_id === me.member_id;
     if (filter.kind === 'sel') return t.position !== null;
     if (filter.kind === 'person') return t.member_id === filter.id;
@@ -172,10 +177,16 @@ export function BoardView({
             <p className="ds">{subline}</p>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <Segments filled={status === 'open' ? mine.length : picks.length} />
+            <Segments filled={status === 'open' ? top.length : picks.length} />
             <div style={{ fontSize: 14, fontWeight: 700 }}>
-              {status === 'open' ? `You've added ${mine.length} of ${MAX_TOPICS_PER_PERSON} topics` : `${picks.length} of ${MAX_PICKS} selected`}
+              {status === 'open' ? `Top 5 so far: ${top.length ? top.length : 'none yet'}` : `${picks.length} of ${MAX_PICKS} selected`}
             </div>
+            {status === 'open' ? (
+              <p className="ds" style={{ fontSize: 14 }}>
+                {isMember ? `You've added ${mine.length} of ${MAX_TOPICS_PER_PERSON} topics. ` : ''}Thumbs-up the ones you want. The five with the most go in the
+                rundown when submissions close.
+              </p>
+            ) : null}
           </div>
           {status !== 'open' ? (
             <Link href={href(base, '/rundown')} className="btn bg bw">
@@ -238,6 +249,8 @@ export function BoardView({
                     tz={tz}
                     base={base}
                     actions={actions}
+                    topRank={status === 'open' ? (topRank.get(t.id) ?? null) : null}
+                    nameOf={nameOf}
                   />
                 ))
               : empty}
@@ -246,13 +259,47 @@ export function BoardView({
             {status === 'open' ? (
               <>
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-                  <h2 style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-.02em' }}>Your topics</h2>
+                  <h2 style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-.02em' }}>Top 5 so far</h2>
                   <span style={{ fontSize: 14, fontWeight: 700 }} className="t2">
-                    {mine.length} of {MAX_TOPICS_PER_PERSON}
+                    by thumbs-ups
                   </span>
                 </div>
-                <Segments filled={mine.length} />
+                <Segments filled={top.length} />
+                <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }} aria-label="Top 5 so far">
+                  {Array.from({ length: MAX_PICKS }, (_, i) => {
+                    const p = top[i];
+                    return p ? (
+                      <li key={i} className="slot" style={{ gridTemplateColumns: '32px minmax(0,1fr) auto' }}>
+                        <span className="rk">{i + 1}</span>
+                        <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                          <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1.3 }}>{p.title}</span>
+                          <span className="t3" style={{ fontSize: 13, fontWeight: 600 }}>
+                            {p.member_name}
+                          </span>
+                        </span>
+                        <span className="votes" aria-label={`${p.votes} ${p.votes === 1 ? 'thumbs-up' : 'thumbs-ups'}`}>
+                          👍 {p.votes}
+                        </span>
+                      </li>
+                    ) : (
+                      <li key={i} className="slot open">
+                        <span className="slot-n">{i + 1}</span>
+                        <span className="t3" style={{ fontSize: 14, fontWeight: 600 }}>
+                          Needs a thumbs-up
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <p className="ds" style={{ fontSize: 14 }}>
+                  When submissions close these become the five, in this order. Ties go to the one added first. You can still swap them after.
+                </p>
                 <p className="ds">{subline}</p>
+                {isMember ? (
+                  <span className="t2" style={{ fontSize: 14, fontWeight: 700 }}>
+                    You&apos;ve added {mine.length} of {MAX_TOPICS_PER_PERSON} topics
+                  </span>
+                ) : null}
                 {addButton}
               </>
             ) : (
@@ -310,6 +357,7 @@ export function useCardActions(reload: () => Promise<void>): CardActions {
     withdraw: (t) => after(api.withdrawTopic(t.id)),
     retry: (t) => after(api.retrySummary(t.id)),
     remove: (t, reason) => after(api.removeTopic(t.id, reason)),
+    vote: (t, on) => after(api.vote(t.id, on)),
   };
 }
 

@@ -17,6 +17,8 @@ export interface CardActions {
   withdraw(t: Topic): Promise<void>;
   retry(t: Topic): Promise<void>;
   remove(t: Topic, reason: string): Promise<void>;
+  /** Thumbs-up on or off. */
+  vote(t: Topic, on: boolean): Promise<void>;
 }
 
 /** Runs an action with a busy flag and an inline error. */
@@ -116,6 +118,79 @@ function SelectButton({ topic, full, actions }: { topic: Topic; full: boolean; a
   );
 }
 
+/** Who gave the thumbs-ups, "you" first. */
+export function votersLine(topic: Topic, viewerMemberId: number | null, nameOf?: (id: number) => string | undefined): string {
+  const ids = topic.voter_ids ?? [];
+  const names = ids.filter((id) => id !== viewerMemberId).map((id) => nameOf?.(id)).filter((n): n is string => !!n);
+  if (viewerMemberId !== null && ids.includes(viewerMemberId)) names.unshift('you');
+  return names.join(', ');
+}
+
+/** 👍 and the count. A button while the board is open (for people on the roster), otherwise just the count. */
+function Thumbs({
+  topic,
+  viewerMemberId,
+  canVote,
+  nameOf,
+  actions,
+}: {
+  topic: Topic;
+  viewerMemberId: number | null;
+  canVote: boolean;
+  nameOf?: (id: number) => string | undefined;
+  actions?: CardActions;
+}) {
+  const [optimistic, setOptimistic] = useState<{ on: boolean; count: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const voters = topic.voter_ids ?? [];
+  const on = optimistic ? optimistic.on : viewerMemberId !== null && voters.includes(viewerMemberId);
+  const count = optimistic ? optimistic.count : (topic.votes ?? voters.length);
+  const who = optimistic ? '' : votersLine(topic, viewerMemberId, nameOf);
+  const noun = count === 1 ? 'thumbs-up' : 'thumbs-ups';
+  if (!canVote || !actions) {
+    if (count === 0) return null;
+    return (
+      <div className="thumbs">
+        <span className="thumb ro" aria-label={`${count} ${noun}`} title={who || undefined}>
+          <span aria-hidden="true">👍</span> {count}
+        </span>
+        {who ? <span className="thumbs-who">{who}</span> : null}
+      </div>
+    );
+  }
+  const toggle = async () => {
+    const next = !on;
+    setError(null);
+    setOptimistic({ on: next, count: Math.max(0, count + (next ? 1 : -1)) });
+    try {
+      await actions.vote(topic, next);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setOptimistic(null);
+    }
+  };
+  return (
+    <div className="thumbs-wrap">
+      <div className="thumbs">
+        <button
+          type="button"
+          className={`thumb${on ? ' on' : ''}`}
+          aria-pressed={on}
+          aria-label={`Thumbs-up “${topic.title}” (${count} ${noun})`}
+          title={on ? 'Click to take back your thumbs-up' : 'Thumbs-up to push it up the board'}
+          disabled={optimistic !== null}
+          onClick={() => void toggle()}
+        >
+          <span aria-hidden="true">👍</span> {count}
+        </button>
+        {who ? <span className="thumbs-who">{who}</span> : null}
+      </div>
+      <Err error={error} />
+    </div>
+  );
+}
+
 function OwnerActions({ topic, base, actions }: { topic: Topic; base: string; actions?: CardActions }) {
   const [confirming, setConfirming] = useState(false);
   const { busy, error, run } = useRun();
@@ -195,6 +270,8 @@ export function TopicCard({
   tz,
   base,
   actions,
+  topRank = null,
+  nameOf,
 }: {
   topic: Topic;
   mode: CardMode;
@@ -205,6 +282,10 @@ export function TopicCard({
   tz: string;
   base: string;
   actions?: CardActions;
+  /** 1-5 while the board is open and this topic is in the top five by thumbs-ups. */
+  topRank?: number | null;
+  /** Roster names, for "who gave thumbs-ups". */
+  nameOf?: (id: number) => string | undefined;
 }) {
   const own = viewerMemberId !== null && topic.member_id === viewerMemberId;
   const selected = topic.position !== null;
@@ -229,6 +310,10 @@ export function TopicCard({
           <span className="rk" aria-label={`Pick number ${topic.position}`}>
             {topic.position}
           </span>
+        ) : mode === 'open' && topRank ? (
+          <span className="top5" aria-label={`Number ${topRank} in the top 5 by thumbs-ups`}>
+            Top 5 · {topRank}
+          </span>
         ) : null}
       </div>
       <h3 className="tt">{topic.title}</h3>
@@ -236,6 +321,7 @@ export function TopicCard({
         {topic.description}
       </p>
       <TopicLink link={topic.link} />
+      <Thumbs topic={topic} viewerMemberId={viewerMemberId} canVote={mode === 'open' && canAct} nameOf={nameOf} actions={actions} />
       <SummaryBox topic={topic} now={now} onRetry={mode !== 'archived' && canAct && actions ? () => actions.retry(topic) : undefined} />
       {canAct && mode !== 'archived' ? (
         <Link className="lk discuss" href={href(base, `/chat?topic=${topic.id}`)}>
