@@ -65,6 +65,7 @@ describe('heuristic enrichment', () => {
     expect(heuristicTopic('Pro tip: what worked for us was a white noise machine. Try this.')).toBe('tips');
     expect(heuristicTopic('She finally slept through the night! So proud.')).toBe('wins');
     expect(heuristicTopic('Does anyone have any advice for teething? Is it normal for her to bite everything?')).toBe('questions');
+    expect(heuristicTopic('So my toddler told the cashier I was the funniest. I laughed so hard, it cracked me up all day.')).toBe('funny');
     expect(heuristicTopic('hmm')).toBeNull();
   });
   it('picks tags by keyword, most mentioned first, at most 3, never Parenting', () => {

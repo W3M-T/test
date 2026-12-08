@@ -33,6 +33,10 @@ const CATEGORY_WORDS: Record<TopicSlug, readonly string[]> = {
     'question', 'does anyone', 'has anyone', 'anyone else', 'any advice', 'any tips', 'any ideas', 'how do you', 'how did you',
     'what do you', 'what should i', 'should i', 'is it normal', 'is this normal', 'help me', 'any suggestions', 'what would you',
   ],
+  funny: [
+    'funny', 'hilarious', 'laugh', 'laughing', 'laughed', 'lol', 'cracked me up', 'cracking up', 'died laughing', 'cant stop laughing',
+    'so funny', 'the funniest', 'you wont believe what', 'out of the mouths', 'kids say the', 'couldnt keep a straight face', 'joke',
+  ],
 };
 
 /** Category fallback: the category with the most keyword hits; null when nothing points anywhere. */

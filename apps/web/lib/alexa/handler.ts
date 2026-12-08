@@ -84,7 +84,7 @@ const FEED_LABEL: Record<FeedMode, string> = {
   topic: 'that topic',
 };
 
-/** The categories PlayTopicIntent knows, as spoken: "venting, tips, wins or questions". */
+/** The categories PlayTopicIntent knows, as spoken: "venting, tips, wins, questions or funny". */
 const TOPIC_NAMES = TOPICS.map((t) => t.name.toLowerCase());
 const TOPIC_LIST = `${TOPIC_NAMES.slice(0, -1).join(', ')} or ${TOPIC_NAMES[TOPIC_NAMES.length - 1]}`;
 const EXAMPLE_TOPIC = TOPIC_NAMES[0];

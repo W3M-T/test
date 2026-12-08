@@ -46,11 +46,12 @@ const CATEGORY_EXAMPLES: Record<string, string> = {
   tips: 'The trick that finally got them to eat something green.',
   wins: 'First night in their own bed. Somebody should hear about it.',
   questions: 'Is it normal that she still won’t nap? Ask, and parents answer.',
+  funny: 'What the four-year-old told the pastor. You had to be there. Now everyone is.',
 };
 
 const BEATS = [
   ['Press record.', 'No camera. No script. No edit. Your phone’s mic is plenty.'],
-  ['Say it.', `Vent, share a tip, celebrate a win or ask a question. A few seconds to ${MAX_BLURB_MINUTES} minutes.`],
+  ['Say it.', `Vent, share a tip, celebrate a win, ask a question or tell the funny one. A few seconds to ${MAX_BLURB_MINUTES} minutes.`],
   ['Hear back.', 'Parents reply with their own voice. Share any pod as a captioned video.'],
 ] as const;
 
@@ -145,8 +146,8 @@ export default function Home() {
 
         <section className="l-sec">
           <div className="container">
-            <span className="eyebrow">Four ways in</span>
-            <h2>Vent. Share. Celebrate. <em>Ask.</em></h2>
+            <span className="eyebrow">Five ways in</span>
+            <h2>Vent. Share. Celebrate. Ask. <em>Laugh.</em></h2>
             <p className="sub">Every pod goes in one category, so you can hear exactly what you need right now.</p>
             <div className="l-cats">
               {TOPICS.map((t) => (
@@ -154,7 +155,7 @@ export default function Home() {
                   <h3>{t.name}</h3>
                   <span className="hint">{t.hint}</span>
                   <p>{CATEGORY_EXAMPLES[t.slug]}</p>
-                  <span className="go">Hear {t.name.toLowerCase()} <ArrowRightIcon size={16} /></span>
+                  <span className="go">Hear {t.slug === 'funny' ? 'something funny' : t.name.toLowerCase()} <ArrowRightIcon size={16} /></span>
                 </Link>
               ))}
             </div>

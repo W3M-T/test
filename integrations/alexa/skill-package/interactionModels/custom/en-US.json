@@ -271,6 +271,24 @@
                   "q and a"
                 ]
               }
+            },
+            {
+              "id": "funny",
+              "name": {
+                "value": "funny",
+                "synonyms": [
+                  "funny moments",
+                  "humor",
+                  "humour",
+                  "laugh",
+                  "laughs",
+                  "lol",
+                  "joke",
+                  "jokes",
+                  "hilarious",
+                  "comedy"
+                ]
+              }
             }
           ]
         }

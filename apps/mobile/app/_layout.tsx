@@ -20,6 +20,7 @@ import { SettingsProvider } from '@/providers/settings';
 import { ToastProvider } from '@/providers/toast';
 import { VoiceProvider } from '@/providers/voice';
 import { initMonitoring, wrapRoot } from '@/lib/monitoring';
+import { useLiveUpdates } from '@/lib/live-updates';
 import { colors } from '@/theme';
 
 export { ErrorBoundary } from '@/components/error-boundary';
@@ -101,6 +102,12 @@ function AccountScope() {
   return null;
 }
 
+/** Picks up published app updates (lib/live-updates). */
+function LiveUpdates() {
+  useLiveUpdates();
+  return null;
+}
+
 function RootLayout() {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } }));
   const [fontsLoaded, fontError] = useFonts({
@@ -130,6 +137,7 @@ function RootLayout() {
                     <StatusBar style="light" />
                     <OnboardingGate />
                     <AccountScope />
+                    <LiveUpdates />
                     <NotificationRouter />
                     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
                       <Stack.Screen name="(tabs)" />
