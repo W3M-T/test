@@ -8,8 +8,12 @@
  * screen and opened from there.
  */
 
-/** Public half of the VAPID key pair. The worker's VAPID_PUBLIC_KEY must be the same. */
-export const WWTB_VAPID_PUBLIC_KEY = 'BPpuMLf_A3BRfz0zh0Jg4U94UtMpekYM4LPBkfZodv6i9rNqW7LM_CDb2MYdGQqguEMipFhChtuqaqYcZIhYQDA';
+/**
+ * Public half of the VAPID key pair. The worker's VAPID_PUBLIC_KEY must be the same (and its
+ * VAPID_PRIVATE_KEY the matching private half). To use a new pair, set NEXT_PUBLIC_WWTB_VAPID_PUBLIC_KEY.
+ */
+export const WWTB_VAPID_PUBLIC_KEY =
+  process.env.NEXT_PUBLIC_WWTB_VAPID_PUBLIC_KEY?.trim() || 'BPpuMLf_A3BRfz0zh0Jg4U94UtMpekYM4LPBkfZodv6i9rNqW7LM_CDb2MYdGQqguEMipFhChtuqaqYcZIhYQDA';
 
 export function base64UrlToBytes(s: string): Uint8Array<ArrayBuffer> {
   const b64 = s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4);

@@ -60,7 +60,7 @@ one can read.
   Choose chat messages (all / replies to me / off) and board updates. Nobody is pushed about their own
   messages, or about chat while they have it open. On iPhone and iPad, push works once WWTB is on the
   home screen and opened from there. Standard Web Push: the service worker is `/sw.js`; the browser
-  subscribes with the public VAPID key in `apps/web/lib/wwtb/pwa.ts`, and the worker signs with the
+  subscribes with the public VAPID key in `apps/web/lib/wwtb/pwa.ts` (or `NEXT_PUBLIC_WWTB_VAPID_PUBLIC_KEY`), and the worker signs with the
   matching `VAPID_PRIVATE_KEY` (`wwtb_notify` jobs). Only the browsers' own push services are accepted
   as endpoints.
 - **Email** (to the account's address, through Resend, from `wwtb@poddn.com`): a missed-chat digest
