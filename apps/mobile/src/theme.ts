@@ -18,5 +18,5 @@ export const type = {
   mono: { fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }), fontSize: 15, color: colors.text },
 } satisfies Record<string, TextStyle>;
 
-/** Height of the floating glass tab bar (without the bottom safe-area inset). */
-export const TAB_BAR_HEIGHT = 64;
+/** Height of the bottom bar (without the bottom safe-area inset). */
+export const TAB_BAR_HEIGHT = 65;

@@ -1,58 +1,37 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Glass } from '@/components/ui/glass';
-import { Icon, type IconName } from '@/components/ui/icon';
+import { SiteIcon } from '@/components/ui/site-icons';
 import { useActions } from '@/hooks/use-actions';
 import { haptic } from '@/lib/feedback';
-import { accentGradient, colors, TAB_BAR_HEIGHT } from '@/theme';
+import { useSession } from '@/providers/session';
+import { accentGradient, colors, fonts } from '@/theme';
 
-const ICON_FOR: Record<string, { icon: IconName; label: string }> = {
-  index: { icon: 'home', label: 'Home' },
-  discover: { icon: 'search', label: 'Discover' },
-  inbox: { icon: 'bell', label: 'Inbox' },
-  me: { icon: 'profile', label: 'Profile' },
-};
-
-/** Floating glass tab bar with the record button in the middle, like the reference design. */
-export function GlassTabBar({ state, navigateToTab, unread = 0 }: BottomTabBarProps & { unread?: number }) {
+/**
+ * The website's phone bottom bar: Listen · Record (the big button) · You ("Log in" when signed
+ * out). Search and the inbox are tabs too, reached from the Listen header.
+ */
+export function GlassTabBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { requireAuth } = useActions();
-  const routes = state.routes.filter((r) => ICON_FOR[r.name]);
-  const left = routes.slice(0, 2);
-  const right = routes.slice(2);
+  const { profile } = useSession();
+  const current = state.routes[state.index]?.name;
 
-  const renderTab = (route: (typeof routes)[number]) => {
-    const meta = ICON_FOR[route.name]!;
-    const focused = state.routes[state.index]?.key === route.key;
-    return (
-      <Pressable
-        key={route.key}
-        accessibilityRole="tab"
-        accessibilityLabel={meta.label}
-        accessibilityState={{ selected: focused }}
-        onPress={() => {
-          haptic('selection');
-          if (!focused) navigateToTab(route.key);
-        }}
-        style={styles.tab}
-      >
-        <Icon name={meta.icon} size={24} color={focused ? colors.text : colors.textTertiary} strokeWidth={focused ? 2.4 : 2} />
-        {route.name === 'inbox' && unread > 0 && <View style={styles.badge} />}
-      </Pressable>
-    );
+  const go = (name: string) => {
+    haptic('selection');
+    const route = state.routes.find((r) => r.name === name);
+    if (route && current !== name) navigateToTab(route.key);
   };
 
   return (
-    <View style={[styles.wrap, { paddingBottom: insets.bottom + 6 }]} pointerEvents="box-none">
-      <Glass style={styles.bar} intensity={55} strong>
-        {left.map(renderTab)}
-        <View style={styles.micSlot} />
-        {right.map(renderTab)}
-      </Glass>
+    <View style={[styles.bar, { paddingBottom: 8 + insets.bottom }]}>
+      {Platform.OS !== 'android' && <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />}
+      <View style={[StyleSheet.absoluteFill, styles.fill]} />
+      <Item icon="home" label="Listen" active={current === 'index'} onPress={() => go('index')} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Record a pod"
@@ -60,28 +39,47 @@ export function GlassTabBar({ state, navigateToTab, unread = 0 }: BottomTabBarPr
           haptic('medium');
           if (requireAuth()) router.push('/record');
         }}
-        style={({ pressed }) => [styles.micWrap, { bottom: insets.bottom + 6 + (TAB_BAR_HEIGHT - 64) / 2 + 4, transform: [{ scale: pressed ? 0.94 : 1 }] }]}
+        style={({ pressed }) => [styles.rec, pressed && { transform: [{ scale: 0.95 }] }]}
       >
-        <LinearGradient colors={accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mic}>
-          <Icon name="mic" size={28} color={colors.onAccent} strokeWidth={2.4} />
-        </LinearGradient>
+        <View style={styles.recRing}>
+          <LinearGradient colors={accentGradient} start={{ x: 0, y: 0.4 }} end={{ x: 1, y: 0.6 }} style={styles.recDot}>
+            <SiteIcon name="mic" size={26} color={colors.onAccent} />
+          </LinearGradient>
+        </View>
+        <Text style={styles.label}>Record</Text>
       </Pressable>
+      <Item
+        icon="user"
+        label={profile ? 'You' : 'Log in'}
+        active={current === 'me'}
+        onPress={() => (profile ? go('me') : router.push('/sign-in'))}
+      />
     </View>
   );
 }
 
+function Item({ icon, label, active, onPress }: { icon: 'home' | 'user'; label: string; active: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: active }} style={styles.item} hitSlop={6}>
+      <SiteIcon name={icon} size={22} color={active ? colors.text : colors.textTertiary} />
+      <Text style={[styles.label, active && styles.labelActive]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14 },
   bar: {
-    height: TAB_BAR_HEIGHT, borderRadius: TAB_BAR_HEIGHT / 2, flexDirection: 'row', alignItems: 'center',
-    justifyContent: 'space-around', paddingHorizontal: 8,
+    position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'flex-end',
+    paddingTop: 6, paddingHorizontal: 28, borderTopWidth: 1, borderTopColor: colors.glassBorder,
   },
-  tab: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center' },
-  micSlot: { width: 76 },
-  micWrap: { position: 'absolute', left: '50%', marginLeft: -32 },
-  mic: {
-    width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center',
-    shadowColor: colors.accent, shadowOpacity: 0.55, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 10,
+  fill: { backgroundColor: Platform.OS === 'android' ? 'rgba(5,5,5,0.94)' : 'rgba(5,5,5,0.82)' },
+  item: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 6 },
+  label: { color: colors.textTertiary, fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 14 },
+  labelActive: { color: colors.text },
+  rec: { alignItems: 'center', gap: 3, marginTop: -30, paddingHorizontal: 12 },
+  recRing: { width: 62, height: 62, borderRadius: 31, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
+  recDot: {
+    width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center',
+    shadowColor: '#0094F2', shadowOpacity: 0.45, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8,
   },
-  badge: { position: 'absolute', top: 18, right: '32%', width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent },
 });

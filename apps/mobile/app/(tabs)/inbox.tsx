@@ -10,6 +10,7 @@ import { GradientButton } from '@/components/ui/gradient-button';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { getApi } from '@/lib/api';
 import { pushPermission, pushSupported, registerForPush } from '@/lib/push';
+import { BackToListen } from '@/components/ui/back-to-listen';
 import { Glass } from '@/components/ui/glass';
 import { useSession } from '@/providers/session';
 import { colors, fonts, TAB_BAR_HEIGHT, type } from '@/theme';
@@ -64,7 +65,10 @@ export default function Inbox() {
         contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 40, paddingHorizontal: 16 }}
         ListHeaderComponent={
           <View style={{ marginBottom: 16, gap: 14 }}>
-            <Text style={type.hero}>Inbox</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <BackToListen />
+              <Text style={type.hero}>Inbox</Text>
+            </View>
             {askPush && (
               <Glass style={styles.ask} intensity={30}>
                 <Icon name="bell" size={22} color={colors.accentSoft} />

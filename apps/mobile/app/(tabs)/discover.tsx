@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurbRow } from '@/components/blurb-row';
 import { Avatar } from '@/components/ui/avatar';
 import { Aurora } from '@/components/ui/aurora';
+import { BackToListen } from '@/components/ui/back-to-listen';
 import { Glass } from '@/components/ui/glass';
 import { Icon } from '@/components/ui/icon';
 import { getApi } from '@/lib/api';
@@ -45,7 +46,10 @@ export default function Discover() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text style={type.hero}>Discover</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <BackToListen />
+          <Text style={type.hero}>Search</Text>
+        </View>
         <Glass style={styles.searchBox} intensity={35}>
           <Icon name="search" size={19} color={colors.textSecondary} />
           <TextInput

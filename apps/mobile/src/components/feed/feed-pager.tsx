@@ -70,7 +70,8 @@ export function FeedPager({
     if (i >= items.length - 3) onNearEnd?.();
   };
 
-  const bottomInset = (withTabBar ? TAB_BAR_HEIGHT + 10 : 12) + insets.bottom;
+  // As on the website: the card sits a little above the bottom bar.
+  const bottomInset = (withTabBar ? TAB_BAR_HEIGHT + 26 : 12) + insets.bottom;
   const renderItem = useCallback(({ item, index }: { item: BlurbCard; index: number }) => (
     <BlurbPage
       card={item}

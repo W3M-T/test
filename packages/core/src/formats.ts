@@ -89,3 +89,20 @@ export function formatCount(n: number): string {
   if (n < 1_000_000) return `${Math.round(n / 1000)}K`;
   return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
 }
+
+// Letters and digits in any script; engines without Unicode property escapes fall back to Latin.
+const NOT_WORD = (() => {
+  try {
+    return new RegExp('[^\\p{L}\\p{N}\\s]', 'gu');
+  } catch {
+    return /[^A-Za-z0-9À-ɏ\s]/g;
+  }
+})();
+
+/** Avatar initials: "maya.talks" → "MT", "Leo" → "LE". The website and the app use the same rule. */
+export function initials(name: string): string {
+  const parts = name.replace(NOT_WORD, ' ').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase();
+}
