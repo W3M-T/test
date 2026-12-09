@@ -3,13 +3,16 @@
  */
 import { MIN_AGE } from '@poddn/core';
 
-/** Where signed-in people start: recording. Logged-in visits to "/" go here too (proxy.ts). */
-export const DEFAULT_AFTER_LOGIN = '/record';
+/**
+ * Where people go after signing in when nothing asked for somewhere else: "/", which sends a
+ * signed-in visitor on to what they last did, listening or recording (proxy.ts, lib/resume.ts).
+ */
+export const DEFAULT_AFTER_LOGIN = '/';
 
 /**
  * True if the request carries a Supabase session cookie (`sb-<ref>-auth-token`, split into
- * `.0`, `.1`… when large). Presence only: an expired session still lands on /record, which
- * asks the visitor to log in, so a stale cookie never strands anyone.
+ * `.0`, `.1`… when large). Presence only: an expired session still lands on /listen or /record,
+ * which work signed out (/record asks the visitor to log in), so a stale cookie never strands anyone.
  */
 export function hasSessionCookie(cookies: ReadonlyArray<{ name: string; value: string }>): boolean {
   return cookies.some((c) => /^sb-[a-z0-9]+-auth-token(\.\d+)?$/.test(c.name) && c.value.length > 0);

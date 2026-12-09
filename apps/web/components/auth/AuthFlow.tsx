@@ -19,6 +19,7 @@ import { browserSupabase, clientIsDemo } from '@/lib/client-data';
 import { AuthCard, CodeField, NoteView, PasswordField, type Note } from './AuthBits';
 import { PasswordSignIn } from './PasswordSignIn';
 import { loadOwnProfile, ProfileSetup, type OwnProfile } from './ProfileSetup';
+import { clearDraft } from '@/lib/drafts';
 
 export type AuthMode = 'login' | 'signup' | 'forgot' | 'reset';
 type Phase = 'loading' | 'form' | 'profile' | 'signed-in' | 'blocked';
@@ -58,6 +59,7 @@ export function AuthFlow({ mode, next, initialError, fromLink }: { mode: AuthMod
 
   const signOut = async () => {
     if (!sb) return;
+    await clearDraft();
     await sb.auth.signOut();
     setUser(null);
     setProfile(null);

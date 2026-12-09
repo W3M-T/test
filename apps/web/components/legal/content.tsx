@@ -37,6 +37,7 @@ export function PrivacyContent() {
         <li><b>What you post:</b> recordings (pods, voice replies, duets), the automatic transcript and captions, titles, captions, the category and tags, whether you posted anonymously, and text comments.</li>
         <li><b>How you use {N}:</b> what you listen to and for how long, skips, likes, saves, shares, follows, searches, reports and blocks. These signals power your feed.</li>
         <li><b>Devices:</b> when you pair glasses, a speaker or a headset we store a hashed device token and, for Alexa, the Alexa account identifier Amazon gives us. We store push-notification tokens for your phone, and the push address of each browser you turn notifications on in.</li>
+        <li><b>Kept in your browser, not sent to us:</b> on the website, small first-party cookies remember whether you were last listening or recording and where you were in the pod you were hearing, so you can pick up where you left off. A recording you haven’t posted yet is kept in your browser’s storage until you post it, record again, log out, or after 7 days.</li>
         <li><b>Technical:</b> app version, device type, crash reports and server logs (IP address, request time) used for security and debugging.</li>
       </ul>
       <p>We don’t collect your contacts, precise location, or anything from your microphone except while you are recording or have turned on voice commands.</p>

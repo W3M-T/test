@@ -12,18 +12,18 @@ describe('safeNext (no open redirects after sign-in)', () => {
   });
   it('rejects other origins and protocol tricks', () => {
     for (const bad of ['https://evil.com', '//evil.com', '/\\evil.com', 'javascript:alert(1)', 'evil.com', '%2F%2Fevil.com', '/x\n']) {
-      expect(safeNext(bad)).toBe('/record');
+      expect(safeNext(bad)).toBe('/');
     }
   });
   it('never loops back into the auth flow', () => {
-    expect(safeNext('/login')).toBe('/record');
-    expect(safeNext('/login?next=/x')).toBe('/record');
-    expect(safeNext('/auth/callback')).toBe('/record');
+    expect(safeNext('/login')).toBe('/');
+    expect(safeNext('/login?next=/x')).toBe('/');
+    expect(safeNext('/auth/callback')).toBe('/');
   });
   it('falls back on empty or malformed input', () => {
-    expect(safeNext(null)).toBe('/record');
-    expect(safeNext('')).toBe('/record');
-    expect(safeNext('%E0%A4%A')).toBe('/record');
+    expect(safeNext(null)).toBe('/');
+    expect(safeNext('')).toBe('/');
+    expect(safeNext('%E0%A4%A')).toBe('/');
     expect(safeNext(null, '/')).toBe('/');
   });
 });
@@ -36,7 +36,7 @@ describe('login links', () => {
   });
   it('callbackUrl points the email link back at this site', () => {
     expect(callbackUrl('https://poddn.test/', '/listen')).toBe('https://poddn.test/auth/callback?next=%2Flisten');
-    expect(callbackUrl('https://poddn.test', '//evil.com')).toBe('https://poddn.test/auth/callback?next=%2Frecord');
+    expect(callbackUrl('https://poddn.test', '//evil.com')).toBe('https://poddn.test/auth/callback?next=%2F');
   });
 });
 
@@ -154,7 +154,7 @@ describe('GET /auth/callback', () => {
     const { factory } = fake();
     const res = await handleAuthCallback(req('code=abc&next=https%3A%2F%2Fevil.com'), factory);
     expect(location(res).origin).toBe('https://poddn.test');
-    expect(location(res).searchParams.get('next')).toBe('/record');
+    expect(location(res).searchParams.get('next')).toBe('/');
   });
 
   it('reports expired links and failed exchanges without a session cookie', async () => {

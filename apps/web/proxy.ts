@@ -1,12 +1,14 @@
 /**
- * 1. Signed-in people start on /record, not the landing page ("/" on poddn.com).
+ * 1. Signed-in people skip the landing page ("/" on poddn.com) and go back to what they last did:
+ *    /listen, or /record if they were last recording (lib/resume.ts). Listening when there's no history.
  * 2. WWTB, the team board, is served from this app on wwtb.poddn.com: every page path on that host
  *    is rewritten to the /wwtb pages, with noindex, origin-only referrers, no-store and a nonce CSP. The
  *    /wwtb paths don't exist on the production poddn.com host.
  * Everything else is untouched; the matcher keeps the proxy off other Poddn pages and assets.
  */
 import { NextResponse, type NextRequest } from 'next/server';
-import { DEFAULT_AFTER_LOGIN, hasSessionCookie } from '@/lib/auth';
+import { hasSessionCookie } from '@/lib/auth';
+import { MODE_COOKIE, startPath } from '@/lib/resume';
 import { publicEnv } from '@/lib/env';
 import { isWwtbHost, WWTB_HEADERS, wwtbCsp, wwtbPathsAllowedOn, wwtbRewritePath } from '@/lib/wwtb/host';
 
@@ -52,7 +54,7 @@ export function proxy(request: NextRequest) {
 
   if (path === '/' && hasSessionCookie(request.cookies.getAll())) {
     const url = request.nextUrl.clone();
-    url.pathname = DEFAULT_AFTER_LOGIN;
+    url.pathname = startPath(request.cookies.get(MODE_COOKIE)?.value);
     const res = NextResponse.redirect(url, 307);
     res.headers.set('Cache-Control', 'private, no-store');
     return res;

@@ -6,14 +6,16 @@
  */
 import { getTopic, MAX_BLURB_MINUTES, MAX_BLURB_MS, MAX_TAGS, TAGS, TOPICS } from '@poddn/core';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { loadOwnProfile } from '@/components/auth/ProfileSetup';
 import { MicIcon } from '@/components/Icons';
 import { anonNote, loadAnonStatus, type AnonStatus } from '@/lib/anonymous';
 import { loginHref, signupHref } from '@/lib/auth';
 import { track } from '@/lib/analytics';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
+import { clearDraft, loadDraft, updateDraft } from '@/lib/drafts';
 import { clock, publishPod, type PodClient } from '@/lib/recording';
+import { rememberMode } from '@/lib/resume';
 import { focusOnPlay } from '@/lib/use-playback';
 import { useRecorder } from '@/lib/use-recorder';
 
@@ -51,7 +53,11 @@ export function Recorder() {
   const [anonStatus, setAnonStatus] = useState<AnonStatus | null | undefined>(undefined);
   const [postedAnon, setPostedAnon] = useState(false);
   const [postError, setPostError] = useState<string | null>(null);
-  const recorder = useRecorder({ maxMs: MAX_BLURB_MS });
+  /** The take on screen is a draft from earlier, not one just recorded. */
+  const [restored, setRestored] = useState(false);
+  /** Whose drafts these are. The demo deployment keeps one too, so the flow can be tried there. */
+  const draftUid = uid ?? (clientIsDemo ? 'demo' : null);
+  const recorder = useRecorder({ maxMs: MAX_BLURB_MS, draftOwner: draftUid });
   const { take, elapsed, level } = recorder;
   const error = postError ?? recorder.error;
   const reviewing = !!take && (phase === 'ready' || phase === 'posting');
@@ -87,16 +93,52 @@ export function Recorder() {
     return () => { live = false; };
   }, [reviewing, sb, uid]);
 
+  // A take you didn't post last time comes back, with its details, ready to listen to and post.
+  const draftChecked = useRef(false);
+  const busy = useRef(false);
+  busy.current = recorder.state !== 'idle' || !!take;
+  const restore = recorder.restore;
+  useEffect(() => {
+    if (phase !== 'ready' || !draftUid || draftChecked.current) return;
+    let live = true;
+    void loadDraft(draftUid).then((d) => {
+      if (!live) return;
+      draftChecked.current = true;
+      // Already recording (or listening back to) a new take: that one wins.
+      if (!d || busy.current) return;
+      restore({ blob: d.blob, mime: d.meta.mime, durationMs: d.meta.durationMs, id: d.meta.id });
+      setCaption(d.meta.caption ?? '');
+      setTopic(d.meta.topic ?? null);
+      setTags(d.meta.tags ?? []);
+      setRestored(true);
+    });
+    return () => { live = false; };
+  }, [phase, draftUid, restore]);
+
+  // The details you add are kept with the draft too.
+  const takeId = take?.id;
+  useEffect(() => {
+    if (!takeId || !draftUid) return;
+    const t = setTimeout(() => void updateDraft(takeId, { caption, topic, tags }), 400);
+    return () => clearTimeout(t);
+  }, [takeId, draftUid, caption, topic, tags]);
+
   const toggleTag = (slug: string) =>
     setTags((cur) => (cur.includes(slug) ? cur.filter((t) => t !== slug) : cur.length >= MAX_TAGS ? cur : [...cur, slug]));
 
   const start = async () => {
     setPostError(null);
-    if (await recorder.start()) track(sb, 'record_start');
+    setRestored(false);
+    if (await recorder.start()) {
+      rememberMode('record');
+      track(sb, 'record_start');
+    }
   };
 
   const redo = () => {
     recorder.discard();
+    setRestored(false);
+    void clearDraft();
     setPostError(null);
     setPhase('ready');
   };
@@ -122,6 +164,8 @@ export function Recorder() {
       uid, id: take.id, blob: take.blob, mime: take.mime, durationMs: take.durationMs, caption, topic, tags, isAnonymous,
     });
     if (!res.ok) { setPostError(res.error); setPhase('ready'); return; }
+    void clearDraft();
+    setRestored(false);
     setPostedAnon(isAnonymous);
     setPhase('posted');
   };
@@ -183,8 +227,9 @@ export function Recorder() {
     const posting = phase === 'posting';
     return (
       <div className="glass form-card rec-card">
-        <span className="eyebrow">Listen back · {clock(take.durationMs)}</span>
-        <h1>Sound good?</h1>
+        <span className="eyebrow">{restored ? 'Not posted yet' : 'Listen back'} · {clock(take.durationMs)}</span>
+        <h1>{restored ? 'Finish your pod?' : 'Sound good?'}</h1>
+        {restored && <p className="muted" style={{ margin: 0 }}>You recorded this earlier and didn’t post it. Post it, or record again to start over.</p>}
         <audio className="rec-audio" src={take.url} controls preload="metadata" onPlay={focusOnPlay} onLoadedMetadata={(e) => fixStreamDuration(e.currentTarget)} />
         <div className="field">
           <label htmlFor="rec-caption">Caption <span className="faint">(optional)</span></label>

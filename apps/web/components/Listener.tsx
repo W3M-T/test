@@ -7,7 +7,7 @@
  *  - Push-to-talk voice commands (V, or the mic button on headsets) through the shared @poddn/core grammar
  *  - Optional narrator that announces each speaker, plus earcons for actions (button on headsets, N anywhere)
  */
-import { brandHue, confirmationFor, narratorIntro, parseVoiceCommand, tagLabel, TOPICS, whoIsThis, type BlurbCard, type FeedMode, type VoiceCommand, nameOf } from '@poddn/core';
+import { brandHue, confirmationFor, narratorIntro, parseVoiceCommand, tagLabel, TOPICS, whoIsThis, type BlurbCard, type FeedMode, type VoiceCommand, nameOf, formatDuration } from '@poddn/core';
 import Link from 'next/link';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resolveAudioUrl } from '@/lib/audio';
@@ -17,6 +17,7 @@ import { useHandsFreeDevice } from '@/lib/device';
 import { earcon, say, stopSpeaking } from '@/lib/sound';
 import { useHoldToSpeed, type HoldControls } from '@/lib/use-hold-to-speed';
 import { usePlayback } from '@/lib/use-playback';
+import { forgetPosition, rememberMode, rememberPosition, worthResuming } from '@/lib/resume';
 import { useSpeechCommands } from '@/lib/use-speech';
 import { nearestRateIndex, PLAYBACK_RATES, updateMySettings, useMySettings } from '@/lib/settings';
 import type { BlockTarget } from '@/lib/safety';
@@ -124,7 +125,7 @@ const FeedPage = memo(function FeedPage(p: PageProps) {
   );
 });
 
-export default function Listener({ initial, initialMode = 'for_you', initialTopic = null, initialTag = null, pinnedId = null, initialConversation = null }: {
+export default function Listener({ initial, initialMode = 'for_you', initialTopic = null, initialTag = null, pinnedId = null, resumeMs = null, initialConversation = null }: {
   initial: BlurbCard[];
   initialMode?: FeedMode;
   initialTopic?: string | null;
@@ -132,6 +133,8 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   initialTag?: string | null;
   /** A pod opened by link (?b=), kept first. */
   pinnedId?: string | null;
+  /** The pinned pod is the one you were part-way through last time: it starts here (lib/resume.ts). */
+  resumeMs?: number | null;
   /** ?c=voice|comments with ?b=: open that pod's conversation (where logging in brings people back). */
   initialConversation?: ConversationTab | null;
 }) {
@@ -194,6 +197,8 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   /** The pod being heard: `ms` is time actually played (seeks and the demo's silent clock don't count). */
   const lastPlayed = useRef<{ id: string; ms: number; lastT: number; done: boolean } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Where the pinned pod starts on first play, when you're picking up where you left off. */
+  const resumeAt = useRef(resumeMs);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -267,6 +272,18 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
     }
   }
 
+  // ---------------------------------------------------------------- picking up where you left off
+  // Listening is what you were last doing, and the pod you're part-way through comes back first
+  // next time, paused where you left it. Finished or barely started: nothing to come back to.
+  useEffect(() => {
+    const b = itemsRef.current[active];
+    const lp = lastPlayed.current;
+    if (!started || !b || lp?.id !== b.id || pb.failed) return;
+    if (pb.playing) rememberMode('listen');
+    if (worthResuming(pb.timeMs, b.duration_ms)) rememberPosition(b.id, pb.timeMs);
+    else if (pb.playing || lp.done) forgetPosition();
+  }, [started, active, pb.timeMs, pb.playing, pb.failed]);
+
   // ---------------------------------------------------------------- active page tracking
   const register = useCallback((index: number, el: HTMLElement | null) => {
     if (el) pages.current.set(index, el);
@@ -302,9 +319,12 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
       return;
     }
     if (!started) return;
-    lastPlayed.current = { id: b.id, ms: 0, lastT: 0, done: false };
+    // The pod you were part-way through picks up where you left it, once.
+    const from = resumeAt.current && b.id === pinnedId ? resumeAt.current : 0;
+    resumeAt.current = null;
+    lastPlayed.current = { id: b.id, ms: 0, lastT: from, done: false };
     let cancelled = false;
-    const go = () => { if (!cancelled) load(resolveAudioUrl(b.audio_url), b.duration_ms, true); };
+    const go = () => { if (!cancelled) load(resolveAudioUrl(b.audio_url), b.duration_ms, true, from); };
     stopSpeaking();
     if (narrator) {
       load(null, b.duration_ms, false);
@@ -646,6 +666,9 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
     return items.length === 0 ? 'Nothing here yet.' : "You're all caught up.";
   }, [items.length, mode, viewerId]);
 
+  /** The first pod is the one you were part-way through: the start button picks it up. */
+  const resuming = resumeMs !== null && !!pinnedId && items[0]?.id === pinnedId && active === 0;
+
   return (
     <div className="listener">
       <header className="listener-top">
@@ -728,8 +751,13 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
       {!started && items.length > 0 && (
         <div className="start-overlay">
           <div className="glass panel">
-            <button className="big-play" onClick={() => setStarted(true)} aria-label="Start listening"><PlayIcon size={34} /></button>
-            <h2>Start listening</h2>
+            <button className="big-play" onClick={() => setStarted(true)} aria-label={resuming ? 'Keep listening' : 'Start listening'}><PlayIcon size={34} /></button>
+            <h2>{resuming ? 'Pick up where you left off' : 'Start listening'}</h2>
+            {resuming && resumeMs !== null && (
+              <p className="resume-note">
+                {nameOf(items[0]?.author, items[0]?.is_anonymous)} · {formatDuration(resumeMs)} of {formatDuration(items[0]?.duration_ms ?? 0)}
+              </p>
+            )}
             {introSeen === false && (
               <p>
                 {handsFree

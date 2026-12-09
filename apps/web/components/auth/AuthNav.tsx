@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { fetchOwnHandle } from '@/lib/account';
 import { loginHref, signupHref } from '@/lib/auth';
 import { browserSupabase, clientIsDemo } from '@/lib/client-data';
+import { clearDraft } from '@/lib/drafts';
 import { useWwtbMember, WWTB_URL } from '@/lib/wwtb-link';
 
 type State = { status: 'loading' } | { status: 'out' } | { status: 'in'; id: string; email: string | null; handle: string | null };
@@ -75,7 +76,7 @@ export function AuthNav({ variant = 'site' }: { variant?: 'site' | 'listener' })
         <button
           role="menuitem"
           type="button"
-          onClick={() => void sb.auth.signOut().then(() => window.location.reload())}
+          onClick={() => void clearDraft().then(() => sb.auth.signOut()).then(() => window.location.reload())}
         >
           Log out
         </button>
