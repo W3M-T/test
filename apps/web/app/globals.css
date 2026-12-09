@@ -901,6 +901,10 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
   .listener .page .rail { bottom: calc(100px + env(safe-area-inset-bottom)); }
   .listener .toast { bottom: calc(150px + env(safe-area-inset-bottom)); }
   .listener .hints { display: none; }
+  /* The Start / Pick up where you left off card dims the feed, not the bottom bar: someone who
+     opened the app to record can still reach Record. The card centres in the space above it. */
+  .listener .app-nav { z-index: 45; }
+  .listener .start-overlay { padding: 0 16px calc(76px + env(safe-area-inset-bottom)); }
 }
 
 /* ------------------------------------------------------------------ report + block */
