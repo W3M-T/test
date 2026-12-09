@@ -58,6 +58,12 @@ export interface ProfileTextRow {
   avatar_url: string | null;
 }
 
+/** "Find me elsewhere" on a profile: canonical https URLs (the database checks them). */
+export interface ProfileLinksRow {
+  website: string | null;
+  socials: Record<string, unknown> | null;
+}
+
 /** Author-editable fields of a processing blurb (update_blurb), as last read. */
 export interface ProcessingSnapshot {
   title: string | null;
@@ -81,6 +87,7 @@ export interface BlurbStore {
   getComment(id: string): Promise<CommentRow | null>;
   hideComment(id: string, reason: string): Promise<void>;
   getProfile(id: string): Promise<ProfileTextRow | null>;
+  getProfileLinks(id: string): Promise<ProfileLinksRow | null>;
   updateProfile(id: string, patch: Record<string, unknown>): Promise<void>;
   download(bucket: string, path: string): Promise<Buffer>;
   upload(bucket: string, path: string, data: Buffer, contentType: string): Promise<void>;
@@ -130,6 +137,11 @@ export function createBlurbStore(db: Db): BlurbStore {
       const { data, error } = await db.from('profiles').select('id, handle, display_name, bio, avatar_url').eq('id', id).maybeSingle();
       if (error) throw new Error(`load profile ${id}: ${error.message}`);
       return (data as ProfileTextRow | null) ?? null;
+    },
+    async getProfileLinks(id) {
+      const { data, error } = await db.from('profiles').select('website, socials').eq('id', id).maybeSingle();
+      if (error) throw new Error(`load profile links ${id}: ${error.message}`);
+      return (data as ProfileLinksRow | null) ?? null;
     },
     async updateProfile(id, patch) {
       const { error } = await db.from('profiles').update(patch).eq('id', id);

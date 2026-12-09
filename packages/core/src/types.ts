@@ -4,6 +4,7 @@
  * to drift out of sync with the schema in supabase/migrations.
  */
 import type { BlurbKind } from './formats';
+import type { ProfileSocials } from './links';
 
 export type UUID = string;
 export type ISODate = string;
@@ -83,6 +84,9 @@ export interface Profile {
   handle: string;
   display_name: string;
   bio: string | null;
+  /** "Find me elsewhere" (see links.ts): a canonical https URL, and place → canonical https URL. */
+  website?: string | null;
+  socials?: ProfileSocials | null;
   avatar_url: string | null;
   is_verified: boolean;
   follower_count: number;

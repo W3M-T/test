@@ -40,7 +40,7 @@ export interface LinkedDevice {
   last_used_at: string | null;
 }
 
-export type ProfilePatch = Partial<Pick<Profile, 'handle' | 'display_name' | 'bio' | 'topics' | 'avatar_url'>> & { onboarded?: boolean };
+export type ProfilePatch = Partial<Pick<Profile, 'handle' | 'display_name' | 'bio' | 'topics' | 'avatar_url' | 'website' | 'socials'>> & { onboarded?: boolean };
 
 
 export interface PoddnApi {

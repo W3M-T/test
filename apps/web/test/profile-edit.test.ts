@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avatarPath, BIO_MAX, bioLength, bioProblem, cleanBio, photoProblem, removePhoto, saveBio, savePhoto, type ProfileClient } from '@/lib/profile-edit';
+import { avatarPath, BIO_MAX, bioLength, bioProblem, cleanBio, photoProblem, removePhoto, saveBio, saveLinks, savePhoto, type ProfileClient } from '@/lib/profile-edit';
 
 const UID = '11111111-2222-3333-4444-555555555555';
 
@@ -89,5 +89,34 @@ describe('profile photo', () => {
     expect(await removePhoto(f.sb, UID)).toEqual({ ok: true });
     expect(f.updates).toEqual([{ avatar_url: null }]);
     expect(f.files.size).toBe(0);
+  });
+});
+
+describe('links', () => {
+  it('saves canonical https links from what was typed, and clears what was emptied', async () => {
+    const f = fake();
+    expect(await saveLinks(f.sb, UID, { website: 'mayatalks.com', instagram: '@maya.talks', x: 'https://twitter.com/maya_talks', tiktok: '  ' })).toEqual({ ok: true });
+    expect(f.updates).toEqual([{
+      website: 'https://mayatalks.com',
+      socials: { instagram: 'https://www.instagram.com/maya.talks', x: 'https://x.com/maya_talks' },
+    }]);
+    expect(await saveLinks(f.sb, UID, {})).toEqual({ ok: true });
+    expect(f.updates[1]).toEqual({ website: null, socials: {} });
+  });
+  it('refuses a bad link without calling the database', async () => {
+    const f = fake();
+    for (const draft of [{ website: 'javascript:alert(1)' }, { instagram: 'https://evil.example/maya' }, { website: 'mayatalks.com', podcast: 'data:text/html,x' }]) {
+      const r = await saveLinks(f.sb, UID, draft);
+      expect(r.ok).toBe(false);
+    }
+    const many = await saveLinks(f.sb, UID, { instagram: 'a', tiktok: 'ab', youtube: 'abc', facebook: 'abc', x: 'a', threads: 'a', pinterest: 'abc' });
+    expect(many).toMatchObject({ ok: false, message: expect.stringMatching(/up to 6/) });
+    expect(f.updates).toHaveLength(0);
+  });
+  it('explains a database refusal plainly', async () => {
+    const f = fake({ updateError: 'new row for relation "profiles" violates check constraint "profiles_socials_ok"' });
+    expect(await saveLinks(f.sb, UID, { instagram: 'maya' })).toEqual({ ok: false, message: 'Your links can’t be saved right now. Try again later.' });
+    const old = fake({ updateError: "Could not find the 'socials' column of 'profiles' in the schema cache" });
+    expect((await saveLinks(old.sb, UID, { instagram: 'maya' })).ok).toBe(false);
   });
 });

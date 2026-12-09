@@ -483,6 +483,30 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 .stats span { font-size: 13px; color: var(--text-2); }
 .profile-head h1 { margin: 0; font-size: 22px; display: flex; gap: 8px; align-items: center; letter-spacing: -0.02em; }
 .profile-head .bio { margin: 4px 0 0; color: var(--text-2); }
+/* "Find me elsewhere": website + socials under the bio. Every chip leaves Poddn (the arrow says so). */
+.find-me { display: flex; flex-direction: column; gap: 10px; }
+.find-me h2 { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+.find-me ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.find-chip {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px 0 13px; border-radius: 999px; max-width: 100%;
+  font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; color: var(--text);
+  background: var(--glass-strong); border: 1px solid var(--glass-border);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+.find-chip:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.28); }
+.find-chip:active { transform: scale(0.97); }
+.find-chip > svg { flex: none; color: var(--accent-a); }
+.find-chip .find-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.find-chip .find-out { display: inline-flex; flex: none; color: var(--text-3); transition: color 0.2s ease, transform 0.2s ease; }
+.find-chip:hover .find-out { color: var(--text); transform: translate(1px, -1px); }
+.find-chip.site { background: rgba(17, 232, 249, 0.12); border-color: rgba(17, 232, 249, 0.4); }
+.find-chip.site:hover { background: rgba(17, 232, 249, 0.2); border-color: rgba(17, 232, 249, 0.6); }
+.add-links-nudge {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 12px 16px; border-radius: 16px; cursor: pointer; text-align: left;
+  background: rgba(17, 232, 249, 0.06); border: 1px dashed rgba(17, 232, 249, 0.4); font-size: 14px;
+}
+.add-links-nudge:hover { background: rgba(17, 232, 249, 0.12); }
+.add-links-nudge span { color: var(--text-2); font-size: 13px; }
 .profile-tabs { display: flex; border-bottom: 1px solid rgba(255, 255, 255, 0.08); margin-top: 8px; }
 .profile-tabs a { flex: 1; text-align: center; padding: 14px; color: var(--text-3); font-weight: 700; font-size: 14px; border-bottom: 2px solid transparent; }
 .profile-tabs a.active { color: #fff; border-color: var(--accent); }
@@ -810,6 +834,24 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 .edit-photo .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .bio-count { align-self: flex-end; font-size: 12.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 .bio-count.over { color: #ff8a8c; }
+.field-label { font-size: 13px; font-weight: 700; color: var(--text-2); }
+.field-label .faint { font-weight: 500; }
+.link-field { display: flex; flex-direction: column; gap: 4px; }
+.link-input { position: relative; display: flex; align-items: center; }
+.link-input .input { height: 48px; padding-left: 46px; padding-right: 44px; }
+.link-input.bad .input { border-color: rgba(255, 77, 79, 0.6); }
+.link-input .link-icon { position: absolute; left: 14px; display: inline-flex; color: var(--text-2); pointer-events: none; }
+.link-input .link-x {
+  position: absolute; right: 8px; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer;
+  background: transparent; color: var(--text-3);
+}
+.link-input .link-x:hover, .link-input .link-x:focus-visible { color: var(--text); background: rgba(255, 255, 255, 0.1); }
+.link-note { min-height: 18px; font-size: 12.5px; color: var(--text-3); overflow-wrap: anywhere; }
+.link-note.bad { color: #ffb3b3; }
+.add-links .pill { height: 32px; font: inherit; font-size: 13px; font-weight: 600; }
+.add-links .pill:hover { background: rgba(255, 255, 255, 0.16); color: var(--text); }
+.mod-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; overflow-wrap: anywhere; }
+.mod-links a { color: var(--accent-a); }
 
 /* ------------------------------------------------------------------ admin dashboard (/admin)
    Chart colors are validated (dataviz validator, dark, card surface #131316); see components/admin/charts.tsx. */
