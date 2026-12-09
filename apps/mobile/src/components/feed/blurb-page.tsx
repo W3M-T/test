@@ -4,7 +4,7 @@
  * rail on the right and the waveform as a thin scrubber under it all.
  *
  * With the sound off (how the feed starts on first launch) the captions are the pod: they run on
- * a clock, nothing is downloaded, and "Tap for sound" sits under them. With it on they follow the
+ * a clock, nothing is downloaded, and "Tap for sound" sits beside Follow. With it on they follow the
  * voice. A pod read silently ends on a card (Replay, Swipe for next) instead of moving on.
  *
  * Swipe for the next voice. Tap for sound while it's off, tap to pause once it's on, double-tap to
@@ -28,7 +28,7 @@ import { useSession } from '@/providers/session';
 import { useSettings } from '@/providers/settings';
 import { colors, fonts } from '@/theme';
 import { ActionRail, railButtons, railHeight, railSizeFor } from './action-rail';
-import { BigCaption, CaptionFallback, EndCard, SoundButton, SoundPill, useCaptionChunks, useJustTurnedOn } from './big-caption';
+import { BigCaption, CaptionFallback, EndCard, SoundPill, useCaptionChunks, useJustTurnedOn } from './big-caption';
 import { PodInfo, Scrubber } from './pod-info';
 import { SpeedPill } from './speed-pill';
 
@@ -80,8 +80,8 @@ export const BlurbPage = memo(function BlurbPage({
   // The rail runs from just above the tab bar up to the category row; on short phones its
   // bubbles shrink to fit, and on very short ones it folds into the card as a row.
   const buttons = railButtons(mine);
-  // The sound button sits above it, at the right of the category row.
-  const railSpace = height - bottomInset - 4 - (topInset + headerHeight + (player.audioFirst ? -40 : 8));
+  // It can reach up level with the category row (which stops short of it).
+  const railSpace = height - bottomInset - 4 - (topInset + headerHeight - 40);
   const railSize = Math.max(40, Math.min(50, railSizeFor(railSpace, buttons)));
   const railLayout = railSpace >= railHeight(40, buttons) ? 'column' : 'row';
   const rail = (layout: 'column' | 'row') => (
@@ -175,24 +175,18 @@ export const BlurbPage = memo(function BlurbPage({
           )}
         </Pressable>
 
-        {!player.audioFirst && (
-          <View style={[styles.soundRow, beside]}>
-            {silent ? <SoundPill on={false} onPress={() => controls.setSound(true)} /> : justOn ? <SoundPill on onPress={() => {}} /> : null}
-          </View>
-        )}
-
-        <View style={beside}><PodInfo card={card} compact={compact} /></View>
+        <View style={beside}>
+          <PodInfo
+            card={card}
+            compact={compact}
+            sound={player.audioFirst ? undefined : <SoundPill on={!silent} justOn={justOn} onPress={() => controls.setSound(silent)} />}
+          />
+        </View>
         <View style={beside}>
           <Scrubber card={card} positionMs={positionMs} durationMs={durationMs} onSeek={active ? (f) => controls.seek(f * durationMs) : undefined} />
         </View>
         {railLayout === 'row' && rail('row')}
       </View>
-
-      {!player.audioFirst && (
-        <View style={[styles.speaker, { top: topInset + headerHeight - 38 }]}>
-          <SoundButton on={!silent} onPress={() => controls.setSound(silent)} />
-        </View>
-      )}
 
       {railLayout === 'column' && (
         <View style={[styles.railWrap, { bottom: bottomInset + 4 }]}>{rail('column')}</View>
@@ -216,7 +210,6 @@ const styles = StyleSheet.create({
     position: 'absolute', alignSelf: 'center', width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.5)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)',
   },
-  soundRow: { minHeight: 46, alignItems: 'center', justifyContent: 'center' },
   transcript: { alignSelf: 'stretch', flexGrow: 0 },
   transcriptBody: { paddingVertical: 8 },
   transcriptText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 19, lineHeight: 27 },
@@ -224,6 +217,5 @@ const styles = StyleSheet.create({
   narratingText: { color: colors.textSecondary, fontFamily: fonts.semibold, fontSize: 13 },
   burst: { position: 'absolute', alignSelf: 'center' },
   railWrap: { position: 'absolute', right: 12 },
-  speaker: { position: 'absolute', right: 14 },
   besideRail: { marginRight: 66 },
 });
