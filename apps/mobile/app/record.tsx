@@ -11,14 +11,14 @@ import {
 } from '@poddn/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus,
+  getRecordingPermissionsAsync, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus,
   useAudioRecorder, useAudioRecorderState, type RecordingOptions,
 } from 'expo-audio';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
+  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
 } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,9 +32,9 @@ import { Waveform } from '@/components/ui/waveform';
 import * as Crypto from 'expo-crypto';
 import { getApi } from '@/lib/api';
 import { track } from '@/lib/analytics';
-import { confirm, earcon } from '@/lib/feedback';
+import { confirm, earcon, haptic } from '@/lib/feedback';
 import { say } from '@/lib/narrator';
-import { usePlayerControls } from '@/providers/player';
+import { usePlayer, usePlayerControls } from '@/providers/player';
 import { useSettings } from '@/providers/settings';
 import { useToast } from '@/providers/toast';
 import { useVoice } from '@/providers/voice';
@@ -48,7 +48,10 @@ const OPTIONS: RecordingOptions = {
   isMeteringEnabled: true,
 };
 
-type Phase = 'idle' | 'recording' | 'review' | 'posting' | 'posted';
+/** 'starting': tapped, the mic is being opened (shown at once, so the tap never feels ignored). */
+type Phase = 'idle' | 'starting' | 'recording' | 'review' | 'posting' | 'posted';
+const RECORD_MODE = { allowsRecording: true, playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' } as const;
+const PLAYBACK_MODE = { allowsRecording: false, playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' } as const;
 const LIVE_BARS = 40;
 const CAPTION_MAX = 300;
 /** The website's live-recording red. */
@@ -62,6 +65,7 @@ export default function Record() {
   const qc = useQueryClient();
   const voice = useVoice();
   const controls = usePlayerControls();
+  const player = usePlayer();
   const { settings } = useSettings();
   const api = getApi();
   const handsFree = params.handsFree === '1';
@@ -89,6 +93,12 @@ export default function Record() {
   phaseRef.current = phase;
   /** Set synchronously by the first stop() so a second caller can't stop (and upload) twice. */
   const stoppingRef = useRef(false);
+  /**
+   * The mic, opened ahead of the tap: switching the phone's audio to recording and preparing a file
+   * takes up to a second or two, so it happens while the screen sits idle and the tap only has to
+   * start recording. `ready` is true once prepared; `busy` is the preparation in flight.
+   */
+  const micRef = useRef<{ ready: boolean; busy: Promise<void> | null }>({ ready: false, busy: null });
 
   const preview = useAudioPlayer(uri ? { uri } : null);
   const previewStatus = useAudioPlayerStatus(preview);
@@ -117,38 +127,81 @@ export default function Record() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rec.durationMillis, rec.metering]);
 
+  /** Record mode on, a fresh file prepared, and the Bluetooth mic picked when that's the setting. */
+  const openMic = useCallback(() => {
+    const mic = micRef.current;
+    if (mic.ready) return Promise.resolve();
+    if (mic.busy) return mic.busy;
+    mic.busy = (async () => {
+      await setAudioModeAsync(RECORD_MODE);
+      await recorder.prepareToRecordAsync();
+      // Glasses / earbuds first: use a Bluetooth mic when one is connected.
+      if (settings.prefer_bluetooth_mic) {
+        try {
+          const inputs = recorder.getAvailableInputs();
+          const bt = inputs.find((i) => /bluetooth|hfp|headset|glasses/i.test(`${i.type} ${i.name}`));
+          if (bt) {
+            recorder.setInput(bt.uid);
+            setInputName(bt.name);
+          } else {
+            setInputName(null);
+          }
+        } catch {
+          // Input selection isn't available on every platform.
+        }
+      }
+      mic.ready = true;
+    })().finally(() => { mic.busy = null; });
+    return mic.busy;
+  }, [recorder, settings.prefer_bluetooth_mic]);
+
+  // Open the mic ahead of time while the screen waits for a tap: only once mic access was already
+  // given (never a prompt here) and nothing is playing, so the audio isn't rerouted mid-listen.
+  useEffect(() => {
+    if (phase !== 'idle' || params.autostart === '1' || player.playing) return;
+    let live = true;
+    void getRecordingPermissionsAsync()
+      .then((perm) => { if (live && perm.granted && phaseRef.current === 'idle') return openMic(); })
+      .catch(() => { /* the tap opens it the slow way */ });
+    return () => { live = false; };
+  }, [phase, params.autostart, player.playing, openMic]);
+
   const start = useCallback(async () => {
-    const perm = await requestRecordingPermissionsAsync();
-    if (!perm.granted) {
-      toast('Microphone access is needed to record.', 'error');
+    if (phaseRef.current !== 'idle') return;
+    // Answer the tap at once: a buzz and the "Starting" state, before any of the slow work.
+    phaseRef.current = 'starting';
+    setPhase('starting');
+    haptic('medium');
+    try {
+      if (!micRef.current.ready) {
+        const perm = await requestRecordingPermissionsAsync();
+        if (!perm.granted) {
+          toast('Microphone access is needed to record.', 'error');
+          phaseRef.current = 'idle';
+          setPhase('idle');
+          return;
+        }
+      }
+      controls.pause();
+      await openMic();
+    } catch {
+      micRef.current.ready = false;
+      toast('Couldn’t open the microphone. Try again.', 'error');
+      phaseRef.current = 'idle';
+      setPhase('idle');
       return;
     }
-    controls.pause();
-    await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' });
-    await recorder.prepareToRecordAsync();
-    // Glasses / earbuds first: use a Bluetooth mic when one is connected.
-    if (settings.prefer_bluetooth_mic) {
-      try {
-        const inputs = recorder.getAvailableInputs();
-        const bt = inputs.find((i) => /bluetooth|hfp|headset|glasses/i.test(`${i.type} ${i.name}`));
-        if (bt) {
-          recorder.setInput(bt.uid);
-          setInputName(bt.name);
-        } else {
-          setInputName(null);
-        }
-      } catch {
-        // Input selection isn't available on every platform.
-      }
-    }
+    if (phaseRef.current !== 'starting') return; // closed while the mic opened
     allLevels.current = [];
     recordingId.current = Crypto.randomUUID();
     setLevels([]);
-    confirm('record-start', 'medium');
+    earcon('record-start');
     track(params.replyTo ? 'reply_start' : 'record_start');
     recorder.record();
+    micRef.current.ready = false; // this file is used; the next take prepares a new one
+    phaseRef.current = 'recording';
     setPhase('recording');
-  }, [controls, recorder, settings.prefer_bluetooth_mic, toast, params.replyTo]);
+  }, [controls, recorder, openMic, toast, params.replyTo]);
 
   const stop = useCallback(async () => {
     // The cap check, the button and "done" can all call stop at once: claim it before awaiting.
@@ -276,8 +329,13 @@ export default function Record() {
       recorder.stop()
         .catch(() => {})
         .finally(() => {
-          setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => {});
+          setAudioModeAsync(PLAYBACK_MODE).catch(() => {});
         });
+    } else if (phaseRef.current === 'idle' || phaseRef.current === 'starting') {
+      // Opened ahead of time (or mid-open) and never used: back to playback mode.
+      phaseRef.current = 'idle';
+      const mic = micRef.current;
+      if (mic.ready || mic.busy) void Promise.resolve(mic.busy).catch(() => {}).finally(() => { setAudioModeAsync(PLAYBACK_MODE).catch(() => {}); });
     }
   }, [recorder]);
 
@@ -293,7 +351,8 @@ export default function Record() {
   };
 
   const recording = phase === 'recording';
-  const elapsed = recording ? rec.durationMillis : durationMs;
+  const starting = phase === 'starting';
+  const elapsed = recording ? rec.durationMillis : starting ? 0 : durationMs;
   const level = recording ? (levels[levels.length - 1] ?? 0) : 0;
   const reviewing = phase === 'review' || phase === 'posting';
   const postingNow = phase === 'posting';
@@ -429,9 +488,9 @@ export default function Record() {
           </Animated.View>
         ) : (
           <Glass style={[styles.card, styles.stage]} intensity={40}>
-            <Text style={styles.eyebrow}>{recording ? 'Recording' : params.replyTo ? 'Reply with your voice' : 'Record a pod'}</Text>
-            <Text style={[styles.h1, styles.center]}>{recording ? 'Go on, say it.' : 'Say what’s on your mind.'}</Text>
-            <RecordButton recording={recording} level={level} onPress={recording ? stop : start} />
+            <Text style={styles.eyebrow}>{recording ? '● Recording' : starting ? 'Starting…' : params.replyTo ? 'Reply with your voice' : 'Record a pod'}</Text>
+            <Text style={[styles.h1, styles.center]}>{recording ? 'Go on, say it.' : starting ? 'Opening the mic…' : 'Say what’s on your mind.'}</Text>
+            <RecordButton recording={recording} starting={starting} level={level} onPress={recording ? stop : start} />
             {recording && <LiveBars levels={levels} />}
             <Text style={styles.clock} accessibilityLabel={`Recorded ${Math.round(elapsed / 1000)} seconds of ${formatDuration(cap)}`}>
               {formatDuration(elapsed)}<Text style={styles.clockCap}> / {formatDuration(cap)}</Text>
@@ -439,6 +498,8 @@ export default function Record() {
             <Text style={[styles.muted, styles.center, styles.hint]}>
               {recording
                 ? 'Tap to stop. You’ll hear it back before it posts.'
+                : starting
+                  ? 'Start talking when the clock moves.'
                 : params.replyTo
                   ? 'Tap the mic and talk. Up to a minute.'
                   : `Tap the mic and talk. A quick thought or a full take, up to ${MAX_BLURB_MINUTES} minutes.`}
@@ -502,16 +563,20 @@ function LiveBars({ levels }: { levels: number[] }) {
 }
 
 /** The website's big round button: the gradient mic, red with a stop square while recording, its glow following your voice. */
-function RecordButton({ recording, level, onPress }: { recording: boolean; level: number; onPress: () => void }) {
+function RecordButton({ recording, starting, level, onPress }: { recording: boolean; starting: boolean; level: number; onPress: () => void }) {
   const lvl = useSharedValue(0);
   useEffect(() => {
     lvl.value = withTiming(level, { duration: 80 });
   }, [level, lvl]);
   const halo = useAnimatedStyle(() => ({ transform: [{ scale: 1 + lvl.value * 0.4 }] }));
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={recording ? 'Stop recording' : 'Start recording'} style={styles.recWrap}>
-      <Animated.View style={[styles.recHalo, { backgroundColor: recording ? 'rgba(255,77,94,0.22)' : 'rgba(17,232,249,0.18)' }, halo]} />
-      {recording ? (
+    <Pressable onPress={onPress} disabled={starting} accessibilityRole="button" accessibilityLabel={recording ? 'Stop recording' : starting ? 'Starting to record' : 'Start recording'} accessibilityState={{ busy: starting }} style={styles.recWrap}>
+      <Animated.View style={[styles.recHalo, { backgroundColor: recording || starting ? 'rgba(255,77,94,0.22)' : 'rgba(17,232,249,0.18)' }, halo]} />
+      {starting ? (
+        <Animated.View entering={FadeIn.duration(100)} style={[styles.recBtn, styles.recLive, styles.recStarting]}>
+          <ActivityIndicator color="#fff" />
+        </Animated.View>
+      ) : recording ? (
         <Animated.View entering={FadeIn} style={[styles.recBtn, styles.recLive]}>
           <View style={styles.recStop} />
         </Animated.View>
@@ -545,6 +610,7 @@ const styles = StyleSheet.create({
     shadowColor: '#0094F2', shadowOpacity: 0.45, shadowRadius: 30, shadowOffset: { width: 0, height: 18 }, elevation: 12,
   },
   recLive: { backgroundColor: LIVE_RED, shadowColor: LIVE_RED },
+  recStarting: { opacity: 0.85 },
   recStop: { width: 34, height: 34, borderRadius: 8, backgroundColor: '#fff' },
   bars: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 40 },
   clock: { color: colors.text, fontFamily: fonts.extrabold, fontSize: 28, letterSpacing: -0.56, fontVariant: ['tabular-nums'] },
