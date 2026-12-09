@@ -668,6 +668,13 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
 
   /** The first pod is the one you were part-way through: the start button picks it up. */
   const resuming = resumeMs !== null && !!pinnedId && items[0]?.id === pinnedId && active === 0;
+  /** Not that one: drop the pod from last time and play the feed from the top. */
+  const startFresh = () => {
+    resumeAt.current = null;
+    forgetPosition();
+    setItems((cur) => (cur[0]?.id === pinnedId ? cur.slice(1) : cur));
+    setStarted(true);
+  };
 
   return (
     <div className="listener">
@@ -757,6 +764,9 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
               <p className="resume-note">
                 {nameOf(items[0]?.author, items[0]?.is_anonymous)} · {formatDuration(resumeMs)} of {formatDuration(items[0]?.duration_ms ?? 0)}
               </p>
+            )}
+            {resuming && (
+              <button type="button" className="btn btn-glass btn-sm" onClick={startFresh}>Start fresh</button>
             )}
             {introSeen === false && (
               <p>
