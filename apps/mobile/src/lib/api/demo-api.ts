@@ -332,6 +332,9 @@ export function createDemoApi(): PoddnApi {
       b.listen_count += 1;
       if (ev.completed) state.completed.set(b.id, (state.completed.get(b.id) ?? 0) + 1);
     },
+    async recordRead() {
+      // A silent read isn't a listen: the demo's listen counts stay as they are.
+    },
     async recordShare(blurbId) {
       const b = state.blurbs.get(blurbId);
       if (b) b.share_count += 1;

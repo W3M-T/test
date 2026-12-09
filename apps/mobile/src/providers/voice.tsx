@@ -144,7 +144,8 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     const ctx = interceptorRef.current?.context() ?? {};
     const cmd = parseVoiceCommand(text, ctx);
     track('voice_command', { type: cmd?.type ?? 'unrecognized' });
-    if (cmd) run(cmd);
+    // Someone talking to the app is listening to it: the rest of this session plays with sound.
+    if (cmd) { stateRef.current.controls.voiceLed(); run(cmd); }
     else {
       earcon('error');
       if (!alwaysOnRef.current) toast(`Didn’t catch a command in “${text}”`);

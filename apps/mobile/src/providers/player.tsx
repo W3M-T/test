@@ -3,14 +3,25 @@
  * thing: every queue is loaded into one expo-audio AudioPlaylist with lock-screen
  * next/previous enabled, so Bluetooth controls on glasses, earbuds and cars move through
  * blurbs exactly like a swipe does. Screens observe `index` and scroll to match.
+ *
+ * Sound off (the feed's default until someone taps for sound): the playlist is left empty, so no
+ * audio is downloaded, and a clock moves the big captions instead. Turning the sound on loads the
+ * playlist and starts the audio where the captions were. Whether sound is on is decided by
+ * soundDecision in @poddn/core: hands-free mode, the narrator, voice commands and screen readers
+ * always get sound, and so does every queue that isn't a big-captions feed.
  */
-import { type BlurbCard, type ListenSource, getTopic, isCompletedListen, narratorIntro, toGlanceCard, nameOf } from '@poddn/core';
+import {
+  type BlurbCard, type CaptionClock, type ListenSource, type SoundContext, captionClock, clockEnded, clockPause, clockPlay,
+  clockRunning, clockSeek, clockSetRate, clockTime, getTopic, isCompletedListen, narratorIntro, nextSoundPref, readOutcome,
+  soundDecision, toGlanceCard, nameOf,
+} from '@poddn/core';
 import { setAudioModeAsync, useAudioPlaylist, useAudioPlaylistStatus } from 'expo-audio';
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from 'react';
 import { getApi } from '@/lib/api';
 import { track } from '@/lib/analytics';
+import { useScreenReader } from '@/hooks/use-accessibility';
 import { audioSourceFor } from '@/lib/audio-source';
 import { config } from '@/lib/config';
 import { say, hush } from '@/lib/narrator';
@@ -28,10 +39,20 @@ export interface PlayerState {
   rate: number;
   /** True while the hands-free narrator is speaking an intro. */
   narrating: boolean;
+  /** Sound is off for this queue: captions run on a clock and no audio is loaded. */
+  silent: boolean;
+  /** A pod read with the sound off reached its end: the end card shows, and nothing moves on. */
+  ended: boolean;
+  /** Hands-free, narrator, voice or a screen reader: always sound, and no sound switch is shown. */
+  audioFirst: boolean;
 }
 
 export interface PlayerControls {
-  setQueue: (key: string, items: BlurbCard[], startIndex?: number, opts?: { autoplay?: boolean; source?: ListenSource }) => void;
+  /**
+   * `captions`: this surface shows big captions (the feeds), so it may play with the sound off.
+   * Every other queue (hands-free, pod pages, lists, conversations) always plays with sound.
+   */
+  setQueue: (key: string, items: BlurbCard[], startIndex?: number, opts?: { autoplay?: boolean; source?: ListenSource; captions?: boolean }) => void;
   append: (key: string, items: BlurbCard[]) => void;
   /**
    * The list behind queue `key` changed (new pages, blocked authors filtered out, a refetch):
@@ -58,6 +79,13 @@ export interface PlayerControls {
   /** Force the narrator for this session (hands-free mode) regardless of settings. */
   setHandsFree: (on: boolean) => void;
   handsFree: boolean;
+  /**
+   * Turn the feed's sound on or off. It sticks: every pod after this one, and the next launch.
+   * Turning it on starts the audio where the captions are.
+   */
+  setSound: (on: boolean) => void;
+  /** A voice command was spoken: the rest of this session plays with sound. */
+  voiceLed: () => void;
 }
 
 /** Speed while a finger is held on the pod (like Instagram's hold-to-speed-up). */
@@ -80,7 +108,8 @@ function lockScreenMetadata(b: BlurbCard) {
 }
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
-  const { settings } = useSettings();
+  const { settings, sound: storedSound, setSound: rememberSound, captionSize } = useSettings();
+  const screenReader = useScreenReader();
   const playlist = useAudioPlaylist({ sources: [], loop: 'none', updateInterval: 200 });
   const status = useAudioPlaylistStatus(playlist);
 
@@ -103,6 +132,113 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const narrateRef = useRef({ narrator: settings.narrator, handsFree: false });
   narrateRef.current = { narrator: settings.narrator, handsFree };
 
+  // ---- sound on or off -------------------------------------------------------------------
+  const [voiceLed, setVoiceLed] = useState(false);
+  /** The current queue belongs to a big-captions feed. */
+  const [captionQueue, setCaptionQueue] = useState(false);
+  const soundCtx: SoundContext = { stored: storedSound, handsFree, screenReader, narrator: settings.narrator, voice: voiceLed };
+  const soundCtxRef = useRef(soundCtx);
+  soundCtxRef.current = soundCtx;
+  const decision = soundDecision(soundCtx);
+  const soundRef = useRef(decision.sound);
+  soundRef.current = decision.sound;
+  const captionSizeRef = useRef(captionSize);
+  captionSizeRef.current = captionSize;
+
+  /** The clock is in charge: sound is off, the playlist is empty. */
+  const quietRef = useRef(false);
+  const [quiet, setQuiet] = useState(false);
+  const clockRef = useRef<CaptionClock>(captionClock(0));
+  const [clockMs, setClockMs] = useState(0);
+  const [clockPlaying, setClockPlaying] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const indexRef = useRef(0);
+  /** Time spent reading the current pod with the sound off. */
+  const readRef = useRef({ ms: 0, last: 0 });
+  /** Playback is wanted (autoplay, or play was pressed), even if the clock is waiting. */
+  const intentRef = useRef(false);
+  /** The sound was just switched on by hand: play, whatever the clock was doing. */
+  const tappedRef = useRef(false);
+  /** While the playlist is rebuilt for sound, ignore track changes until it reaches this index. */
+  const expectIndexRef = useRef<number | null>(null);
+  /** Where the audio should pick up after the sound comes on, until it gets there. */
+  const [handover, setHandover] = useState<number | null>(null);
+  const handoverRef = useRef<{ ms: number; index: number; play: boolean; seeked: boolean; again: boolean } | null>(null);
+
+  const curIndex = useCallback(() => (quietRef.current ? indexRef.current : playlist.currentIndex), [playlist]);
+
+  /** With the sound off there has to be something to read, or the pod waits for sound. */
+  const readable = (b: BlurbCard | undefined) => !!b && captionSizeRef.current !== 'off' && b.transcript_segments.length > 0;
+
+  /** Report what was read of pod `i` with the sound off. Never a listen. */
+  const reportRead = useCallback((i: number) => {
+    const b = queueRef.current[i];
+    const r = readOutcome(readRef.current.ms, b?.duration_ms ?? 0);
+    readRef.current.ms = 0;
+    if (!b || !r.record) return;
+    getApi().recordRead({ blurb_id: b.id, read_ms: r.read_ms, completed: r.completed, source: sourceRef.current }).catch(() => {});
+  }, []);
+
+  /** Put the clock on pod `i` at `atMs`, moving if `run`. */
+  const quietStart = useCallback((i: number, atMs: number, run: boolean) => {
+    const b = queueRef.current[i];
+    const now = Date.now();
+    let c = captionClock(b?.duration_ms ?? 0, atMs, rateRef.current);
+    if (run && readable(b)) c = clockPlay(c, now);
+    clockRef.current = c;
+    indexRef.current = i;
+    readRef.current = { ms: 0, last: clockTime(c, now) };
+    setIndex(i);
+    setClockMs(clockTime(c, now));
+    setClockPlaying(clockRunning(c));
+    setEnded(false);
+  }, []);
+
+  const quietPlay = useCallback(() => {
+    intentRef.current = true;
+    if (!readable(queueRef.current[indexRef.current])) return;
+    const now = Date.now();
+    clockRef.current = clockPlay(clockRef.current, now);
+    readRef.current.last = clockTime(clockRef.current, now);
+    setClockMs(readRef.current.last);
+    setClockPlaying(true);
+    setEnded(false);
+  }, []);
+
+  const quietPause = useCallback(() => {
+    clockRef.current = clockPause(clockRef.current, Date.now());
+    setClockPlaying(false);
+  }, []);
+
+  const quietSeek = useCallback((ms: number) => {
+    const now = Date.now();
+    clockRef.current = clockSeek(clockRef.current, ms, now);
+    readRef.current.last = clockTime(clockRef.current, now);
+    setClockMs(readRef.current.last);
+    setEnded(false);
+  }, []);
+
+  // The clock's tick: move the captions, count the reading, stop at the end (no auto-advance).
+  useEffect(() => {
+    if (!quiet || !clockPlaying) return;
+    const t = setInterval(() => {
+      const now = Date.now();
+      const ms = clockTime(clockRef.current, now);
+      const d = ms - readRef.current.last;
+      if (d > 0 && d < 2000) readRef.current.ms += d;
+      readRef.current.last = ms;
+      setClockMs(ms);
+      if (clockEnded(clockRef.current, now)) {
+        clockRef.current = clockPause(clockRef.current, now);
+        intentRef.current = false;
+        setClockPlaying(false);
+        setEnded(true);
+        reportRead(indexRef.current);
+      }
+    }, 100);
+    return () => clearInterval(t);
+  }, [quiet, clockPlaying, reportRead]);
+
   // Settings load from storage after the first render: apply the saved rate once it arrives
   // (and whenever it's changed in Settings).
   useEffect(() => {
@@ -117,6 +253,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   // Track furthest position reached per index (for listen analytics).
   useEffect(() => {
+    if (quietRef.current) return;
     const i = status.currentIndex ?? 0;
     const ms = (status.currentTime ?? 0) * 1000;
     const prev = maxPosRef.current.get(i) ?? 0;
@@ -161,6 +298,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   // Track changes come from swipes (skipTo), auto-advance, and Bluetooth/lock-screen buttons.
   useEffect(() => {
     const sub = playlist.addListener('trackChanged', ({ currentIndex, previousIndex }) => {
+      // Sound off: the playlist is empty and the clock decides which pod is current.
+      if (quietRef.current) return;
+      if (expectIndexRef.current !== null) {
+        if (currentIndex !== expectIndexRef.current) return;
+        expectIndexRef.current = null;
+      }
       if (previousIndex !== currentIndex && previousIndex >= 0) reportListen(previousIndex);
       setIndex(currentIndex);
       const b = queueRef.current[currentIndex];
@@ -172,6 +315,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   // End of queue: report the final listen.
   useEffect(() => {
+    if (quietRef.current) return;
     if (status.didJustFinish && status.currentIndex === queueRef.current.length - 1) reportListen(status.currentIndex);
   }, [status.didJustFinish, status.currentIndex, reportListen]);
 
@@ -193,17 +337,35 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const items = all.filter((b) => !!b.audio_url);
     startIndex = Math.max(0, wanted ? items.indexOf(wanted) : 0);
     const autoplay = opts.autoplay ?? true;
-    if (keyRef.current) reportListen(playlist.currentIndex);
+    if (keyRef.current) {
+      if (quietRef.current) reportRead(indexRef.current);
+      else reportListen(playlist.currentIndex);
+    }
     keyRef.current = key;
     sourceRef.current = opts.source ?? 'feed';
     queueRef.current = items;
     maxPosRef.current.clear();
     lastAnnouncedRef.current = null;
+    expectIndexRef.current = null;
+    handoverRef.current = null;
+    setHandover(null);
     setQueueKey(key);
     setQueueState(items);
+    setCaptionQueue(!!opts.captions);
+    intentRef.current = autoplay;
     playlist.clear();
-    for (const b of items) playlist.add(audioSourceFor(b.audio_url));
     const start = Math.max(0, Math.min(startIndex, items.length - 1));
+    if (opts.captions && !soundRef.current) {
+      // Sound off: nothing is loaded. The captions run on a clock until someone taps for sound.
+      quietRef.current = true;
+      setQuiet(true);
+      quietStart(start, 0, autoplay);
+      return;
+    }
+    quietRef.current = false;
+    setQuiet(false);
+    setEnded(false);
+    for (const b of items) playlist.add(audioSourceFor(b.audio_url));
     setIndex(start);
     if (items.length === 0) return;
     if (start > 0) playlist.skipTo(start);
@@ -213,7 +375,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       playlist.play();
       announce(start);
     }
-  }, [playlist, rate, reportListen, activateLockScreen, announce]);
+  }, [playlist, rate, reportListen, reportRead, quietStart, activateLockScreen, announce]);
 
   const append = useCallback<PlayerControls['append']>((key, items) => {
     if (key !== keyRef.current) return;
@@ -222,6 +384,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!fresh.length) return;
     queueRef.current = [...queueRef.current, ...fresh];
     setQueueState(queueRef.current);
+    if (quietRef.current) return;
     for (const b of fresh) playlist.add(audioSourceFor(b.audio_url));
   }, [playlist]);
 
@@ -229,6 +392,29 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (key !== keyRef.current) return;
     const prev = queueRef.current;
     const next = all.filter((b) => !!b.audio_url);
+    if (quietRef.current) {
+      // Sound off: there's no playlist to rebuild, only which pod the clock is on.
+      const cur = prev[indexRef.current];
+      const at = next.length && cur ? next.findIndex((b) => b.id === cur.id) : -1;
+      if (at < 0) reportRead(indexRef.current);
+      queueRef.current = next;
+      setQueueState(next);
+      if (next.length === 0) {
+        clockRef.current = captionClock(0);
+        indexRef.current = 0;
+        setIndex(0);
+        setClockMs(0);
+        setClockPlaying(false);
+        setEnded(false);
+      } else if (at >= 0) {
+        indexRef.current = at;
+        setIndex(at);
+      } else {
+        // The pod being read was dropped (its author was just blocked): on to what took its place.
+        quietStart(Math.min(indexRef.current, next.length - 1), 0, intentRef.current);
+      }
+      return;
+    }
     const nextIds = new Set(next.map((b) => b.id));
     const prevIds = new Set(prev.map((b) => b.id));
     const kept = prev.filter((b) => nextIds.has(b.id));
@@ -300,7 +486,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     } else {
       playlist.pause();
     }
-  }, [playlist, setQueue, reportListen, activateLockScreen, announce]);
+  }, [playlist, setQueue, reportListen, reportRead, quietStart, activateLockScreen, announce]);
 
   const reset = useCallback(() => {
     hush();
@@ -312,6 +498,19 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
     keyRef.current = null;
     queueRef.current = [];
+    quietRef.current = false;
+    clockRef.current = captionClock(0);
+    indexRef.current = 0;
+    readRef.current = { ms: 0, last: 0 };
+    intentRef.current = false;
+    expectIndexRef.current = null;
+    handoverRef.current = null;
+    setHandover(null);
+    setQuiet(false);
+    setCaptionQueue(false);
+    setClockPlaying(false);
+    setClockMs(0);
+    setEnded(false);
     maxPosRef.current.clear();
     heardRef.current.clear();
     lastAnnouncedRef.current = null;
@@ -321,12 +520,128 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [playlist]);
 
   const skipTo = useCallback((i: number) => {
-    if (i < 0 || i >= queueRef.current.length || i === playlist.currentIndex) return;
+    if (i < 0 || i >= queueRef.current.length || i === curIndex()) return;
     hush();
+    intentRef.current = true;
+    if (quietRef.current) {
+      reportRead(indexRef.current);
+      quietStart(i, 0, true);
+      return;
+    }
+    handoverRef.current = null;
+    setHandover(null);
     playlist.skipTo(i);
     activateLockScreen(queueRef.current[i]);
     playlist.play();
-  }, [playlist, activateLockScreen]);
+  }, [playlist, curIndex, reportRead, quietStart, activateLockScreen]);
+
+  // Sound switched on or off (a tap, hands-free mode, a voice command, a screen reader, or the
+  // saved choice arriving from storage): hand the current pod from the clock to the audio, or back.
+  const wantQuiet = captionQueue && !decision.sound;
+  useEffect(() => {
+    if (wantQuiet === quietRef.current) return;
+    const items = queueRef.current;
+    if (!keyRef.current || items.length === 0) {
+      quietRef.current = wantQuiet;
+      setQuiet(wantQuiet);
+      return;
+    }
+    if (!wantQuiet) {
+      // Sound on: load the audio now and start it where the captions were.
+      const now = Date.now();
+      const i = indexRef.current;
+      const b = items[i];
+      const at = clockTime(clockRef.current, now);
+      const go = tappedRef.current || intentRef.current || clockRunning(clockRef.current);
+      tappedRef.current = false;
+      reportRead(i);
+      clockRef.current = clockPause(clockRef.current, now);
+      setClockPlaying(false);
+      setEnded(false);
+      quietRef.current = false;
+      setQuiet(false);
+      maxPosRef.current.clear();
+      playlist.clear();
+      for (const it of items) playlist.add(audioSourceFor(it.audio_url));
+      expectIndexRef.current = i;
+      setTimeout(() => { if (expectIndexRef.current === i) expectIndexRef.current = null; }, 2000);
+      if (i > 0) playlist.skipTo(i);
+      else expectIndexRef.current = null;
+      playlist.playbackRate = rateRef.current;
+      // A pod read to its end starts over; otherwise the audio picks up mid-sentence.
+      const from = b && at < b.duration_ms - 300 ? at : 0;
+      if (go) intentRef.current = true;
+      if (from > 0) {
+        // The seek only sticks once the file has loaded, so it (and play) wait for that: see below.
+        handoverRef.current = { ms: from, index: i, play: go, seeked: false, again: false };
+        setHandover(from);
+      } else if (go) {
+        activateLockScreen(b);
+        playlist.play();
+        announce(i);
+      }
+      return;
+    }
+    // Sound off: let the audio go (nothing stays loaded) and carry on with the clock from here.
+    const i = Math.max(0, Math.min(playlist.currentIndex, items.length - 1));
+    const at = handoverRef.current?.ms ?? playlist.currentTime * 1000;
+    const was = playlist.playing;
+    reportListen(i);
+    hush();
+    playlist.pause();
+    playlist.clear();
+    if (lockScreenRef.current) {
+      playlist.clearLockScreenControls();
+      lockScreenRef.current = false;
+    }
+    expectIndexRef.current = null;
+    handoverRef.current = null;
+    setHandover(null);
+    quietRef.current = true;
+    setQuiet(true);
+    quietStart(i, at, was);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantQuiet]);
+
+  // After the sound comes on: once the audio has loaded, move it to where the captions were and
+  // start it there. Until it has caught up, the captions hold their place.
+  const startHandover = useCallback(() => {
+    const h = handoverRef.current;
+    if (!h || h.seeked || quietRef.current) return;
+    h.seeked = true;
+    playlist.seekTo(h.ms / 1000);
+    if (h.play) {
+      activateLockScreen(queueRef.current[h.index]);
+      playlist.play();
+      announce(h.index);
+    }
+  }, [playlist, activateLockScreen, announce]);
+  useEffect(() => {
+    const h = handoverRef.current;
+    if (!h || quietRef.current) return;
+    if (!h.seeked) {
+      if (status.isLoaded && status.currentIndex === h.index) startHandover();
+    } else if ((status.currentTime ?? 0) * 1000 >= h.ms - 400) {
+      handoverRef.current = null;
+      setHandover(null);
+    } else if (!h.again && status.isLoaded && status.playing && status.currentIndex === h.index) {
+      // It started from the top: the first seek came before the file was ready. Ask once more.
+      h.again = true;
+      playlist.seekTo(h.ms / 1000);
+    }
+  }, [status.isLoaded, status.playing, status.currentTime, status.currentIndex, startHandover, playlist]);
+  useEffect(() => {
+    if (handover === null) return;
+    // Don't wait for ever on a slow load: start anyway, and stop holding the captions' place.
+    const start = setTimeout(startHandover, 400);
+    const drop = setTimeout(() => { handoverRef.current = null; setHandover(null); }, 5000);
+    return () => { clearTimeout(start); clearTimeout(drop); };
+  }, [handover, startHandover]);
+
+  // The caption size was switched off (or a pod has no captions) while reading: it waits.
+  useEffect(() => {
+    if (quietRef.current && captionSize === 'off' && clockRunning(clockRef.current)) quietPause();
+  }, [captionSize, quietPause]);
 
   const controls = useMemo<PlayerControls>(() => ({
     setQueue,
@@ -334,46 +649,76 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     sync,
     reset,
     skipTo,
-    next: () => skipTo(playlist.currentIndex + 1),
+    next: () => skipTo(curIndex() + 1),
     previous: () => {
       // Like every audio app: "previous" restarts the current blurb if you're > 3s in.
+      if (quietRef.current) {
+        if (clockTime(clockRef.current, Date.now()) > 3000) quietSeek(0);
+        else skipTo(indexRef.current - 1);
+        return;
+      }
       if (playlist.currentTime > 3) playlist.seekTo(0);
       else skipTo(playlist.currentIndex - 1);
     },
     play: () => {
+      if (quietRef.current) return quietPlay();
+      intentRef.current = true;
       activateLockScreen(queueRef.current[playlist.currentIndex]);
       if (status.didJustFinish || (playlist.duration > 0 && playlist.currentTime >= playlist.duration - 0.2)) playlist.seekTo(0);
       playlist.play();
     },
     pause: () => {
       hush();
+      intentRef.current = false;
+      if (quietRef.current) return quietPause();
+      if (handoverRef.current) handoverRef.current.play = false;
       playlist.pause();
     },
     toggle: () => {
+      if (quietRef.current) {
+        if (clockRunning(clockRef.current)) { intentRef.current = false; quietPause(); } else quietPlay();
+        return;
+      }
       if (playlist.playing) {
         hush();
+        intentRef.current = false;
         playlist.pause();
       } else {
+        intentRef.current = true;
         activateLockScreen(queueRef.current[playlist.currentIndex]);
         playlist.play();
       }
     },
     replay: () => {
+      if (quietRef.current) {
+        quietSeek(0);
+        quietPlay();
+        return;
+      }
+      intentRef.current = true;
       playlist.seekTo(0);
       playlist.play();
     },
     seek: (ms: number) => {
+      if (quietRef.current) return quietSeek(ms);
+      handoverRef.current = null;
+      setHandover(null);
       playlist.seekTo(Math.max(0, ms / 1000));
     },
     setRate: (r: number) => {
       setRateState(r);
       playlist.playbackRate = r;
+      clockRef.current = clockSetRate(clockRef.current, r, Date.now());
     },
     boost: (on: boolean) => {
-      playlist.playbackRate = on ? Math.max(HOLD_RATE, rateRef.current) : rateRef.current;
+      const r = on ? Math.max(HOLD_RATE, rateRef.current) : rateRef.current;
+      playlist.playbackRate = r;
+      clockRef.current = clockSetRate(clockRef.current, r, Date.now());
     },
     stop: () => {
       hush();
+      intentRef.current = false;
+      if (quietRef.current) quietPause();
       playlist.pause();
       if (lockScreenRef.current) {
         playlist.clearLockScreenControls();
@@ -382,7 +727,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     },
     setHandsFree,
     handsFree,
-  }), [setQueue, append, sync, reset, skipTo, playlist, activateLockScreen, status.didJustFinish, handsFree]);
+    setSound: (on: boolean) => {
+      // Audio-first (hands-free, narrator, voice, screen reader) has nothing to choose or remember.
+      const pref = nextSoundPref(soundCtxRef.current, on);
+      if (!pref) return;
+      tappedRef.current = on;
+      rememberSound(pref);
+    },
+    voiceLed: () => setVoiceLed(true),
+  }), [setQueue, append, sync, reset, skipTo, curIndex, quietPlay, quietPause, quietSeek, playlist, activateLockScreen, status.didJustFinish, handsFree, rememberSound]);
 
   const current = queue[index] ?? null;
   const state = useMemo<PlayerState>(() => ({
@@ -390,13 +743,17 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     queue,
     index,
     current,
-    playing: status.playing,
-    buffering: status.isBuffering,
-    positionMs: (status.currentTime ?? 0) * 1000,
-    durationMs: status.duration > 0 ? status.duration * 1000 : current?.duration_ms ?? 0,
+    // While the audio is being brought to the captions' place it counts as playing (no pause flash).
+    playing: quiet ? clockPlaying : status.playing || (handover !== null && !!handoverRef.current?.play),
+    buffering: quiet ? false : status.isBuffering,
+    positionMs: quiet ? clockMs : handover ?? (status.currentTime ?? 0) * 1000,
+    durationMs: !quiet && status.duration > 0 ? status.duration * 1000 : current?.duration_ms ?? 0,
     rate,
     narrating,
-  }), [queueKey, queue, index, current, status.playing, status.isBuffering, status.currentTime, status.duration, rate, narrating]);
+    silent: quiet,
+    ended: quiet && ended,
+    audioFirst: decision.audioFirst,
+  }), [queueKey, queue, index, current, quiet, clockPlaying, clockMs, ended, handover, decision.audioFirst, status.playing, status.isBuffering, status.currentTime, status.duration, rate, narrating]);
 
   return (
     <ControlsContext.Provider value={controls}>

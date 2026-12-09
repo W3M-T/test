@@ -1,5 +1,5 @@
 import type {
-  AppNotification, BlockedEntry, BlurbCard, Comment, FeedRequest, HandleCheck, ListenEvent, Profile, ReportResult, SearchResults,
+  AppNotification, BlockedEntry, BlurbCard, Comment, FeedRequest, HandleCheck, ListenEvent, Profile, ReadEvent, ReportResult, SearchResults,
   AnonStatus,
 } from '@poddn/core';
 import { cleanTags, DEFAULT_EMAIL_PREFS, DEFAULT_PUSH_PREFS } from '@poddn/core';
@@ -207,6 +207,11 @@ export function createSupabaseApi(sb: SupabaseClient): PoddnApi {
       await sb.rpc('record_listen', {
         p_blurb_id: ev.blurb_id, p_listened_ms: Math.round(ev.listened_ms), p_completed: ev.completed,
         p_replay: ev.replay, p_source: ev.source,
+      });
+    },
+    async recordRead(ev: ReadEvent) {
+      await sb.rpc('record_read', {
+        p_blurb_id: ev.blurb_id, p_read_ms: Math.round(ev.read_ms), p_completed: ev.completed, p_source: ev.source,
       });
     },
     async recordShare(blurbId, channel) {

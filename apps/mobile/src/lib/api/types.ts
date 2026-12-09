@@ -1,6 +1,6 @@
 import type {
   AnonStatus,
-  AnalyticsEvent, AppNotification, BlockedEntry, BlurbCard, Comment, DeviceKind, FeedRequest, HandleCheck, ListenEvent,
+  AnalyticsEvent, AppNotification, BlockedEntry, BlurbCard, Comment, DeviceKind, FeedRequest, HandleCheck, ListenEvent, ReadEvent,
   OnboardingInput, Profile, PushCategory, ReportReason, ReportResult, ReportTarget, SearchResults,
 } from '@poddn/core';
 
@@ -90,6 +90,8 @@ export interface PoddnApi {
   setFollow(profileId: string, on: boolean, sourceBlurbId?: string | null): Promise<void>;
   addComment(blurbId: string, body: string): Promise<Comment>;
   recordListen(ev: ListenEvent): Promise<void>;
+  /** Read with the sound off: kept apart from listens, and never counted as one. */
+  recordRead(ev: ReadEvent): Promise<void>;
   recordShare(blurbId: string, channel: string): Promise<void>;
   /** The pod's captioned share video, or 'rendering' (poll again) / 'unavailable'. */
   podVideo(blurbId: string): Promise<PodVideo>;
