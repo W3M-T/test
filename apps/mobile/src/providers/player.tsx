@@ -49,11 +49,19 @@ export interface PlayerControls {
   replay: () => void;
   seek: (ms: number) => void;
   setRate: (rate: number) => void;
+  /**
+   * Hold-to-speed: while `on`, play at HOLD_RATE (or the listener's own rate if that's faster)
+   * without touching their saved speed; `false` puts their speed back.
+   */
+  boost: (on: boolean) => void;
   stop: () => void;
   /** Force the narrator for this session (hands-free mode) regardless of settings. */
   setHandsFree: (on: boolean) => void;
   handsFree: boolean;
 }
+
+/** Speed while a finger is held on the pod (like Instagram's hold-to-speed-up). */
+export const HOLD_RATE = 2;
 
 const StateContext = createContext<PlayerState | null>(null);
 const ControlsContext = createContext<PlayerControls | null>(null);
@@ -80,6 +88,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [queue, setQueueState] = useState<BlurbCard[]>([]);
   const [index, setIndex] = useState(0);
   const [rate, setRateState] = useState(settings.playback_rate);
+  const rateRef = useRef(rate);
+  rateRef.current = rate;
   const [narrating, setNarrating] = useState(false);
   const [handsFree, setHandsFree] = useState(false);
 
@@ -358,6 +368,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setRate: (r: number) => {
       setRateState(r);
       playlist.playbackRate = r;
+    },
+    boost: (on: boolean) => {
+      playlist.playbackRate = on ? Math.max(HOLD_RATE, rateRef.current) : rateRef.current;
     },
     stop: () => {
       hush();

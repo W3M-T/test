@@ -1,6 +1,6 @@
 import {
   ArrowLeft, AudioLines, BadgeCheck, Ban, Bell, Bookmark, Captions, Check, ChevronLeft, ChevronRight, CircleUser,
-  Ear, Ellipsis, Flag, Gamepad2, Gauge, Glasses, Hash, Headphones, Heart, House, Link, Lock, LogOut, MessageCircle, Mic,
+  Ear, Ellipsis, FastForward, Flag, Gamepad2, Gauge, Glasses, Hash, Headphones, Heart, House, Link, Lock, LogOut, MessageCircle, Mic,
   MicOff, Pause, Play, Plus, Radio, Reply, RotateCcw, Search, Send, Settings, Share2, SkipBack, SkipForward,
   Smartphone, Sparkles, Speaker, Square, TrendingUp, User, Users, VenetianMask, Volume2, X, Zap,
   type LucideIcon,
@@ -11,7 +11,7 @@ import { colors } from '@/theme';
 const ICONS = {
   back: ArrowLeft, waves: AudioLines, verified: BadgeCheck, block: Ban, bell: Bell, bookmark: Bookmark,
   captions: Captions, check: Check, 'chevron-left': ChevronLeft, 'chevron-right': ChevronRight, profile: CircleUser,
-  ear: Ear, more: Ellipsis, flag: Flag, gamepad: Gamepad2, gauge: Gauge, glasses: Glasses, hash: Hash,
+  ear: Ear, more: Ellipsis, fast: FastForward, flag: Flag, gamepad: Gamepad2, gauge: Gauge, glasses: Glasses, hash: Hash,
   headphones: Headphones, heart: Heart, home: House, link: Link, lock: Lock, logout: LogOut, comment: MessageCircle, mic: Mic,
   'mic-off': MicOff, pause: Pause, play: Play, plus: Plus, radio: Radio, reply: Reply, replay: RotateCcw,
   search: Search, send: Send, settings: Settings, share: Share2, prev: SkipBack, next: SkipForward,

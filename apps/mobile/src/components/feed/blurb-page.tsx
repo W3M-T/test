@@ -1,7 +1,8 @@
 /**
  * One full-screen pod, laid out like poddn.com/listen: topic-tinted aurora behind, the voice orb
  * in the middle, the glass card at the bottom and the action rail on the right.
- * Swipe for the next voice. Double-tap anywhere off the card to like (an app extra).
+ * Swipe for the next voice. Double-tap anywhere off the card to like (an app extra). Hold a finger
+ * on the pod (the orb or the card) to hear it at 2× until you let go; only the waveform moves time.
  */
 import type { BlurbCard } from '@poddn/core';
 import { memo, useEffect, useRef, useState } from 'react';
@@ -11,6 +12,7 @@ import { Aurora } from '@/components/ui/aurora';
 import { Icon } from '@/components/ui/icon';
 import { SiteIcon } from '@/components/ui/site-icons';
 import { useActions } from '@/hooks/use-actions';
+import { useHoldToSpeed } from '@/hooks/use-hold-to-speed';
 import { useSafety } from '@/hooks/use-safety';
 import { useCardView } from '@/lib/card-store';
 import { usePlayer, usePlayerControls } from '@/providers/player';
@@ -18,6 +20,7 @@ import { useSession } from '@/providers/session';
 import { colors, fonts } from '@/theme';
 import { ActionRail, railButtons, railHeight, railSizeFor } from './action-rail';
 import { PodCard } from './pod-card';
+import { SpeedPill } from './speed-pill';
 import { VoiceOrb } from './voice-orb';
 
 /** Room the feed header (tabs and the category row) takes below the safe area. */
@@ -55,6 +58,7 @@ export const BlurbPage = memo(function BlurbPage({
   const mine = card.viewer.is_author || (!!profile && card.author.id === profile.id);
   const anonymous = card.is_anonymous && !mine;
   const compact = height < 740;
+  const hold = useHoldToSpeed({ enabled: active, playing });
 
   // The rail runs from just above the tab bar up to the category row; on short phones its
   // bubbles shrink to fit, and on very short ones it folds into the card as a row.
@@ -109,6 +113,7 @@ export const BlurbPage = memo(function BlurbPage({
           style={styles.orbWrap}
           onLayout={(e) => setOrbRoom(Math.min(e.nativeEvent.layout.height, e.nativeEvent.layout.width))}
           onPress={onSurfacePress}
+          {...hold.pressProps}
           accessibilityRole="button"
           accessibilityLabel={playing ? 'Pause' : 'Play'}
           accessibilityHint="Double tap quickly to like"
@@ -120,6 +125,7 @@ export const BlurbPage = memo(function BlurbPage({
               <Text style={styles.narratingText}>Announcing…</Text>
             </Animated.View>
           )}
+          <SpeedPill visible={hold.holding} />
           {burst > 0 && (
             <Animated.View key={burst} entering={ZoomIn.springify().damping(9)} exiting={FadeOut.duration(500)} style={styles.burst} pointerEvents="none">
               <BurstHeart onDone={() => setBurst(0)} />
@@ -135,6 +141,7 @@ export const BlurbPage = memo(function BlurbPage({
           compact={compact}
           onToggle={toggle}
           onSeek={active ? (f) => controls.seek(f * durationMs) : undefined}
+          hold={hold.pressProps}
           style={railLayout === 'column' && styles.cardBesideRail}
         >
           {railLayout === 'row' && rail('row')}

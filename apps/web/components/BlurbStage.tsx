@@ -6,9 +6,11 @@ import { useEffect, useRef, useState } from 'react';
 import { resolveAudioUrl } from '@/lib/audio';
 import { loginHref } from '@/lib/auth';
 import { setFollow } from '@/lib/client-data';
+import { useHoldToSpeed } from '@/lib/use-hold-to-speed';
 import { usePlayback } from '@/lib/use-playback';
 import { useViewerPod } from '@/lib/use-viewer';
 import { GlassCard } from './BlurbCardView';
+import { HoldSpeedPill } from './HoldSpeedPill';
 import { ampAt, Aurora, topicHue, VoiceOrb } from './Visuals';
 
 /** A single playable blurb on its glass stage (landing hero, share page). */
@@ -26,7 +28,9 @@ export function BlurbStage({ blurb: served, badge, orbSize = 220 }: { blurb: Blu
     setViewerState(mine.viewer);
     if (!touched.current) setFollowing(mine.viewer.following);
   }, [mine]);
-  const { state, load, toggle, seek } = usePlayback();
+  const { state, load, toggle, seek, play, pause, setRate } = usePlayback();
+  // Hold the orb or the card (not its buttons or waveform) for 2× until release, once it's loaded.
+  const hold = useHoldToSpeed({ enabled: loaded, playing: state.playing, rate: 1, setRate, play, pause });
   const hue = topicHue(blurb.topic);
   const progress = blurb.duration_ms > 0 ? state.timeMs / blurb.duration_ms : 0;
   const anonymous = blurb.is_anonymous && !blurb.viewer.is_author;
@@ -46,7 +50,8 @@ export function BlurbStage({ blurb: served, badge, orbSize = 220 }: { blurb: Blu
           <span className="pill"><span className="live-dot" />{badge}</span>
         </div>
       )}
-      <div className="stage-inner">
+      <div className="stage-inner hold-zone" {...hold.handlers}>
+        <HoldSpeedPill holding={hold.holding} />
         <div className="orb-wrap">
           <VoiceOrb amp={ampAt(blurb.waveform, progress, state.playing)} hue={hue} label={anonymous ? '' : blurb.author.handle} size={orbSize} anonymous={anonymous} photo={blurb.author.avatar_url} />
         </div>

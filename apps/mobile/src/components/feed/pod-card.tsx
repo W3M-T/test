@@ -5,7 +5,7 @@
 import { formatDuration, getTopic, timeAgo, topicColor, type BlurbCard, nameOf } from '@poddn/core';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { Avatar } from '@/components/ui/avatar';
 import { Glass } from '@/components/ui/glass';
 import { Icon } from '@/components/ui/icon';
@@ -25,7 +25,7 @@ export const STATUS_LABEL: Record<string, string> = {
 };
 
 export function PodCard({
-  card, positionMs, durationMs, playing, compact = false, onToggle, onSeek, style, children,
+  card, positionMs, durationMs, playing, compact = false, onToggle, onSeek, hold, style, children,
 }: {
   card: BlurbCard;
   positionMs: number;
@@ -34,6 +34,8 @@ export function PodCard({
   compact?: boolean;
   onToggle: () => void;
   onSeek?: (fraction: number) => void;
+  /** Hold-to-speed press handlers (useHoldToSpeed): holding the card anywhere but its buttons and waveform. */
+  hold?: Pick<PressableProps, 'delayLongPress' | 'onLongPress' | 'onPressOut'>;
   style?: StyleProp<ViewStyle>;
   /** Under the play row (the folded action rail on short phones). */
   children?: ReactNode;
@@ -46,8 +48,8 @@ export function PodCard({
   const anonymous = card.is_anonymous && !mine;
   const progress = durationMs > 0 ? Math.min(1, positionMs / durationMs) : 0;
 
-  return (
-    <Glass style={[styles.card, style]} intensity={45}>
+  const glass = (
+    <Glass style={[styles.card, !hold && style]} intensity={45}>
       <View style={styles.authorRow}>
         <Pressable
           onPress={() => !anonymous && actions.openAuthor(card)}
@@ -142,6 +144,7 @@ export function PodCard({
       {children}
     </Glass>
   );
+  return hold ? <Pressable style={style} accessible={false} {...hold}>{glass}</Pressable> : glass;
 }
 
 const styles = StyleSheet.create({

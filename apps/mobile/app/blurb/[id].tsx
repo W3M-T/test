@@ -10,6 +10,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Conversation, threadKey } from '@/components/conversation';
 import { PodCard } from '@/components/feed/pod-card';
+import { SpeedPill } from '@/components/feed/speed-pill';
 import { VoiceOrb } from '@/components/feed/voice-orb';
 import { Aurora } from '@/components/ui/aurora';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -17,6 +18,7 @@ import { Glass } from '@/components/ui/glass';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { SiteIcon } from '@/components/ui/site-icons';
 import { useActions } from '@/hooks/use-actions';
+import { useHoldToSpeed } from '@/hooks/use-hold-to-speed';
 import { useSafety } from '@/hooks/use-safety';
 import { getApi } from '@/lib/api';
 import { mergeCard, useCardViewOrNull } from '@/lib/card-store';
@@ -42,6 +44,9 @@ export default function BlurbDetail() {
   const key = threadKey(id);
   const view = useCardViewOrNull(blurb.data);
   const [open, setOpen] = useState(false);
+  // Hold the orb or the card for 2× (hooks run before the loading/empty returns below).
+  const holdOn = !!blurb.data && player.queueKey === key && player.current?.id === blurb.data.id;
+  const hold = useHoldToSpeed({ enabled: holdOn, playing: holdOn && player.playing });
 
   // Conversation mode: the original, then every voice reply, back to back.
   useEffect(() => {
@@ -92,8 +97,9 @@ export default function BlurbDetail() {
         <View style={styles.stage}>
           <Aurora topic={b.topic} active={playing} />
           <View style={styles.stageInner}>
-            <Pressable onPress={toggle} style={styles.orbWrap} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'}>
+            <Pressable onPress={toggle} {...hold.pressProps} style={styles.orbWrap} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'}>
               <VoiceOrb author={b.author} topic={b.topic} level={level} playing={playing} anonymous={b.is_anonymous && !mine} size={200} />
+              <SpeedPill visible={hold.holding} />
             </Pressable>
             <PodCard
               card={b}
@@ -102,6 +108,7 @@ export default function BlurbDetail() {
               playing={playing}
               onToggle={toggle}
               onSeek={active ? (f) => controls.seek(f * durationMs) : undefined}
+              hold={hold.pressProps}
               style={{ alignSelf: 'stretch' }}
             />
           </View>
