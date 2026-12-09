@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { JsonLd } from '@/components/JsonLd';
 import { AppOpen } from '@/components/AppOpen';
 import { publicEnv } from '@/lib/env';
-import { organizationJsonLd, SITE_DESCRIPTION } from '@/lib/seo';
+import { OG_BASE, organizationJsonLd, SITE_DESCRIPTION, siteVerification, TWITTER_BASE } from '@/lib/seo';
 import './globals.css';
 
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
@@ -16,8 +16,12 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   applicationName: BRAND.name,
   appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: 'black-translucent' },
-  openGraph: { siteName: BRAND.name, type: 'website', locale: 'en_US' },
-  twitter: { card: 'summary_large_image' },
+  openGraph: OG_BASE,
+  twitter: TWITTER_BASE,
+  // Let search and answer engines show full snippets and large image previews. Pages that set
+  // their own `robots` (sign-in, settings, the consoles) replace this and stay out of the index.
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-snippet': -1, 'max-image-preview': 'large', 'max-video-preview': -1 } },
+  verification: siteVerification(),
 };
 
 export const viewport: Viewport = {

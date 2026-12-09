@@ -6,8 +6,8 @@ import { getReadStore } from '@/lib/store';
 export const revalidate = 3600;
 
 const LAUNCH = '2026-12-04';
-/** Home and hub were rewritten for parents. */
-const PARENTS = '2026-12-06';
+/** Home and hub last changed: they link the roundups and the newer comparisons. */
+const PARENTS = '2026-12-09';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const fixed: MetadataRoute.Sitemap = [

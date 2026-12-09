@@ -9,7 +9,7 @@ import { PHOTOS } from '@/components/marketing/photos';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 import { Aurora } from '@/components/Visuals';
 import { HUB_PATH, marketingPageOrThrow, pagesIn } from '@/lib/marketing';
-import { homeJsonLd, SITE_DESCRIPTION } from '@/lib/seo';
+import { homeJsonLd, OG_BASE, SITE_DESCRIPTION, TWITTER_BASE } from '@/lib/seo';
 
 const HOME_TITLE = `${BRAND.name}: The Voice Network for Every Kind of Parent`;
 
@@ -17,8 +17,8 @@ export const metadata: Metadata = {
   title: { absolute: HOME_TITLE },
   description: SITE_DESCRIPTION,
   alternates: { canonical: '/' },
-  openGraph: { url: '/', title: HOME_TITLE, description: SITE_DESCRIPTION },
-  twitter: { title: HOME_TITLE, description: SITE_DESCRIPTION },
+  openGraph: { ...OG_BASE, url: '/', title: HOME_TITLE, description: SITE_DESCRIPTION },
+  twitter: { ...TWITTER_BASE, title: HOME_TITLE, description: SITE_DESCRIPTION },
 };
 
 /** Illustrative pods for the hero (labelled as examples on the page; not real posts). */
@@ -235,6 +235,11 @@ export default function Home() {
               <span>How {BRAND.name} compares:</span>
               {pagesIn('vs').map((p) => <Link key={p.path} href={p.path} className="pill">{p.nav}</Link>)}
               <Link href={HUB_PATH} className="l-link">All the reasons <ArrowRightIcon size={16} /></Link>
+            </nav>
+            <nav className="l-compare l-guides" aria-label="Guides">
+              <span>Guides:</span>
+              <Link href="/what-is-poddn" className="pill">What is {BRAND.name}?</Link>
+              {pagesIn('best').map((p) => <Link key={p.path} href={p.path} className="pill">{p.nav}</Link>)}
             </nav>
           </div>
         </section>

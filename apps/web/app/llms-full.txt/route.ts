@@ -12,6 +12,8 @@ export function GET() {
     `> ${SITE_DESCRIPTION}`,
     '',
     ...MARKETING_PAGES.flatMap((p) => [`Source: ${absoluteUrl(p.path)} (updated ${p.updated})`, '', pageAsText(p), '---', '']),
-  ].join('\n');
+  ].join('\n')
+    // Links inside the copy are site paths; a reader of this file needs whole URLs.
+    .replace(/\]\(\//g, `](${absoluteUrl()}/`);
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
 }

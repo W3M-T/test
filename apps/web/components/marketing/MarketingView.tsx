@@ -1,11 +1,11 @@
-import { BRAND, brandHue, tagLabel } from '@poddn/core';
+import { BRAND, brandHue, SUPPORT_EMAIL, tagLabel } from '@poddn/core';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRightIcon } from '@/components/Icons';
 import { JsonLd } from '@/components/JsonLd';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 import { Aurora } from '@/components/Visuals';
-import { HUB_PATH, marketingPage, type Block, type MarketingPage } from '@/lib/marketing';
+import { HUB_PATH, marketingPage, richParts, type Block, type MarketingPage, type Pick } from '@/lib/marketing';
 import { marketingJsonLd } from '@/lib/seo';
 import { PHOTOS } from './photos';
 
@@ -27,6 +27,53 @@ function TagLinks({ tags }: { tags: string[] }) {
       <span>Hear it now:</span>
       {tags.map((t) => <Link key={t} href={`/listen?tag=${t}`} className="pill">{tagLabel(t)}</Link>)}
     </nav>
+  );
+}
+
+/** Rich text: `[label](/path)` links (site paths stay in the app, others open in a new tab) and `**bold**`. */
+function Rich({ text }: { text: string }) {
+  return (
+    <>
+      {richParts(text).map((p, i) =>
+        p.href ? (
+          p.href.startsWith('/') ? <Link key={i} href={p.href}>{p.text}</Link> : <a key={i} href={p.href} target="_blank" rel="noopener noreferrer">{p.text}</a>
+        ) : p.bold ? <strong key={i}>{p.text}</strong> : p.text,
+      )}
+    </>
+  );
+}
+
+const fullDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+/** One roundup entry: what it is, what it's good at, where it falls short, the facts. */
+function PickView({ pick, n }: { pick: Pick; n: number }) {
+  return (
+    <li className={`m-pick${pick.us ? ' us' : ''}`} id={pick.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}>
+      <div className="m-pick-head">
+        <span className="n" aria-hidden>{String(n).padStart(2, '0')}</span>
+        <div>
+          <h3>{pick.name}{pick.us && <span className="pill">Ours</span>}</h3>
+          <p className="best">{pick.best}</p>
+        </div>
+      </div>
+      {pick.body.map((p) => <p key={p}><Rich text={p} /></p>)}
+      <div className="m-pick-cols">
+        <div>
+          <h4>What’s good</h4>
+          <ul className="good">{pick.good.map((g) => <li key={g}>{g}</li>)}</ul>
+        </div>
+        <div>
+          <h4>What’s not</h4>
+          <ul className="weak">{pick.weak.map((w) => <li key={w}>{w}</li>)}</ul>
+        </div>
+      </div>
+      <dl className="m-pick-facts">
+        {pick.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+      {pick.us
+        ? <Link href="/listen" className="l-link">Hear it for yourself <ArrowRightIcon size={16} /></Link>
+        : pick.url && <a href={pick.url} className="l-link" target="_blank" rel="noopener noreferrer">Visit {pick.name} <ArrowRightIcon size={16} /></a>}
+    </li>
   );
 }
 
@@ -71,6 +118,47 @@ function BlockView({ block }: { block: Block }) {
               <li key={t}><span className="n" aria-hidden>{String(i + 1).padStart(2, '0')}</span><div><h3>{t}</h3><p>{d}</p></div></li>
             ))}
           </ol>
+        </section>
+      );
+    case 'prose':
+      return (
+        <section className="m-block m-prose">
+          {block.eyebrow && <span className="eyebrow">{block.eyebrow}</span>}
+          <h2>{block.title}</h2>
+          {block.paras.map((p) => <p key={p}><Rich text={p} /></p>)}
+        </section>
+      );
+    case 'picks':
+      return (
+        <section className="m-block">
+          <h2>{block.title}</h2>
+          {block.intro && <p className="m-intro"><Rich text={block.intro} /></p>}
+          <ol className="m-picks">
+            {block.items.map((it, i) => <PickView key={it.name} pick={it} n={i + 1} />)}
+          </ol>
+        </section>
+      );
+    case 'matrix':
+      return (
+        <section className="m-block">
+          <h2>{block.title}</h2>
+          <div className="m-compare m-matrix" role="region" aria-label={block.title} tabIndex={0}>
+            <table>
+              <thead>
+                <tr>
+                  {block.cols.map((c, i) => (
+                    <th key={i} scope="col" className={i === 1 ? 'us' : undefined}>{c || <span className="sr-only">Feature</span>}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {block.rows.map(([k, ...cells]) => (
+                  <tr key={k}><th scope="row">{k}</th>{cells.map((c, i) => <td key={i} className={i === 0 ? 'us' : undefined}>{c}</td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {block.note && <p className="m-note"><Rich text={block.note} /></p>}
         </section>
       );
     case 'story':
@@ -120,6 +208,13 @@ export function MarketingView({ page }: { page: MarketingPage }) {
             <p>{page.answer}</p>
           </aside>
 
+          {page.byline && (
+            <p className="m-byline">
+              <span>By {page.byline} · <time dateTime={page.updated}>Updated {fullDate(page.updated)}</time></span>
+              {page.disclosure && <span className="disclosure">{page.disclosure}</span>}
+            </p>
+          )}
+
           {page.blocks.map((b, i) => <BlockView key={i} block={b} />)}
 
           <section className="m-block">
@@ -130,6 +225,19 @@ export function MarketingView({ page }: { page: MarketingPage }) {
               ))}
             </div>
           </section>
+
+          {page.sources?.length ? (
+            <section className="m-block m-sources">
+              <h2>Where the facts come from</h2>
+              <p>
+                What we say about other products comes from their own listings and sites{page.checked ? `, last checked on ${page.checked}` : ''}. Apps change, so if something here is out of date, tell us at{' '}
+                <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> and we’ll fix it.
+              </p>
+              <ul>
+                {page.sources.map(([label, url]) => <li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{label}</a></li>)}
+              </ul>
+            </section>
+          ) : null}
 
           {related.length > 0 && (
             <nav className="m-block" aria-label="Keep reading">
@@ -156,7 +264,7 @@ export function MarketingView({ page }: { page: MarketingPage }) {
           </div>
 
           <p className="m-meta">
-            Updated {new Date(`${page.updated}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })}
+            <time dateTime={page.updated}>Updated {fullDate(page.updated)}</time>
             {page.them && <> · {page.them} {page.them.includes(' and ') ? 'are trademarks of their respective owners' : 'is a trademark of its owner'}. {BRAND.name} is not affiliated with or endorsed by them; comparisons reflect publicly available features at the time of writing.</>}
           </p>
         </div>
