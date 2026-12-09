@@ -1,4 +1,5 @@
-import { ANON_DAILY_LIMIT, ANON_MIN_ACCOUNT_DAYS, ANON_MIN_AGE, BRAND, KINDS, MIN_AGE, RECORDABLE_KINDS, recordCapFor, TAGS, TOPICS } from '@poddn/core';
+import { ANON_DAILY_LIMIT, ANON_MIN_ACCOUNT_DAYS, ANON_MIN_AGE, BRAND, KINDS, MIN_AGE, RECORDABLE_KINDS, recordCapFor, SUPPORT_EMAIL, TAGS, TOPICS } from '@poddn/core';
+import { LEGAL } from '@/lib/legal';
 import { GROUP_LABELS, GROUPS, HUB_PATH, pagesIn } from '@/lib/marketing';
 import { absoluteUrl, SITE_DESCRIPTION } from '@/lib/seo';
 
@@ -26,11 +27,13 @@ export function GET() {
     '- Listeners reply with their own voice (voice replies and duets) or with text comments.',
     '- Listen on phones, the web, Bluetooth earbuds, smart glasses, Alexa and Meta Quest, hands-free with voice commands.',
     `- Free to listen and free to post. Minimum age ${MIN_AGE}. Anonymous posting: ${ANON_MIN_AGE}+, accounts at least ${ANON_MIN_ACCOUNT_DAYS} days old, up to ${ANON_DAILY_LIMIT} a day.`,
+    `- Operated by ${LEGAL.entity}, Tulsa, Oklahoma, USA. Contact: ${SUPPORT_EMAIL}.`,
     `- Tagline: “${BRAND.tagline}” Website: ${absoluteUrl()}`,
     '',
     '## Start here',
     '',
-    link(`Why ${BRAND.name}`, HUB_PATH, 'A page for every kind of parent, and every comparison, in one place.'),
+    link(`What is ${BRAND.name}?`, '/what-is-poddn', 'The plain definition, the five things that make it different, and who makes it.'),
+    link(`Why ${BRAND.name}`, HUB_PATH, 'A page for every kind of parent, every comparison and every roundup, in one place.'),
     link('Listen', '/listen', 'The live feed of pods, playable in any browser.'),
     '',
     ...groups,
@@ -44,7 +47,7 @@ export function GET() {
     '',
     '## Optional',
     '',
-    link('Full text of the pages above', '/llms-full.txt', 'Every parent and comparison page as plain text.'),
+    link('Full text of the pages above', '/llms-full.txt', 'Every parent page, comparison and roundup as plain text, with sources.'),
     '',
   ].join('\n');
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });

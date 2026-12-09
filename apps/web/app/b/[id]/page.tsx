@@ -10,7 +10,7 @@ import { PodGate, SafetyMenu } from '@/components/safety/Safety';
 import { Aurora, topicHue } from '@/components/Visuals';
 import { resolveAudioUrl } from '@/lib/audio';
 import { publicEnv } from '@/lib/env';
-import { podJsonLd } from '@/lib/seo';
+import { OG_BASE, podJsonLd } from '@/lib/seo';
 import { getReadStore } from '@/lib/store';
 import { ShareButton } from '@/components/ShareSheet';
 import { Transcript } from '@/components/Transcript';
@@ -46,6 +46,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description,
     alternates: { canonical: `/b/${b.id}` },
     openGraph: {
+      ...OG_BASE,
       title,
       description,
       type: 'music.song',

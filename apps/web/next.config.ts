@@ -7,9 +7,10 @@ import type { NextConfig } from 'next';
  */
 export const RETIRED_PAGES: [source: string, destination: string][] = [
   ['/vs/x', '/vs/facebook-groups'],
-  ['/vs/clubhouse', '/vs/podcasts'],
-  ['/micro-podcasting', '/vs/podcasts'],
-  ['/why-micro-podcasting-now', '/why-poddn'],
+  // The micro-podcasting roundup covers all three of these (Clubhouse included).
+  ['/vs/clubhouse', '/best/micro-podcasting-apps'],
+  ['/micro-podcasting', '/best/micro-podcasting-apps'],
+  ['/why-micro-podcasting-now', '/best/micro-podcasting-apps'],
   ['/for/founders', '/why-poddn'],
   ['/for/experts', '/not-an-influencer'],
   ['/for/sports-fans', '/for/dads'],

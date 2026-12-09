@@ -1,20 +1,49 @@
 /**
- * Marketing pages: who Poddn is for (every kind of parent), how it compares, and why voice. Content
- * lives here as data so the pages, sitemap, llms.txt, JSON-LD and OG images all read one source.
+ * Marketing pages: who Poddn is for (every kind of parent), how it compares, roundups, and why
+ * voice. Content lives here (and in marketing-guides.ts) as data so the pages, sitemap, llms.txt,
+ * JSON-LD and OG images all read one source.
  * Facts must match the product: pod lengths (formats.ts), categories and parent tags (topics.ts),
  * follower count not ranked (ranking.ts), age and anonymous rules (safety.ts).
+ * Facts about other products must come from their own listing or site, be listed in `sources`,
+ * and carry the date they were checked (`checked`). Never state what you could not confirm.
  */
+import { GUIDE_PAGES } from './marketing-guides';
 
 export type PhotoKey =
   | 'night' | 'stroller' | 'porch' | 'pickup' | 'stairs' | 'bench' | 'backyard'
   | 'laundromat' | 'couch' | 'homework' | 'stove' | 'playground' | 'kitchen';
-export type Group = 'for' | 'vs' | 'why';
+export type Group = 'for' | 'vs' | 'best' | 'why';
 
+/**
+ * One entry in a roundup (`picks`). `good` and `weak` are both required: a roundup that only
+ * praises isn't one. Poddn's own entry sets `us` and has no `url`.
+ */
+export interface Pick {
+  name: string;
+  /** The product's own site or store listing. */
+  url?: string;
+  /** "Best for …" */
+  best: string;
+  body: string[];
+  good: string[];
+  weak: string[];
+  facts: [string, string][];
+  us?: boolean;
+}
+
+/**
+ * `prose` paragraphs, pick bodies and matrix notes are rich text: `[label](/path)` links and
+ * `**bold**`. Everything else is plain.
+ */
 export type Block =
   | { type: 'compare'; title: string; them: string; rows: [string, string, string][] }
   | { type: 'points'; eyebrow?: string; title: string; items: [string, string][] }
   | { type: 'ranked'; title: string; items: [string, string][] }
   | { type: 'story'; title: string; paras: string[] }
+  | { type: 'prose'; eyebrow?: string; title: string; paras: string[] }
+  | { type: 'picks'; title: string; intro?: string; items: Pick[] }
+  /** Several products side by side. `cols[0]` labels the row headers; Poddn is `cols[1]`. */
+  | { type: 'matrix'; title: string; cols: string[]; rows: string[][]; note?: string }
   | { type: 'line'; text: string; em: string };
 
 export interface MarketingPage {
@@ -37,12 +66,25 @@ export interface MarketingPage {
   blocks: Block[];
   faq: [string, string][];
   related: string[];
-  /** Comparison pages name another product: show the trademark notice. */
+  /** Pages that name other products: show the trademark notice. */
   them?: string;
+  /** Roundups say who wrote them and that Poddn is one of the entries. */
+  byline?: string;
+  disclosure?: string;
+  /** The day facts about other products were last checked against `sources`. */
+  checked?: string;
+  /** Where the facts about other products come from. */
+  sources?: [label: string, url: string][];
+  /** First published (defaults to `updated`). */
+  published?: string;
   updated: string;
 }
 
-const UPDATED = '2026-12-06';
+/** When the parent pages first went live, and when they last changed. */
+export const PARENTS_LAUNCH = '2026-12-06';
+const UPDATED = PARENTS_LAUNCH;
+/** Pages that gained an honest “when the other one is better” section. */
+const REVISED = '2026-12-09';
 
 const FREE: [string, string] = ['Is Poddn free?', 'Yes. Listening and posting are free.'];
 const ANON: [string, string] = [
@@ -50,7 +92,7 @@ const ANON: [string, string] = [
   'Adults 18+ with accounts at least 3 days old can post up to 3 anonymous pods a day. Moderators can still see who posted, so the rules still apply.',
 ];
 
-export const MARKETING_PAGES: MarketingPage[] = [
+const CORE_PAGES: MarketingPage[] = [
   // ------------------------------------------------------------------ every kind of parent
   {
     path: '/for/moms',
@@ -94,7 +136,7 @@ export const MARKETING_PAGES: MarketingPage[] = [
       ANON,
       FREE,
     ],
-    related: ['/for/dads', '/for/single-parents', '/vs/tiktok'],
+    related: ['/for/dads', '/for/single-parents', '/vs/peanut'],
     updated: UPDATED,
   },
   {
@@ -139,7 +181,7 @@ export const MARKETING_PAGES: MarketingPage[] = [
       ['Do I need to show my face?', 'No. There is no camera in Poddn. Only your @username is shown.'],
       FREE,
     ],
-    related: ['/for/moms', '/for/step-parents', '/screen-free-social'],
+    related: ['/for/moms', '/for/step-parents', '/best/apps-for-parents-to-talk'],
     updated: UPDATED,
   },
   {
@@ -405,6 +447,14 @@ export const MARKETING_PAGES: MarketingPage[] = [
           ['Your honesty.', 'It’s easier to say the hard stuff when nobody’s filming.'],
         ],
       },
+      {
+        type: 'prose',
+        title: 'When TikTok is the better pick',
+        paras: [
+          'If you like making videos, TikTok is the better tool, and we’d never tell you otherwise. It’s where the parenting jokes, the lunchbox ideas and the how-to-swaddle clips live, and some things really are easier to show than to say.',
+          'Poddn is for the other stuff. The things you’d say to a friend in the car, where a camera would only get in the way and your kid’s face has no business being involved. You can keep watching TikTok and still want a place like that.',
+        ],
+      },
       { type: 'line', text: 'Their childhood isn’t content.', em: 'Your voice is enough.' },
     ],
     faq: [
@@ -413,9 +463,10 @@ export const MARKETING_PAGES: MarketingPage[] = [
       ['Can I share a pod on TikTok or Instagram?', 'Yes. Any public pod can be shared as a captioned vertical video. It shows the pod’s title, captions and waveform, never a face.'],
       FREE,
     ],
-    related: ['/vs/facebook-groups', '/vs/podcasts', '/not-an-influencer'],
+    related: ['/vs/facebook-groups', '/best/apps-for-parents-to-talk', '/not-an-influencer'],
     them: 'TikTok',
-    updated: UPDATED,
+    published: PARENTS_LAUNCH,
+    updated: REVISED,
   },
   {
     path: '/vs/facebook-groups',
@@ -452,6 +503,14 @@ export const MARKETING_PAGES: MarketingPage[] = [
           ['Less scrolling, more listening.', 'Pods play back to back while you get on with your day.'],
         ],
       },
+      {
+        type: 'prose',
+        title: 'When a Facebook group is the better pick',
+        paras: [
+          'For anything local, stay where you are. The town parents’ group knows which daycare has a spot and who’s giving away a crib. Poddn can’t tell you either of those things, because it isn’t organized by place.',
+          'Poddn is for the conversations that don’t belong next to your real name and your neighbors: the doubt, the bad day, the win that would sound like bragging. Different rooms for different talk. There are more options in our [roundup of places parents talk](/best/apps-for-parents-to-talk).',
+        ],
+      },
       { type: 'line', text: 'Same questions.', em: 'Real voices.' },
     ],
     faq: [
@@ -460,9 +519,10 @@ export const MARKETING_PAGES: MarketingPage[] = [
       ['Is my real name shown?', 'No. People on Poddn are shown by @username only.'],
       FREE,
     ],
-    related: ['/vs/tiktok', '/public-voice-notes', '/for/moms'],
+    related: ['/vs/reddit', '/vs/peanut', '/public-voice-notes'],
     them: 'Facebook',
-    updated: UPDATED,
+    published: PARENTS_LAUNCH,
+    updated: REVISED,
   },
   {
     path: '/vs/podcasts',
@@ -499,6 +559,14 @@ export const MARKETING_PAGES: MarketingPage[] = [
           ['Your turn to talk.', 'Hear something you relate to? Reply with your own voice.'],
         ],
       },
+      {
+        type: 'prose',
+        title: 'When a podcast is the better pick',
+        paras: [
+          'When you want an expert and an hour. A good parenting podcast gives you someone who has thought about one problem for twenty years, and a long drive to take it in. Pods can’t do depth like that, and they aren’t trying to.',
+          'Pods are for the minute in between: one parent, one thought, and the chance to answer back. If you’re wondering where short audio fits in general, we looked at [the micro-podcasting apps that are still around](/best/micro-podcasting-apps).',
+        ],
+      },
       { type: 'line', text: 'You don’t need a show.', em: 'You need a minute.' },
     ],
     faq: [
@@ -507,8 +575,9 @@ export const MARKETING_PAGES: MarketingPage[] = [
       ['Can parenting podcasters use Poddn?', 'Yes. Pods are a quick way to test an idea between episodes and hear what parents think.'],
       FREE,
     ],
-    related: ['/vs/facebook-groups', '/vs/tiktok', '/screen-free-social'],
-    updated: UPDATED,
+    related: ['/best/micro-podcasting-apps', '/vs/tiktok', '/screen-free-social'],
+    published: PARENTS_LAUNCH,
+    updated: REVISED,
   },
 
   // ------------------------------------------------------------------ why voice
@@ -636,14 +705,18 @@ export const MARKETING_PAGES: MarketingPage[] = [
   },
 ];
 
+/** Every page, in hub and footer order within its group. */
+export const MARKETING_PAGES: MarketingPage[] = [...CORE_PAGES, ...GUIDE_PAGES];
+
 export const HUB_PATH = '/why-poddn';
 
 /** Hub, llms.txt and footer order. */
-export const GROUPS: Group[] = ['for', 'vs', 'why'];
+export const GROUPS: Group[] = ['for', 'vs', 'best', 'why'];
 
 export const GROUP_LABELS: Record<Group, string> = {
   for: 'For every kind of parent',
   vs: 'Poddn vs. everything else',
+  best: 'Honest roundups',
   why: 'Why voice',
 };
 
@@ -661,25 +734,74 @@ export function pagesIn(group: Group): MarketingPage[] {
   return MARKETING_PAGES.filter((p) => p.group === group);
 }
 
-/** Slugs for a `/vs/[slug]` or `/for/[slug]` route. */
-export function slugsIn(group: 'vs' | 'for'): { slug: string }[] {
+/** Slugs for a `/vs/[slug]`, `/for/[slug]` or `/best/[slug]` route. */
+export function slugsIn(group: 'vs' | 'for' | 'best'): { slug: string }[] {
   return pagesIn(group).map((p) => ({ slug: p.path.split('/').pop()! }));
 }
 
-/** Plain-text rendering of a page (llms-full.txt). */
+/** The roundup entries on a page, in order (ItemList JSON-LD). */
+export function picksOf(p: MarketingPage): Pick[] {
+  return p.blocks.flatMap((b) => (b.type === 'picks' ? b.items : []));
+}
+
+const RICH = /\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*/g;
+
+export type RichPart = { text: string; href?: string; bold?: boolean };
+
+/** Split rich text into plain runs, links and bold runs. */
+export function richParts(input: string): RichPart[] {
+  const out: RichPart[] = [];
+  let last = 0;
+  for (const m of input.matchAll(RICH)) {
+    if (m.index > last) out.push({ text: input.slice(last, m.index) });
+    out.push(m[1] !== undefined ? { text: m[1], href: m[2] } : { text: m[3]!, bold: true });
+    last = m.index + m[0].length;
+  }
+  if (last < input.length) out.push({ text: input.slice(last) });
+  return out;
+}
+
+/** Rich text with the markup removed (JSON-LD, word counts). */
+export function plainText(input: string): string {
+  return richParts(input).map((p) => p.text).join('');
+}
+
+/** Site paths a page links to from inside its copy. */
+export function inlineLinks(p: MarketingPage): string[] {
+  const texts = p.blocks.flatMap((b) =>
+    b.type === 'prose' ? b.paras : b.type === 'picks' ? [b.intro ?? '', ...b.items.flatMap((i) => i.body)] : b.type === 'matrix' ? [b.note ?? ''] : [],
+  );
+  return texts.flatMap((t) => richParts(t).flatMap((x) => (x.href?.startsWith('/') ? [x.href] : [])));
+}
+
+/** Plain-text rendering of a page (llms-full.txt). Rich text stays as Markdown. */
 export function pageAsText(p: MarketingPage): string {
   const out: string[] = [`# ${p.h1.join(' ')}`, '', p.lead, '', `In short: ${p.answer}`, ''];
+  if (p.byline) out.push(`By ${p.byline}.${p.disclosure ? ` ${p.disclosure}` : ''}${p.checked ? ` Facts about other products checked ${p.checked}.` : ''}`, '');
   for (const b of p.blocks) {
     if (b.type === 'compare') {
       out.push(`## ${b.title}`, '', `| | Poddn | ${b.them} |`, '| --- | --- | --- |', ...b.rows.map((r) => `| ${r.join(' | ')} |`), '');
+    } else if (b.type === 'matrix') {
+      out.push(`## ${b.title}`, '', `| ${b.cols.join(' | ')} |`, `| ${b.cols.map(() => '---').join(' | ')} |`, ...b.rows.map((r) => `| ${r.join(' | ')} |`), '');
+      if (b.note) out.push(b.note, '');
     } else if (b.type === 'points' || b.type === 'ranked') {
       out.push(`## ${b.title}`, '', ...b.items.map(([t, d], i) => `${b.type === 'ranked' ? `${i + 1}.` : '-'} ${t} ${d}`), '');
-    } else if (b.type === 'story') {
+    } else if (b.type === 'story' || b.type === 'prose') {
       out.push(`## ${b.title}`, '', ...b.paras.flatMap((x) => [x, '']));
+    } else if (b.type === 'picks') {
+      out.push(`## ${b.title}`, '');
+      if (b.intro) out.push(b.intro, '');
+      b.items.forEach((it, i) => {
+        out.push(`### ${i + 1}. ${it.name}: ${it.best}`, '', ...it.body.flatMap((x) => [x, '']));
+        out.push(`Good: ${it.good.join('; ')}.`, `Not so good: ${it.weak.join('; ')}.`, ...it.facts.map(([k, v]) => `${k}: ${v}.`));
+        if (it.url) out.push(`Link: ${it.url}`);
+        out.push('');
+      });
     } else {
       out.push(`> ${b.text} ${b.em}`, '');
     }
   }
   out.push('## FAQ', '', ...p.faq.flatMap(([q, a]) => [`**${q}** ${a}`, '']));
+  if (p.sources?.length) out.push('## Sources', '', ...p.sources.map(([label, url]) => `- ${label}: ${url}`), '');
   return out.join('\n');
 }

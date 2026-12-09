@@ -22,7 +22,7 @@ Next.js 16 (App Router, Turbopack) deployed on **Vercel**.
 | `/api/v1/*` | Device API — contract in `packages/core/src/api.ts` |
 | `/api/alexa` | Alexa custom skill endpoint — see `integrations/alexa` |
 | `/manifest.webmanifest`, `/sw.js` | PWA: installable from the Quest browser |
-| `/why-poddn`, `/vs/*`, `/for/*`, `/micro-podcasting`, … | Marketing pages (comparisons, use cases). Content is data in `lib/marketing.ts`; each page gets metadata, an OG image, Article + FAQ + breadcrumb JSON-LD |
+| `/why-poddn`, `/for/*`, `/vs/*`, `/best/*`, `/what-is-poddn`, … | Marketing pages: one per kind of parent, comparisons, roundups ("best apps for…") and the plain definition of Poddn. Content is data in `lib/marketing.ts` and `lib/marketing-guides.ts`; each page gets metadata, an OG image, and Article + FAQ + breadcrumb JSON-LD (roundups add an ItemList). Pages that name other products list their `sources` and the date the facts were `checked`: re-check and bump both when you edit one (`test/marketing.test.ts` holds the rules) |
 | `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/llms-full.txt` | Search and AI-crawler surfaces: private routes disallowed, AI crawlers named and allowed, sitemap includes marketing pages plus recent public pods and profiles |
 
 **Demo mode.** With no `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`, everything
@@ -55,6 +55,7 @@ npm run build -w @poddn/web
    | `SUPABASE_SERVICE_ROLE_KEY` | service role key — server only, never `NEXT_PUBLIC_`. **Required for sign-up, password reset and username login** |
    | `RESEND_API_KEY` | Resend API key with sending access — **required** to send sign-up and reset emails |
    | `EMAIL_FROM` | optional, default `Poddn <login@poddn.com>` (the domain must be verified in Resend) |
+   | `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` | optional: the ownership codes from Google Search Console ("HTML tag" method) and Bing Webmaster Tools. Each becomes a `<meta>` tag on every page; skip them if you verify by DNS. After verifying, submit `/sitemap.xml` in both |
    | `ALEXA_SKILL_ID` | `amzn1.ask.skill.…` |
    | `ALEXA_VERIFY_SIGNATURE` | `true` (default in production) |
    | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | optional — forward server/browser errors to Sentry |

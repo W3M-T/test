@@ -8,8 +8,8 @@ import { getReadStore } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
-  title: 'Listen',
-  description: 'A feed of people talking. Hear pods from real people, hands-free on any device: swipe, use your keyboard, a Quest controller, or your voice.',
+  title: 'Listen: Parents Talking, One Short Pod at a Time',
+  description: 'A feed of parents talking: vents, tips, wins, questions and the funny stuff, in short voice pods. Swipe, use your keyboard, a Quest controller or your voice.',
   alternates: { canonical: '/listen' },
 };
 
