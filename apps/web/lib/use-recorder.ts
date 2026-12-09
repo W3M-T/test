@@ -6,6 +6,7 @@
  */
 import { MIN_BLURB_MS } from '@poddn/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { appendDraftChunk, beginDraft, clearDraft, updateDraft } from './drafts';
 import { claimAudioFocus, releaseAudioFocus, type AudioOwner } from './use-playback';
 import { durationProblem, micError, pickMimeType } from './recording';
 
@@ -27,7 +28,11 @@ export function silenceReached(elapsedMs: number, quietForMs: number, silenceMs:
   return elapsedMs >= MIN_BLURB_MS && quietForMs >= silenceMs;
 }
 
-export function useRecorder({ maxMs, onTake }: { maxMs: number; onTake?: (take: Take) => void }) {
+/**
+ * `draftOwner`: keep the take in this browser as it's recorded, as a draft belonging to this
+ * account (lib/drafts.ts), so closing the page never loses it. /record only; replies don't.
+ */
+export function useRecorder({ maxMs, onTake, draftOwner = null }: { maxMs: number; onTake?: (take: Take) => void; draftOwner?: string | null }) {
   const [state, setState] = useState<RecorderState>('idle');
   const [elapsed, setElapsed] = useState(0);
   const [level, setLevel] = useState(0);
@@ -115,7 +120,15 @@ export function useRecorder({ maxMs, onTake }: { maxMs: number; onTake?: (take: 
       return false;
     }
     const chunks: Blob[] = [];
-    r.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    const id = crypto.randomUUID();
+    const type0 = r.mimeType || mime || 'audio/webm';
+    const draftUid = draftOwner;
+    if (draftUid) void beginDraft({ id, uid: draftUid, mime: type0 });
+    r.ondataavailable = (e) => {
+      if (!e.data.size) return;
+      chunks.push(e.data);
+      if (draftUid) void appendDraftChunk(id, chunks.length - 1, e.data, Math.min(performance.now() - startedAt.current, maxMs));
+    };
     r.onstop = () => {
       const durationMs = performance.now() - startedAt.current;
       releaseMic();
@@ -127,9 +140,10 @@ export function useRecorder({ maxMs, onTake }: { maxMs: number; onTake?: (take: 
       // full-length take, not a too-long one, so it's kept at the cap.
       const kept = Math.min(durationMs, maxMs);
       const problem = durationProblem(kept, maxMs);
-      if (problem) { setError(problem); setElapsed(0); return; }
+      if (problem) { setError(problem); setElapsed(0); if (draftUid) void clearDraft(); return; }
+      if (draftUid) void updateDraft(id, { status: 'take', durationMs: kept, mime: type });
       const blob = new Blob(chunks, { type });
-      const t: Take = { blob, url: URL.createObjectURL(blob), mime: type, durationMs: kept, id: crypto.randomUUID() };
+      const t: Take = { blob, url: URL.createObjectURL(blob), mime: type, durationMs: kept, id };
       setTake(t);
       onTakeRef.current?.(t);
     };
@@ -177,7 +191,14 @@ export function useRecorder({ maxMs, onTake }: { maxMs: number; onTake?: (take: 
     r.start(1000);
     setState('recording');
     return true;
-  }, [maxMs, releaseMic, setTake, stop]);
+  }, [maxMs, releaseMic, setTake, stop, draftOwner]);
+
+  /** Put a saved take back (a draft from earlier), ready to listen to and post. */
+  const restore = useCallback((t: Omit<Take, 'url'>) => {
+    setError(null);
+    setElapsed(0);
+    setTake({ ...t, url: URL.createObjectURL(t.blob) });
+  }, [setTake]);
 
   /** Throw the take away (Redo / Discard). */
   const discard = useCallback(() => {
@@ -186,5 +207,5 @@ export function useRecorder({ maxMs, onTake }: { maxMs: number; onTake?: (take: 
     setError(null);
   }, [setTake]);
 
-  return { state, elapsed, level, take, error, setError, start, stop, discard };
+  return { state, elapsed, level, take, error, setError, start, stop, discard, restore };
 }

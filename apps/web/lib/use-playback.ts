@@ -144,26 +144,36 @@ export function usePlayback(opts: {
     };
   }, [startLoop, startSimulated]);
 
-  const load = useCallback((src: string | null, durationMs: number, autoplay: boolean) => {
+  /** `startMs`: begin part-way in (picking up where you left off); from the start otherwise. */
+  const load = useCallback((src: string | null, durationMs: number, autoplay: boolean, startMs = 0) => {
     const a = audioRef.current;
     if (!a) return;
     stopLoop();
     a.pause();
+    const from = Math.max(0, Math.min(startMs, durationMs || startMs));
     sim.current = { on: false, base: 0, startedAt: null };
-    setState({ playing: false, timeMs: 0, durationMs, simulated: false, failed: false, src });
+    setState({ playing: false, timeMs: from, durationMs, simulated: false, failed: false, src });
     if (!src && !simulateRef.current) {
       setState((s) => ({ ...s, failed: true }));
       return;
     }
     if (!src) {
-      sim.current = { on: true, base: 0, startedAt: null };
+      sim.current = { on: true, base: from, startedAt: null };
       setState((s) => ({ ...s, simulated: true }));
       if (autoplay) startSimulated();
       return;
     }
     a.src = src;
     a.playbackRate = rate.current;
-    a.currentTime = 0;
+    // Before the file's metadata is in, this sets where playback will start. Some browsers ignore
+    // it that early, so it's set again once the length is known.
+    try { a.currentTime = from / 1000; } catch { /* set on loadedmetadata below */ }
+    if (from > 0) {
+      const want = a.src;
+      a.addEventListener('loadedmetadata', () => {
+        if (a.src === want && Math.abs(a.currentTime * 1000 - from) > 500) a.currentTime = from / 1000;
+      }, { once: true });
+    }
     if (autoplay) claimAudioFocus(owner.current);
     if (autoplay) a.play().catch((e: Error) => {
       if (e.name === 'AbortError') return;

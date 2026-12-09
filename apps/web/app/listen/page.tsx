@@ -1,7 +1,9 @@
 import { isTagSlug, isTopicSlug, type BlurbCard, type FeedMode } from '@poddn/core';
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import Listener from '@/components/Listener';
 import { parseTab } from '@/lib/conversation';
+import { parseResume, resumeFor, RESUME_COOKIE } from '@/lib/resume';
 import { getReadStore } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
@@ -21,11 +23,21 @@ export default async function ListenPage({ searchParams }: { searchParams: Searc
   const store = getReadStore();
   let items: BlurbCard[] = [];
   let pinnedId: string | null = null;
+  let resumeMs: number | null = null;
+  // A link to a pod (?b=) wins. Otherwise a plain /listen brings back the pod you were part-way
+  // through, first in the feed, paused where you left it (lib/resume.ts).
+  const plain = !sp.b && !topic && !tag && !sp.mode;
+  const saved = plain ? parseResume((await cookies()).get(RESUME_COOKIE)?.value) : null;
   try {
-    items = await store.feed({ mode, topic, tag, limit: 10 });
-    if (sp.b) {
-      const first = await store.blurb(sp.b);
-      if (first) {
+    const pinId = sp.b ?? saved?.id ?? null;
+    const [feed, first] = await Promise.all([
+      store.feed({ mode, topic, tag, limit: 10 }),
+      pinId ? store.blurb(pinId).catch(() => null) : Promise.resolve(null),
+    ]);
+    items = feed;
+    if (first) {
+      resumeMs = sp.b ? null : resumeFor(saved, first);
+      if (sp.b || resumeMs !== null) {
         items = [first, ...items.filter((x) => x.id !== first.id)];
         pinnedId = first.id;
       }
@@ -36,8 +48,8 @@ export default async function ListenPage({ searchParams }: { searchParams: Searc
   return (
     <>
       <h1 className="sr-only">Listen to Poddn: a feed of people talking</h1>
-      <Listener initial={items} initialMode={mode} initialTopic={topic} initialTag={tag} pinnedId={pinnedId}
-        initialConversation={pinnedId ? parseTab(sp.c) : null} />
+      <Listener initial={items} initialMode={mode} initialTopic={topic} initialTag={tag} pinnedId={pinnedId} resumeMs={resumeMs}
+        initialConversation={pinnedId && sp.b ? parseTab(sp.c) : null} />
     </>
   );
 }
