@@ -5,6 +5,7 @@
 import { createHmac } from 'node:crypto';
 import type { HandleCheck } from '@poddn/core';
 import { createClient } from '@supabase/supabase-js';
+import { checkBotId } from 'botid/server';
 import { isDemoMode, publicEnv, serverEnv } from '@/lib/env';
 import { resendSender } from '@/lib/email/send';
 import type { AuthServerDeps } from './flows';
@@ -39,6 +40,20 @@ export function authServerDeps(): AuthServerDeps | null {
       if (error) throw new Error(`auth_account_status: ${error.message}`);
       const row = (data as { user_id: string; confirmed: boolean; handle: string | null }[] | null)?.[0];
       return row ? { userId: row.user_id, confirmed: row.confirmed, handle: row.handle } : null;
+    },
+
+    // Vercel BotID: the browser side runs from instrumentation-client.ts on these same paths.
+    // Off Vercel (local dev) it always answers "human".
+    async isBot() {
+      const verdict = await checkBotId();
+      if (verdict.isBot) log('bot check: blocked an automated request');
+      return verdict.isBot;
+    },
+
+    async purgeStaleSignups() {
+      const { data, error } = await admin.rpc('purge_stale_signups');
+      if (error) throw new Error(error.message);
+      if (typeof data === 'number' && data > 0) log(`purged ${data} sign-up(s) never confirmed`);
     },
 
     async checkHandle(handle) {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { forgotHref, passwordProblem, safeNext, signupHref } from '@/lib/auth';
-import { emailLink, forgot, handleAvailability, loginWithHandle, signup, type AuthServerDeps } from '@/lib/auth-server/flows';
+import { BOT, emailLink, forgot, handleAvailability, loginWithHandle, signup, type AuthServerDeps } from '@/lib/auth-server/flows';
 import { authPost } from '@/lib/auth-server/route';
 import { resendSender } from '@/lib/email/send';
 import { authEmail } from '@/lib/email/templates';
@@ -108,6 +108,46 @@ describe('signup', () => {
   });
 });
 
+describe('signup bot check and housekeeping', () => {
+  it('refuses a request the bot check flags: no account, no email, no throttle slot used', async () => {
+    const { d, sent } = fakeDeps({ isBot: vi.fn(async () => true) });
+    const r = await signup(good, '1.2.3.4', d);
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({ ok: false, code: 'bot', error: BOT });
+    expect(d.allow).not.toHaveBeenCalled();
+    expect(d.createUnconfirmedUser).not.toHaveBeenCalled();
+    expect(sent).toHaveLength(0);
+  });
+
+  it('lets a person through when the bot check says human', async () => {
+    const { d, sent } = fakeDeps({ isBot: vi.fn(async () => false) });
+    expect((await signup(good, null, d)).status).toBe(200);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('fails open if the bot checker itself breaks (logged), so sign-up never goes down with it', async () => {
+    const { d, sent } = fakeDeps({ isBot: vi.fn(async () => { throw new Error('botid unreachable'); }) });
+    expect((await signup(good, null, d)).status).toBe(200);
+    expect(sent).toHaveLength(1);
+    expect(d.log).toHaveBeenCalledWith(expect.stringContaining('bot check failed'));
+  });
+
+  it('purges stale unconfirmed sign-ups on each sign-up, and a purge error never blocks it', async () => {
+    const purge = vi.fn(async () => { throw new Error('db down'); });
+    const { d, sent } = fakeDeps({ purgeStaleSignups: purge });
+    expect((await signup(good, null, d)).status).toBe(200);
+    expect(purge).toHaveBeenCalledTimes(1);
+    expect(sent).toHaveLength(1);
+    expect(d.log).toHaveBeenCalledWith('purge: db down');
+  });
+
+  it('doesn’t purge for a request that was throttled', async () => {
+    const purge = vi.fn(async () => {});
+    await signup(good, null, fakeDeps({ purgeStaleSignups: purge, allow: vi.fn(async () => false) }).d);
+    expect(purge).not.toHaveBeenCalled();
+  });
+});
+
 describe('forgot password', () => {
   it('emails a reset code + link for an existing account', async () => {
     const { d, sent } = fakeDeps({ accountStatus: vi.fn(async () => ({ userId: 'u1', confirmed: true, handle: 'maya' })) });
@@ -122,6 +162,22 @@ describe('forgot password', () => {
     expect(await forgot({ email: 'ghost@example.com' }, null, d)).toEqual({ status: 200, body: { ok: true } });
     expect(sent).toHaveLength(0);
     expect(d.recoveryToken).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing to a never-confirmed sign-up, and answers the same', async () => {
+    const { d, sent } = fakeDeps({ accountStatus: vi.fn(async () => ({ userId: 'u1', confirmed: false, handle: 'zxqljdct' })) });
+    expect(await forgot({ email: 'stranger@example.com' }, null, d)).toEqual({ status: 200, body: { ok: true } });
+    expect(sent).toHaveLength(0);
+    expect(d.recoveryToken).not.toHaveBeenCalled();
+  });
+
+  it('refuses a request the bot check flags, before anything is looked up or sent', async () => {
+    const { d, sent } = fakeDeps({ isBot: vi.fn(async () => true), accountStatus: vi.fn(async () => ({ userId: 'u1', confirmed: true, handle: 'maya' })) });
+    const r = await forgot({ email: 'maya@example.com' }, null, d);
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({ ok: false, code: 'bot', error: BOT });
+    expect(d.allow).not.toHaveBeenCalled();
+    expect(sent).toHaveLength(0);
   });
 
   it('throttles and validates', async () => {
