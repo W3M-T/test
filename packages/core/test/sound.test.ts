@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAudioFirst, isAudioFirstDevice, nextSoundPref, parseSoundPref, soundDecision, whenSoundBlocked } from '../src';
+import { isAudioFirst, isAudioFirstDevice, nextSoundPref, parseSoundPref, podTap, soundDecision, whenSoundBlocked } from '../src';
 
 describe('sound preference', () => {
   it('starts silent for someone new', () => {
@@ -51,5 +51,19 @@ describe('audio-first surfaces are never silent', () => {
     expect(whenSoundBlocked({ narrator: true })).toBe('captions_until_tap');
     expect(whenSoundBlocked({ handsFree: true })).toBe('wait_for_start');
     expect(whenSoundBlocked({ device: 'vr' })).toBe('wait_for_start');
+  });
+});
+
+describe('a tap on the pod', () => {
+  it('turns the sound on while the pod is silent', () => {
+    expect(podTap({ silent: true })).toBe('sound_on');
+    expect(podTap({ silent: true, ended: false })).toBe('sound_on');
+  });
+  it('starts a silently finished pod over, with sound', () => {
+    expect(podTap({ silent: true, ended: true })).toBe('sound_on_replay');
+  });
+  it('pauses or plays once the sound is on', () => {
+    expect(podTap({ silent: false })).toBe('toggle');
+    expect(podTap({ silent: false, ended: true })).toBe('toggle');
   });
 });

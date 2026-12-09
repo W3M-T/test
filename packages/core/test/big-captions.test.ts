@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   activeChunkIndex, activeWordIndex, balanceLines, captionAt, captionChunks, captionClock, captionWidth, clockEnded, clockPause,
   clockPlay, clockRunning, clockSeek, clockSetRate, clockTime, hasWordTimings, needsCharacterBreaking, needsFallbackFont,
-  parseCaptionSize, readOutcome, segmentWords, synthesizeSegments, CAPTION_LINE_CHARS, type TranscriptSegment,
+  heardOutcome, heardSince, parseCaptionSize, readOutcome, segmentWords, synthesizeSegments, CAPTION_LINE_CHARS, type TranscriptSegment,
 } from '../src';
 
 const seg = (start: number, end: number, text: string, words?: TranscriptSegment['words']): TranscriptSegment => ({ start, end, text, ...(words ? { words } : {}) });
@@ -185,5 +185,22 @@ describe('silent reads', () => {
     expect(readOutcome(20_000, 60_000)).toEqual({ record: true, read_ms: 20_000, completed: false });
     expect(readOutcome(58_000, 60_000)).toEqual({ record: true, read_ms: 58_000, completed: true });
     expect(readOutcome(90_000, 60_000)).toEqual({ record: true, read_ms: 60_000, completed: true });
+  });
+});
+
+describe('a listen after the sound comes on part-way', () => {
+  it('counts only from where the sound came on', () => {
+    expect(heardSince(20_000, 8_000, 20_000)).toBe(12_000);
+    expect(heardSince(25_000, 8_000, 20_000)).toBe(12_000);
+    expect(heardSince(5_000, 8_000, 20_000)).toBe(0);
+    expect(heardSince(9_000, 0, 20_000)).toBe(9_000);
+  });
+  it('judges completion on what was heard, not on reaching the end', () => {
+    expect(heardOutcome(12_000, 20_000)).toEqual({ listened_ms: 12_000, completed: false });
+    expect(heardOutcome(19_000, 20_000)).toEqual({ listened_ms: 19_000, completed: true });
+    expect(heardOutcome(30_000, 20_000)).toEqual({ listened_ms: 20_000, completed: true });
+    // Long pods complete at the 90-second hook, as for any listen.
+    expect(heardOutcome(95_000, 180_000).completed).toBe(true);
+    expect(heardOutcome(60_000, 180_000).completed).toBe(false);
   });
 });

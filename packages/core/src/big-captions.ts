@@ -9,6 +9,7 @@
  *  - `captionClock*`  a pausable clock that stands in for the audio while the sound is off, so
  *                     captions can run without the audio file being fetched at all.
  */
+import { isCompletedListen } from './ranking';
 import type { TranscriptSegment, TranscriptWord } from './types';
 
 export interface CaptionWord extends TranscriptWord {
@@ -356,4 +357,24 @@ export const READ_MIN_MS = 2000;
 export function readOutcome(readMs: number, durationMs: number): { record: boolean; read_ms: number; completed: boolean } {
   const ms = Math.max(0, Math.round(durationMs > 0 ? Math.min(readMs, durationMs) : readMs));
   return { record: ms >= READ_MIN_MS, read_ms: ms, completed: durationMs > 0 && ms >= durationMs * 0.9 };
+}
+
+/**
+ * How much of a pod was actually heard when the sound came on part-way through: from where it
+ * came on (`unmuteMs`) to the furthest point reached. What was read before that is a read
+ * (readOutcome), and never part of the listen.
+ */
+export function heardSince(furthestMs: number, unmuteMs: number, durationMs: number): number {
+  const end = durationMs > 0 ? Math.min(furthestMs, durationMs) : furthestMs;
+  return Math.max(0, Math.round(end - Math.max(0, unmuteMs)));
+}
+
+/**
+ * The listen to report for a pod that was partly read with the sound off: only the heard time,
+ * and "completed" judged on that alone, so reading most of a pod and hearing its last seconds
+ * isn't a completed listen.
+ */
+export function heardOutcome(heardMs: number, durationMs: number): { listened_ms: number; completed: boolean } {
+  const ms = Math.max(0, Math.round(durationMs > 0 ? Math.min(heardMs, durationMs) : heardMs));
+  return { listened_ms: ms, completed: isCompletedListen(ms, durationMs) };
 }

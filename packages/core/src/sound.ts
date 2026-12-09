@@ -81,3 +81,15 @@ export function nextSoundPref(ctx: SoundContext, wantSound: boolean): SoundPref 
 export function whenSoundBlocked(ctx: SoundContext): 'captions_until_tap' | 'wait_for_start' {
   return ctx.handsFree || isAudioFirstDevice(ctx.device) ? 'wait_for_start' : 'captions_until_tap';
 }
+
+/**
+ * What a tap on the pod itself does (not on its buttons, links or scrubber).
+ *  - Sound off: the tap is "tap for sound". It turns the sound on where the captions are, the same
+ *    as the pill; on the end card of a pod read silently it starts the pod over, with sound.
+ *  - Sound on: it pauses or plays, as it always has.
+ */
+export type PodTap = 'sound_on' | 'sound_on_replay' | 'toggle';
+export function podTap(state: { silent: boolean; ended?: boolean }): PodTap {
+  if (!state.silent) return 'toggle';
+  return state.ended ? 'sound_on_replay' : 'sound_on';
+}
