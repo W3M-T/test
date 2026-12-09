@@ -15,6 +15,7 @@ import { useViewerId } from '@/lib/use-viewer';
 import { browserSupabase, clientIsDemo, fetchFeed, recordListen, setFollow, setLike, setSave, type WriteResult } from '@/lib/client-data';
 import { useHandsFreeDevice } from '@/lib/device';
 import { earcon, say, stopSpeaking } from '@/lib/sound';
+import { useHoldToSpeed, type HoldControls } from '@/lib/use-hold-to-speed';
 import { usePlayback } from '@/lib/use-playback';
 import { useSpeechCommands } from '@/lib/use-speech';
 import { nearestRateIndex, PLAYBACK_RATES, updateMySettings, useMySettings } from '@/lib/settings';
@@ -26,6 +27,7 @@ import { Logo, MicIcon, NarratorIcon, PlayIcon } from './Icons';
 import { SafetyMenu } from './safety/Safety';
 import { ShareSheet } from './ShareSheet';
 import { DeletePodButton } from './DeletePod';
+import { HoldSpeedPill } from './HoldSpeedPill';
 import { ConversationPanel } from './conversation/ConversationPanel';
 import type { ConversationController } from './conversation/Conversation';
 import type { ConversationTab } from '@/lib/conversation';
@@ -47,6 +49,8 @@ type Action = 'like' | 'save' | 'follow' | 'share' | 'reply' | 'comments' | 'tog
 
 interface Counts { replies: number; comments: number }
 
+type HoldPlayer = Omit<HoldControls, 'enabled' | 'playing'> & { started: boolean };
+
 interface PageProps {
   blurb: BlurbCard;
   /** Counts the conversation panel last saw (fresher than the card). */
@@ -61,6 +65,8 @@ interface PageProps {
   likeCount: number;
   onAction: (action: Action, index: number) => void;
   onSeek: (fraction: number) => void;
+  /** Player controls for hold-to-speed on the active slide. */
+  hold: HoldPlayer;
   register: (index: number, el: HTMLElement | null) => void;
   onToast: (message: string) => void;
   onBlocked: (target: BlockTarget) => void;
@@ -76,10 +82,13 @@ const FeedPage = memo(function FeedPage(p: PageProps) {
   const time = p.active ? p.timeMs : 0;
   const progress = b.duration_ms > 0 ? time / b.duration_ms : 0;
   const anonymous = b.is_anonymous && !b.viewer.is_author;
+  // Hold the orb or the card (not its buttons or waveform) to hear this pod at 2× until release.
+  const hold = useHoldToSpeed({ ...p.hold, enabled: p.active && p.hold.started, playing: p.playing });
   return (
     <section className="page" ref={(el) => p.register(p.index, el)} data-index={p.index} aria-roledescription="slide" aria-label={`${p.index + 1}: ${nameOf(b.author, b.is_anonymous && !b.viewer.is_author)}`}>
       <Aurora hue={hue} />
-      <div className="stage">
+      <div className="stage hold-zone" {...hold.handlers}>
+        <HoldSpeedPill holding={hold.holding} rate={p.hold.rate} />
         <div className="orb-wrap" onClick={() => p.onAction('toggle', p.index)}>
           <VoiceOrb amp={p.active ? ampAt(b.waveform, progress, p.playing) : 0} hue={hue} label={anonymous ? '' : b.author.handle} size={220} anonymous={anonymous} photo={b.author.avatar_url} />
         </div>
@@ -616,6 +625,11 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
     }
   }, []);
 
+  const holdPlayer = useMemo<HoldPlayer>(
+    () => ({ started, rate: RATES[rateIdx]!, setRate, play, pause }),
+    [started, rateIdx, setRate, play, pause],
+  );
+
   const seekActive = useCallback((f: number) => {
     const b = itemsRef.current[activeRef.current];
     if (b) seek(f * b.duration_ms);
@@ -690,6 +704,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
             counts={counts[b.id]}
             onAction={act}
             onSeek={seekActive}
+            hold={holdPlayer}
             register={register}
             onToast={showToast}
             onBlocked={removeBlocked}

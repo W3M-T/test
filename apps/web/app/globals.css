@@ -389,6 +389,17 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 .page .orb-wrap { flex: 1; display: grid; place-items: center; min-height: 0; }
 .page .card { margin-right: 66px; }
 .page .rail { position: absolute; right: 12px; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 2; }
+/* Hold-to-speed (lib/use-hold-to-speed): no text selection or long-press callout on the pod, and the 2× pill. */
+.hold-zone { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.hold-speed {
+  position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 3; pointer-events: none;
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.14); color: #fff;
+  font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; animation: hold-in 0.12s ease-out;
+}
+.page .hold-speed { top: 136px; }
+@keyframes hold-in { from { opacity: 0; transform: translate(-50%, -4px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .hold-speed { animation: none; } }
 @media (min-width: 900px) {
   .page .stage { padding-bottom: 48px; }
   .page .card { margin-right: 0; }
