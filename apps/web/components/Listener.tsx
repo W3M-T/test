@@ -12,7 +12,7 @@
  * this visit and later ones, until the speaker button turns it off. Headsets and glasses, the
  * narrator and voice commands are audio-led: always sound, never a silent mode (@poddn/core sound.ts).
  */
-import { brandHue, confirmationFor, narratorIntro, nextSoundPref, parseVoiceCommand, podTap, soundDecision, tagLabel, TOPICS, whenSoundBlocked, whoIsThis, type BlurbCard, type CaptionSize, type FeedMode, type SoundContext, type SoundPref, type VoiceCommand, nameOf, formatDuration } from '@poddn/core';
+import { brandHue, confirmationFor, getTopic, topicColor, narratorIntro, nextSoundPref, parseVoiceCommand, podTap, soundDecision, tagLabel, TOPICS, whenSoundBlocked, whoIsThis, type BlurbCard, type CaptionSize, type FeedMode, type SoundContext, type SoundPref, type VoiceCommand, nameOf, formatDuration } from '@poddn/core';
 import Link from 'next/link';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resolveAudioUrl } from '@/lib/audio';
@@ -29,7 +29,7 @@ import { nearestRateIndex, PLAYBACK_RATES, updateMySettings, useMySettings } fro
 import type { BlockTarget } from '@/lib/safety';
 import { AppNav } from './AppNav';
 import { AuthNav } from './auth/AuthNav';
-import { BigStage, SpeakerButton, useCaptionSize } from './BigCaptions';
+import { BigStage, useCaptionSize } from './BigCaptions';
 import { ActionRail } from './BlurbCardView';
 import { Logo, MicIcon, NarratorIcon, PlayIcon } from './Icons';
 import { SafetyMenu } from './safety/Safety';
@@ -103,7 +103,7 @@ const FeedPage = memo(function FeedPage(p: PageProps) {
   const hold = useHoldToSpeed({ ...p.hold, enabled: p.active && p.hold.started, playing: p.playing });
   return (
     <section className={`page${p.silent ? ' is-silent' : ' is-loud'}`} ref={(el) => p.register(p.index, el)} data-index={p.index} data-sound={p.silent ? 'off' : 'on'}
-      aria-roledescription="slide" aria-label={`${p.index + 1}: ${nameOf(b.author, b.is_anonymous && !b.viewer.is_author)}`}>
+      aria-roledescription="slide" aria-label={`${p.index + 1}: ${nameOf(b.author, b.is_anonymous && !b.viewer.is_author)}${getTopic(b.topic) ? `, ${getTopic(b.topic)!.name}` : ''}`}>
       <Aurora hue={hue} />
       <div className="stage hold-zone" {...hold.handlers}>
         <HoldSpeedPill holding={hold.holding} rate={p.hold.rate} />
@@ -168,6 +168,13 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   }, [topic]);
   const [items, setItems] = useState<BlurbCard[]>(initial);
   const [active, setActive] = useState(0);
+  /** The category of the pod on screen: a dot on that pill at the top. */
+  const nowTopic = items[active]?.topic ?? null;
+  // On phones the row scrolls sideways: bring the dotted pill into view (a chosen category wins).
+  useEffect(() => {
+    if (topic || !nowTopic) return;
+    document.querySelector<HTMLElement>('.topics .pill.now')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  }, [nowTopic, topic]);
   const [started, setStarted] = useState(false);
   /** The "how to browse" tip on the start overlay shows once per browser. null until storage is read,
    *  so a returning listener never sees it flash in before hydration. */
@@ -852,7 +859,6 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
             ))}
           </nav>
           <div className="tools">
-            {!audioFirst && items.length > 0 && <SpeakerButton on={!activeSilent} onToggle={() => chooseSound(activeSilent)} />}
             {handsFree && (
               <>
                 <button className={`icon-btn${narrator ? ' on' : ''}`} onClick={() => { changeNarrator(!narrator); showToast(narrator ? 'Narrator off' : 'Narrator on — each speaker is announced'); }} aria-pressed={narrator} aria-label="Narrator" title="Narrator (N)">
@@ -874,8 +880,10 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
             </button>
           )}
           {TOPICS.map((t) => (
-            <button key={t.slug} className={`pill${topic === t.slug ? ' active' : ''}`} aria-pressed={topic === t.slug}
+            <button key={t.slug} className={`pill${topic === t.slug ? ' active' : ''}${nowTopic === t.slug ? ' now' : ''}`} aria-pressed={topic === t.slug}
               onClick={() => void switchFeed(topic === t.slug ? 'for_you' : 'topic', topic === t.slug ? null : t.slug, tag)}>
+              {/* The pod on screen is in this category (it used to be a chip under the title). */}
+              {nowTopic === t.slug && <span className="dot" style={{ background: topicColor(t.slug) }} aria-hidden />}
               {t.name}
             </button>
           ))}
@@ -927,8 +935,9 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
       </div>
 
       {/* Headsets and glasses keep the Start listening button: sound needs one tap there, and
-          silent captions are no use to someone who isn't looking at a screen. */}
-      {!started && items.length > 0 && handsFree && (
+          silent captions are no use to someone who isn't looking at a screen. Everywhere else the
+          feed just starts, except for the pod you were part-way through: keep going or start fresh. */}
+      {!started && items.length > 0 && handsFreeKnown !== null && (handsFree || (resuming && resumeMs !== null)) && (
         <div className="start-overlay">
           <div className="glass panel">
             <button className="big-play" onClick={() => setStarted(true)} aria-label={resuming ? 'Keep listening' : 'Start listening'}><PlayIcon size={34} /></button>
@@ -941,21 +950,10 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
             {resuming && (
               <button type="button" className="btn btn-glass btn-sm" onClick={startFresh}>Start fresh</button>
             )}
-            {introSeen === false && (
+            {handsFree && introSeen === false && (
               <p>Swipe or use ↑ ↓ to move between voices. Press <kbd>V</kbd> or the mic and say “next”, “like that” or “who is this”.</p>
             )}
           </div>
-        </div>
-      )}
-      {/* Everywhere else the feed just starts. The pod you were part-way through waits behind a small chip. */}
-      {!started && resuming && handsFreeKnown === false && resumeMs !== null && (
-        <div className="glass resume-chip" role="group" aria-label="Pick up where you left off">
-          <span className="resume-text">
-            <b>Pick up where you left off</b>
-            <span>{nameOf(items[0]?.author, items[0]?.is_anonymous)} · {formatDuration(resumeMs)} of {formatDuration(items[0]?.duration_ms ?? 0)}</span>
-          </span>
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setStarted(true)}>Keep going</button>
-          <button type="button" className="btn btn-glass btn-sm" onClick={startFresh}>Start fresh</button>
         </div>
       )}
 

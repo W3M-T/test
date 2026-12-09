@@ -1,6 +1,7 @@
-import { TOPICS, type FeedMode } from '@poddn/core';
+import { TOPICS, topicColor, type FeedMode } from '@poddn/core';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccountMenu } from '@/components/account-menu';
 import { Glass } from '@/components/ui/glass';
@@ -23,10 +24,12 @@ const TABS: { mode: HomeMode; label: string }[] = [
  * category row under them. The app adds hands-free mode, the inbox and search beside them.
  */
 export function FeedHeader({
-  mode, topic, onMode, onTopic,
+  mode, topic, nowTopic = null, onMode, onTopic,
 }: {
   mode: HomeMode;
   topic: string | null;
+  /** The category of the pod on screen: a dot on that pill (it used to be a chip under the title). */
+  nowTopic?: string | null;
   onMode: (m: HomeMode) => void;
   onTopic: (slug: string | null) => void;
 }) {
@@ -39,6 +42,19 @@ export function FeedHeader({
   // Narrow phones keep hands-free in the account menu, so the tabs still fit.
   const roomy = width >= 400;
   const tabMode = topic ? null : mode;
+  // The row scrolls sideways on phones: bring the dotted pill into view (a chosen category wins).
+  const row = useRef<ScrollViewInstance>(null);
+  const pills = useRef<Record<string, { x: number; w: number }>>({});
+  const scrollX = useRef(0);
+  const rowW = useRef(0);
+  useEffect(() => {
+    if (topic || !nowTopic) return;
+    const p = pills.current[nowTopic];
+    if (!p || rowW.current === 0) return;
+    // Only when it's (partly) out of view, and only as far as needed.
+    if (p.x < scrollX.current) row.current?.scrollTo({ x: Math.max(0, p.x - 16), animated: true });
+    else if (p.x + p.w > scrollX.current + rowW.current) row.current?.scrollTo({ x: p.x + p.w - rowW.current + 16, animated: true });
+  }, [nowTopic, topic]);
 
   return (
     <View style={[styles.wrap, { paddingTop: insets.top + 12 }]} pointerEvents="box-none">
@@ -72,7 +88,11 @@ export function FeedHeader({
 
       {/* Stops short of the action rail on the right, like the website's phone layout. */}
       <ScrollView
+        ref={row}
         horizontal
+        onLayout={(e) => { rowW.current = e.nativeEvent.layout.width; }}
+        onScroll={(e) => { scrollX.current = e.nativeEvent.contentOffset.x; }}
+        scrollEventThrottle={32}
         showsHorizontalScrollIndicator={false}
         style={[styles.topics, { maxWidth: width - 28 - 60 }]}
         contentContainerStyle={styles.topicsRow}
@@ -84,14 +104,18 @@ export function FeedHeader({
         </Pressable>
         {TOPICS.map((t) => {
           const active = topic === t.slug;
+          const now = nowTopic === t.slug;
           return (
             <Pressable
               key={t.slug}
               onPress={() => onTopic(active ? null : t.slug)}
+              onLayout={(e) => { pills.current[t.slug] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; }}
               style={[styles.pill, active && styles.pillActive]}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
+              accessibilityLabel={now ? `${t.name}, the pod playing now` : t.name}
             >
+              {now && <View style={[styles.nowDot, { backgroundColor: topicColor(t.slug) }]} />}
               <Text style={[styles.pillText, active && styles.pillTextActive]}>{t.name}</Text>
             </Pressable>
           );
@@ -138,6 +162,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)',
   },
   pillActive: { backgroundColor: '#fff', borderColor: '#fff' },
+  nowDot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
   pillText: { color: colors.textSecondary, fontFamily: fonts.semibold, fontSize: 12.5 },
   pillTextActive: { color: colors.bg },
   heard: { alignItems: 'center' },

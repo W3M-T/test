@@ -12,7 +12,6 @@ import {
 } from '@poddn/core';
 import { memo, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { Glass } from '@/components/ui/glass';
 import { Icon } from '@/components/ui/icon';
 import { colors, fonts } from '@/theme';
@@ -81,26 +80,21 @@ export const BigCaption = memo(function BigCaption({
 });
 
 
-/** Under the captions: "Tap for sound" while it's off, and a brief "Sound on" just after. */
-export function SoundPill({ on, onPress }: { on: boolean; onPress: () => void }) {
-  if (on) {
-    return (
-      <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(500)} style={[styles.pill, styles.pillOn]} pointerEvents="none">
-        <Icon name="volume" size={19} color={colors.text} />
-        <Text style={[styles.pillText, { color: colors.text }]}>Sound on</Text>
-      </Animated.View>
-    );
-  }
+/** Beside Follow: "Tap for sound" while it's off. Once it's on, a small speaker (with "Sound on" for
+ *  a moment) that turns it off again. Either way it sticks for every pod after this one. */
+export function SoundPill({ on, justOn, onPress }: { on: boolean; justOn: boolean; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel="Tap for sound"
       hitSlop={8}
-      style={({ pressed }) => [styles.pill, styles.pillOff, pressed && { transform: [{ scale: 0.97 }] }]}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={on ? 'Sound on' : 'Tap for sound'}
+      accessibilityHint={on ? 'Turns the sound off and plays pods as captions' : 'Turns the sound on for every pod'}
+      style={({ pressed }) => [styles.pill, on ? styles.pillOn : styles.pillOff, on && !justOn && styles.pillIcon, pressed && { transform: [{ scale: 0.97 }] }]}
     >
-      <Icon name="mute" size={19} color="#050505" />
-      <Text style={styles.pillText}>Tap for sound</Text>
+      <Icon name={on ? 'volume' : 'mute'} size={17} color={on ? colors.text : '#050505'} />
+      {!on ? <Text style={styles.pillText}>Tap for sound</Text> : justOn ? <Text style={[styles.pillText, { color: colors.text }]}>Sound on</Text> : null}
     </Pressable>
   );
 }
@@ -119,26 +113,6 @@ export function useJustTurnedOn(silent: boolean, active: boolean): boolean {
     return () => clearTimeout(t);
   }, [just]);
   return just && !silent;
-}
-
-/** Top right: sound on or off for the whole feed (remembered on this device). */
-export function SoundButton({ on, onPress }: { on: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={6}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: on }}
-      accessibilityLabel="Sound"
-      accessibilityHint={on ? 'Turns the sound off and plays pods as captions' : 'Turns the sound on for every pod'}
-    >
-      {on ? (
-        <View style={[styles.speaker, styles.speakerOn]}><Icon name="volume" size={18} color={colors.onAccent} /></View>
-      ) : (
-        <Glass style={styles.speaker} intensity={30}><Icon name="mute" size={18} /></Glass>
-      )}
-    </Pressable>
-  );
 }
 
 /** A pod read with the sound off has finished: its title, Replay, and a nudge to swipe. Nothing moves on by itself. */
@@ -179,12 +153,11 @@ const styles = StyleSheet.create({
   next: { color: 'rgba(255,255,255,0.46)' },
   idle: { color: 'rgba(255,255,255,0.7)' },
   now: { color: colors.accentSoft, textShadowColor: 'rgba(17,232,249,0.55)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 14 },
-  pill: { height: 46, paddingLeft: 16, paddingRight: 20, borderRadius: 23, flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'center' },
-  pillOff: { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
+  pill: { height: 30, paddingLeft: 10, paddingRight: 12, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pillIcon: { width: 30, paddingLeft: 0, paddingRight: 0, justifyContent: 'center' },
+  pillOff: { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   pillOn: { backgroundColor: 'rgba(0,0,0,0.5)', borderWidth: 1, borderColor: 'rgba(17,232,249,0.6)' },
-  pillText: { color: '#050505', fontFamily: fonts.extrabold, fontSize: 15.5 },
-  speaker: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  speakerOn: { backgroundColor: colors.accent },
+  pillText: { color: '#050505', fontFamily: fonts.extrabold, fontSize: 12.5 },
   end: { alignItems: 'center', gap: 14, alignSelf: 'stretch' },
   endQuote: { color: colors.text, fontFamily: fonts.extrabold, fontSize: 26, lineHeight: 31, letterSpacing: -0.5, textAlign: 'center', ...shadow },
   replay: { height: 40, paddingHorizontal: 16, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 8 },

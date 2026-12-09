@@ -7,6 +7,7 @@ import { Aurora } from '@/components/ui/aurora';
 import { EmptyState } from '@/components/ui/empty-state';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { useFeed } from '@/hooks/use-feed';
+import { usePlayer } from '@/providers/player';
 import { colors } from '@/theme';
 
 export default function HomeFeed() {
@@ -30,6 +31,9 @@ export default function HomeFeed() {
   };
 
   const feed = useFeed(topic ? 'topic' : mode, topic);
+  // The pod on screen here (not one playing from another list): its category gets a dot at the top.
+  const player = usePlayer();
+  const nowTopic = player.queueKey?.startsWith('home:') ? player.current?.topic ?? null : null;
 
   return (
     <View style={styles.root}>
@@ -72,7 +76,7 @@ export default function HomeFeed() {
           }}
         />
       )}
-      <FeedHeader mode={mode} topic={topic} onMode={pickMode} onTopic={setTopic} />
+      <FeedHeader mode={mode} topic={topic} nowTopic={nowTopic} onMode={pickMode} onTopic={setTopic} />
     </View>
   );
 }
