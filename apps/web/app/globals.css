@@ -438,10 +438,9 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 .end-quote { margin: 0; font-size: clamp(21px, 7.6cqw, 32px); line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55); }
 .end-quote::before { content: '“'; } .end-quote::after { content: '”'; }
 .end-next { font-size: 13px; font-weight: 700; color: var(--text-2); }
-.sound-row { display: flex; justify-content: center; margin-right: 56px; min-height: 46px; }
 .sound-pill {
-  height: 46px; padding: 0 20px 0 16px; border-radius: 23px; border: 1px solid transparent; display: inline-flex; align-items: center; gap: 10px;
-  font: inherit; font-weight: 800; font-size: 15.5px; white-space: nowrap; cursor: pointer;
+  height: 32px; padding: 0 13px 0 10px; border-radius: 16px; flex: none; border: 1px solid transparent; display: inline-flex; align-items: center;
+  gap: 6px; font: inherit; font-weight: 800; font-size: 13px; white-space: nowrap; cursor: pointer;
 }
 .sound-pill.off { background: #fff; color: #050505; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
 .sound-pill.off:active { transform: scale(0.97); }
@@ -449,12 +448,14 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 @keyframes pill-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 .pod-info { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin-right: 66px; }
 .pod-info .author { gap: 10px; }
+.pod-actions { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.pod-actions .follow { flex: none; height: 32px; }
+.pod-info .meta .status { color: #ffc145; }
 .pod-info .author-link { display: flex; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; }
 .pod-info .author .who { flex: 0 1 auto; }
 .pod-info .author .name { font-size: 15px; }
 .pod-info .author .meta { font-size: 12.5px; color: rgba(255, 255, 255, 0.62); }
 .pod-title { margin: 0; font-size: 15px; line-height: 1.3; font-weight: 700; color: rgba(255, 255, 255, 0.92); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.pod-info .pill.status { border-color: #ffc145; color: #ffc145; }
 /* The waveform as a thin scrubber; it grows when the sound is on. */
 .scrub { display: flex; flex-direction: column; gap: 2px; margin-right: 66px; }
 .scrub .wave { height: 14px; padding: 8px 0; box-sizing: content-box; gap: 2.5px; transition: height 0.25s ease; }
@@ -499,7 +500,7 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 @media (prefers-reduced-motion: reduce) { .hold-speed { animation: none; } }
 @media (min-width: 900px) {
   .page .stage { padding-bottom: 48px; }
-  .cap-zone, .sound-row, .pod-info, .scrub { margin-right: 0; }
+  .cap-zone, .pod-info, .scrub { margin-right: 0; }
   .page .rail { right: auto; left: calc(50% + 300px); bottom: 56px; }
 }
 .listener-top {
@@ -524,6 +525,7 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 .topics::-webkit-scrollbar { display: none; }
 .topics button { cursor: pointer; }
 .topics .pill.active { background: #fff; color: var(--bg); border-color: #fff; }
+.topics .pill .dot { width: 8px; height: 8px; flex: none; }
 /* Phones: the action rail on the right reaches up level with this row, so the row stops short of it
    (rail is 50 px wide, 12 px from the edge) and scrolls sideways if it runs out of room. */
 @media (max-width: 899px) { .listener-top .topics { align-self: flex-start; max-width: calc(100% - 60px); } }

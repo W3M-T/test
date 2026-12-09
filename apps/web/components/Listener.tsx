@@ -12,7 +12,7 @@
  * this visit and later ones, until the speaker button turns it off. Headsets and glasses, the
  * narrator and voice commands are audio-led: always sound, never a silent mode (@poddn/core sound.ts).
  */
-import { brandHue, confirmationFor, narratorIntro, nextSoundPref, parseVoiceCommand, podTap, soundDecision, tagLabel, TOPICS, whenSoundBlocked, whoIsThis, type BlurbCard, type CaptionSize, type FeedMode, type SoundContext, type SoundPref, type VoiceCommand, nameOf, formatDuration } from '@poddn/core';
+import { brandHue, confirmationFor, getTopic, topicColor, narratorIntro, nextSoundPref, parseVoiceCommand, podTap, soundDecision, tagLabel, TOPICS, whenSoundBlocked, whoIsThis, type BlurbCard, type CaptionSize, type FeedMode, type SoundContext, type SoundPref, type VoiceCommand, nameOf, formatDuration } from '@poddn/core';
 import Link from 'next/link';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resolveAudioUrl } from '@/lib/audio';
@@ -103,7 +103,7 @@ const FeedPage = memo(function FeedPage(p: PageProps) {
   const hold = useHoldToSpeed({ ...p.hold, enabled: p.active && p.hold.started, playing: p.playing });
   return (
     <section className={`page${p.silent ? ' is-silent' : ' is-loud'}`} ref={(el) => p.register(p.index, el)} data-index={p.index} data-sound={p.silent ? 'off' : 'on'}
-      aria-roledescription="slide" aria-label={`${p.index + 1}: ${nameOf(b.author, b.is_anonymous && !b.viewer.is_author)}`}>
+      aria-roledescription="slide" aria-label={`${p.index + 1}: ${nameOf(b.author, b.is_anonymous && !b.viewer.is_author)}${getTopic(b.topic) ? `, ${getTopic(b.topic)!.name}` : ''}`}>
       <Aurora hue={hue} />
       <div className="stage hold-zone" {...hold.handlers}>
         <HoldSpeedPill holding={hold.holding} rate={p.hold.rate} />
@@ -168,6 +168,13 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   }, [topic]);
   const [items, setItems] = useState<BlurbCard[]>(initial);
   const [active, setActive] = useState(0);
+  /** The category of the pod on screen: a dot on that pill at the top. */
+  const nowTopic = items[active]?.topic ?? null;
+  // On phones the row scrolls sideways: bring the dotted pill into view (a chosen category wins).
+  useEffect(() => {
+    if (topic || !nowTopic) return;
+    document.querySelector<HTMLElement>('.topics .pill.now')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  }, [nowTopic, topic]);
   const [started, setStarted] = useState(false);
   /** The "how to browse" tip on the start overlay shows once per browser. null until storage is read,
    *  so a returning listener never sees it flash in before hydration. */
@@ -874,8 +881,10 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
             </button>
           )}
           {TOPICS.map((t) => (
-            <button key={t.slug} className={`pill${topic === t.slug ? ' active' : ''}`} aria-pressed={topic === t.slug}
+            <button key={t.slug} className={`pill${topic === t.slug ? ' active' : ''}${nowTopic === t.slug ? ' now' : ''}`} aria-pressed={topic === t.slug}
               onClick={() => void switchFeed(topic === t.slug ? 'for_you' : 'topic', topic === t.slug ? null : t.slug, tag)}>
+              {/* The pod on screen is in this category (it used to be a chip under the title). */}
+              {nowTopic === t.slug && <span className="dot" style={{ background: topicColor(t.slug) }} aria-hidden />}
               {t.name}
             </button>
           ))}

@@ -7,11 +7,11 @@
  * Line breaking and timing come from @poddn/core (big-captions.ts), the same as the phone app.
  */
 import {
-  CAPTION_LINE_CHARS, captionAt, captionChunks, captionWidth, formatDuration, getTopic, nameOf, needsFallbackFont, timeAgo, topicColor,
+  CAPTION_LINE_CHARS, captionAt, captionChunks, captionWidth, formatDuration, nameOf, needsFallbackFont, timeAgo,
   type BlurbCard, type CaptionChunk, type CaptionSize,
 } from '@poddn/core';
 import Link from 'next/link';
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { onCaptionSize, readCaptionSize } from '@/lib/resume';
 import { parentLabel } from '@/lib/visibility';
 import { PlayIcon, ReplayIcon, ReplyIcon, SoundOffIcon, SoundOnIcon, VerifiedIcon } from './Icons';
@@ -96,10 +96,12 @@ export function SpeakerButton({ on, onToggle }: { on: boolean; onToggle: () => v
 
 const STATUS_LABEL: Record<string, string> = { processing: 'Processing…', held: 'In review', failed: 'Couldn’t process', removed: 'Removed' };
 
-/** Bottom left: who's talking (and Follow), the title, the topic and the length. */
-export function PodInfo({ blurb: b, following, onFollow }: { blurb: BlurbCard; following: boolean; onFollow?: () => void }) {
-  const topic = getTopic(b.topic);
+/** Bottom left: Follow and the sound pill on one line, then who's talking, then the title. The topic is
+ *  a dot on its category at the top, and the length is at the end of the waveform. */
+export function PodInfo({ blurb: b, following, onFollow, sound }: { blurb: BlurbCard; following: boolean; onFollow?: () => void; sound?: ReactNode }) {
   const anonymous = b.is_anonymous && !b.viewer.is_author;
+  const parent = b.parent ? parentLabel(b.parent, b.is_duet) : null;
+  const canFollow = !anonymous && !b.viewer.is_author && !!onFollow;
   const who = (
     <>
       <Avatar name={b.author.handle} seed={b.author.handle} anonymous={anonymous} src={b.author.avatar_url} />
@@ -112,39 +114,32 @@ export function PodInfo({ blurb: b, following, onFollow }: { blurb: BlurbCard; f
           {anonymous && <>Posted anonymously ·{' '}</>}
           {/* Relative time differs between server render and hydration by design. */}
           <time dateTime={b.created_at} suppressHydrationWarning>{timeAgo(b.created_at)}</time>
+          {b.status !== 'ready' && <> · <span className="status">{STATUS_LABEL[b.status] ?? b.status}</span></>}
         </span>
       </span>
     </>
   );
   return (
     <div className="pod-info">
+      {(canFollow || sound) && (
+        <div className="pod-actions">
+          {canFollow && (
+            <button className={`follow${following ? ' on' : ''}`} onClick={onFollow} aria-pressed={following} aria-label={`${following ? 'Following' : 'Follow'} ${nameOf(b.author, false)}`}>
+              {following ? 'Following' : 'Follow'}
+            </button>
+          )}
+          {sound}
+        </div>
+      )}
       <div className="author">
         {!anonymous && b.author.handle ? <Link href={`/@${b.author.handle}`} className="author-link">{who}</Link> : <span className="author-link">{who}</span>}
-        {!anonymous && !b.viewer.is_author && onFollow && (
-          <button className={`follow${following ? ' on' : ''}`} onClick={onFollow} aria-pressed={following}>
-            {following ? 'Following' : 'Follow'}
-          </button>
-        )}
       </div>
+      {parent && (
+        <span className="replying">
+          <ReplyIcon size={14} /> {parent.prefix}{parent.handle && <> <b>@{parent.handle}</b></>}
+        </span>
+      )}
       {b.title && <h2 className="pod-title">{b.title}</h2>}
-      <div className="chips">
-        {topic && (
-          <span className="pill">
-            <span className="dot" style={{ background: topicColor(b.topic) }} />
-            {topic.name}
-          </span>
-        )}
-        <span className="pill">{formatDuration(b.duration_ms)}</span>
-        {b.status !== 'ready' && <span className="pill status">{STATUS_LABEL[b.status] ?? b.status}</span>}
-        {b.parent && (() => {
-          const label = parentLabel(b.parent, b.is_duet);
-          return (
-            <span className="replying">
-              <ReplyIcon size={14} /> {label.prefix}{label.handle && <> <b>@{label.handle}</b></>}
-            </span>
-          );
-        })()}
-      </div>
     </div>
   );
 }
@@ -214,10 +209,8 @@ export function BigStage(p: BigStageProps) {
         {/* Sound off with nothing to read: it's waiting for sound, and the pill says so. */}
         {p.started && !p.playing && !p.ended && ready && (at.chunk || !p.silent) && <span className="cap-paused" aria-hidden><PlayIcon size={30} /></span>}
       </div>
-      {p.canMute && ready && (p.silent || p.justOn) && (
-        <div className="sound-row"><SoundPill on={!p.silent} onTap={() => p.onSound(p.silent)} /></div>
-      )}
-      <PodInfo blurb={b} following={p.following} onFollow={p.onFollow} />
+      <PodInfo blurb={b} following={p.following} onFollow={p.onFollow}
+        sound={p.canMute && ready && (p.silent || p.justOn) ? <SoundPill on={!p.silent} onTap={() => p.onSound(p.silent)} /> : undefined} />
       <div className={`scrub${p.silent ? '' : ' loud'}`}>
         <Waveform peaks={b.waveform} progress={progress} bars={64} onSeek={p.onSeek} />
         <div className="timing">
