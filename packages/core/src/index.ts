@@ -8,6 +8,8 @@ export * from './voice';
 export * from './glance';
 export * from './time';
 export * from './captions';
+export * from './big-captions';
+export * from './sound';
 export * from './waveform';
 export * from './pairing';
 export * from './api';

@@ -17,11 +17,23 @@ export type ListenSource = 'feed' | 'profile' | 'thread' | 'search' | 'share' | 
 export type DeviceKind = 'alexa' | 'glasses' | 'vr' | 'web' | 'other';
 export type NotificationType = 'follow' | 'like' | 'reply' | 'duet' | 'comment' | 'mention' | 'moderation';
 
+/** One spoken word with its own timing (ms from the start of the processed audio). */
+export interface TranscriptWord {
+  start: number;
+  end: number;
+  text: string;
+}
+
 export interface TranscriptSegment {
   /** ms from start of the processed audio */
   start: number;
   end: number;
   text: string;
+  /**
+   * Word-level timing from the recognizer, when it gave any. Optional: older pods and text-only
+   * models have none, and `segmentWords` (captions.ts) estimates them inside the segment instead.
+   */
+  words?: TranscriptWord[];
 }
 
 export interface AuthorSummary {
@@ -151,6 +163,17 @@ export interface FeedRequest {
   exclude?: UUID[];
   /** For chronological feeds: only items older than this. */
   before?: ISODate | null;
+}
+
+/**
+ * A pod read with the sound off (captions only). Never a listen: it's stored on its own
+ * (record_read) and doesn't feed ranking.
+ */
+export interface ReadEvent {
+  blurb_id: UUID;
+  read_ms: number;
+  completed: boolean;
+  source: ListenSource;
 }
 
 export interface ListenEvent {
