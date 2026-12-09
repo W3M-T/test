@@ -24,6 +24,25 @@ describe('caption segments', () => {
     expect(segs[0]).toMatchObject({ start: 0, end: 1500 });
     expect(segs[2]).toMatchObject({ start: 3600, end: 4400 });
   });
+  it('keeps each word with its own timing, inside its segment', () => {
+    const segs = buildSegments('Hey, quick thought. I think it works. Anyway, try it.', words, 4500);
+    expect(segs[0]!.words).toEqual([
+      { start: 0, end: 400, text: 'Hey,' }, { start: 800, end: 1100, text: 'quick' }, { start: 1100, end: 1500, text: 'thought.' },
+    ]);
+    for (const s of segs) {
+      expect(s.words!.map((w) => w.text).join(' ')).toBe(s.text);
+      for (const w of s.words!) {
+        expect(w.start).toBeGreaterThanOrEqual(s.start);
+        expect(w.end).toBeLessThanOrEqual(s.end);
+        expect(w.end).toBeGreaterThanOrEqual(w.start);
+      }
+    }
+    // Clipped to the pod: a word the recognizer timed past the end doesn't stick out.
+    const over = buildSegments('a b', [{ word: 'a', start: 0, end: 0.2 }, { word: 'b', start: 0.3, end: 9 }], 1000);
+    expect(over[0]!.words!.at(-1)).toEqual({ start: 300, end: 1000, text: 'b' });
+    // No recognizer timings (text-only models): no words stored; clients estimate them.
+    expect(buildSegments('One two three. Four five.', [], 5000).every((s) => s.words === undefined)).toBe(true);
+  });
   it('splits long runs and long pauses even without punctuation', () => {
     const many = Array.from({ length: 20 }, (_, i) => ({ word: `w${i}`, start: i * 0.3, end: i * 0.3 + 0.25 }));
     const segs = buildSegments(many.map((w) => w.word).join(' '), many, 6000);
