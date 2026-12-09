@@ -74,22 +74,14 @@ export const BigCaption = memo(function BigCaption({ chunk, word, size, idle }: 
   );
 });
 
-/** Under the captions: "Tap for sound" while it's off, and a brief "Sound on" just after. */
-export function SoundPill({ on, onTap }: { on: boolean; onTap: () => void }) {
+/** Beside Follow: "Tap for sound" while it's off. Once it's on, a small speaker (with "Sound on" for a
+ *  moment) that turns it off again. Either way the choice sticks for every pod after this one. */
+export function SoundPill({ on, justOn, onTap }: { on: boolean; justOn: boolean; onTap: () => void }) {
   return (
-    <button type="button" className={`sound-pill ${on ? 'on' : 'off'}`} onClick={onTap} aria-label={on ? 'Sound is on. Turn sound off' : 'Tap for sound'}>
-      {on ? <SoundOnIcon size={20} /> : <SoundOffIcon size={20} />}
-      {on ? 'Sound on' : 'Tap for sound'}
-    </button>
-  );
-}
-
-/** Top right: sound on or off for the whole feed (remembered). */
-export function SpeakerButton({ on, onToggle }: { on: boolean; onToggle: () => void }) {
-  return (
-    <button type="button" className={`icon-btn speaker${on ? ' on' : ''}`} onClick={onToggle} aria-pressed={on}
-      aria-label={on ? 'Sound on. Turn sound off' : 'Sound off. Turn sound on'} title={on ? 'Sound on (M)' : 'Sound off (M)'}>
-      {on ? <SoundOnIcon size={20} /> : <SoundOffIcon size={20} />}
+    <button type="button" className={`sound-pill ${on ? 'on' : 'off'}${on && !justOn ? ' icon' : ''}`} onClick={onTap} aria-pressed={on}
+      aria-label={on ? 'Sound on. Turn sound off' : 'Tap for sound'} title={on ? 'Sound on (M)' : 'Tap for sound (M)'}>
+      {on ? <SoundOnIcon size={18} /> : <SoundOffIcon size={18} />}
+      {!on ? 'Tap for sound' : justOn ? 'Sound on' : null}
     </button>
   );
 }
@@ -210,7 +202,7 @@ export function BigStage(p: BigStageProps) {
         {p.started && !p.playing && !p.ended && ready && (at.chunk || !p.silent) && <span className="cap-paused" aria-hidden><PlayIcon size={30} /></span>}
       </div>
       <PodInfo blurb={b} following={p.following} onFollow={p.onFollow}
-        sound={p.canMute && ready && (p.silent || p.justOn) ? <SoundPill on={!p.silent} onTap={() => p.onSound(p.silent)} /> : undefined} />
+        sound={p.canMute && ready ? <SoundPill on={!p.silent} justOn={p.justOn} onTap={() => p.onSound(p.silent)} /> : undefined} />
       <div className={`scrub${p.silent ? '' : ' loud'}`}>
         <Waveform peaks={b.waveform} progress={progress} bars={64} onSeek={p.onSeek} />
         <div className="timing">

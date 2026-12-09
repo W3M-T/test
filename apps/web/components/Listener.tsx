@@ -29,7 +29,7 @@ import { nearestRateIndex, PLAYBACK_RATES, updateMySettings, useMySettings } fro
 import type { BlockTarget } from '@/lib/safety';
 import { AppNav } from './AppNav';
 import { AuthNav } from './auth/AuthNav';
-import { BigStage, SpeakerButton, useCaptionSize } from './BigCaptions';
+import { BigStage, useCaptionSize } from './BigCaptions';
 import { ActionRail } from './BlurbCardView';
 import { Logo, MicIcon, NarratorIcon, PlayIcon } from './Icons';
 import { SafetyMenu } from './safety/Safety';
@@ -859,7 +859,6 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
             ))}
           </nav>
           <div className="tools">
-            {!audioFirst && items.length > 0 && <SpeakerButton on={!activeSilent} onToggle={() => chooseSound(activeSilent)} />}
             {handsFree && (
               <>
                 <button className={`icon-btn${narrator ? ' on' : ''}`} onClick={() => { changeNarrator(!narrator); showToast(narrator ? 'Narrator off' : 'Narrator on — each speaker is announced'); }} aria-pressed={narrator} aria-label="Narrator" title="Narrator (N)">
@@ -936,8 +935,9 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
       </div>
 
       {/* Headsets and glasses keep the Start listening button: sound needs one tap there, and
-          silent captions are no use to someone who isn't looking at a screen. */}
-      {!started && items.length > 0 && handsFree && (
+          silent captions are no use to someone who isn't looking at a screen. Everywhere else the
+          feed just starts, except for the pod you were part-way through: keep going or start fresh. */}
+      {!started && items.length > 0 && handsFreeKnown !== null && (handsFree || (resuming && resumeMs !== null)) && (
         <div className="start-overlay">
           <div className="glass panel">
             <button className="big-play" onClick={() => setStarted(true)} aria-label={resuming ? 'Keep listening' : 'Start listening'}><PlayIcon size={34} /></button>
@@ -950,21 +950,10 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
             {resuming && (
               <button type="button" className="btn btn-glass btn-sm" onClick={startFresh}>Start fresh</button>
             )}
-            {introSeen === false && (
+            {handsFree && introSeen === false && (
               <p>Swipe or use ↑ ↓ to move between voices. Press <kbd>V</kbd> or the mic and say “next”, “like that” or “who is this”.</p>
             )}
           </div>
-        </div>
-      )}
-      {/* Everywhere else the feed just starts. The pod you were part-way through waits behind a small chip. */}
-      {!started && resuming && handsFreeKnown === false && resumeMs !== null && (
-        <div className="glass resume-chip" role="group" aria-label="Pick up where you left off">
-          <span className="resume-text">
-            <b>Pick up where you left off</b>
-            <span>{nameOf(items[0]?.author, items[0]?.is_anonymous)} · {formatDuration(resumeMs)} of {formatDuration(items[0]?.duration_ms ?? 0)}</span>
-          </span>
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setStarted(true)}>Keep going</button>
-          <button type="button" className="btn btn-glass btn-sm" onClick={startFresh}>Start fresh</button>
         </div>
       )}
 

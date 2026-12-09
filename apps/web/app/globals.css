@@ -444,8 +444,8 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 }
 .sound-pill.off { background: #fff; color: #050505; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
 .sound-pill.off:active { transform: scale(0.97); }
-.sound-pill.on { background: rgba(0, 0, 0, 0.5); border-color: rgba(17, 232, 249, 0.6); color: #fff; animation: pill-fade 2.4s ease forwards; }
-@keyframes pill-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+.sound-pill.on { background: rgba(0, 0, 0, 0.5); border-color: rgba(17, 232, 249, 0.6); color: #fff; }
+.sound-pill.icon { width: 32px; padding: 0; justify-content: center; }
 .pod-info { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin-right: 66px; }
 .pod-info .author { gap: 10px; }
 .pod-actions { display: flex; align-items: center; gap: 8px; min-height: 32px; }
@@ -461,21 +461,11 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 .scrub .wave { height: 14px; padding: 8px 0; box-sizing: content-box; gap: 2.5px; transition: height 0.25s ease; }
 .scrub.loud .wave { height: 38px; }
 .scrub .timing { font-size: 11.5px; color: rgba(255, 255, 255, 0.55); }
-.icon-btn.speaker { background: rgba(0, 0, 0, 0.45); border-color: rgba(255, 255, 255, 0.16); color: #fff; flex: none; }
-.icon-btn.speaker.on { background: var(--grad); border-color: transparent; color: var(--on-accent); }
-/* The pod you were part-way through: a small chip with both choices, in place of the old overlay. */
-.resume-chip {
-  position: fixed; left: 50%; top: calc(132px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 30; width: max-content; max-width: calc(100% - 24px);
-  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px 10px 16px; border-radius: 22px; background: rgba(12, 12, 14, 0.82);
-}
-.resume-text { display: flex; flex-direction: column; gap: 1px; font-size: 14px; margin-right: 4px; }
-.resume-text span { font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
   /* No word-by-word sweep and no pulse: each phrase appears whole and simply gives way to the next. */
   .bigcap .said, .bigcap .now, .bigcap .next { color: #fff; background: none; filter: none; text-shadow: inherit; }
   .page.is-loud .cap-zone.playing .cap-glow { animation: none; }
   .cap-glow, .scrub .wave { transition: none; }
-  .sound-pill.on { animation: none; }
 }
 @media (prefers-contrast: more) {
   .bigcap .next { color: rgba(255, 255, 255, 0.8); }
