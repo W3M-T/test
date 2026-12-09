@@ -153,6 +153,29 @@ export const NarratorIcon = (p: P) => (
   </svg>
 );
 
+/** Speaker with sound waves: sound is on. */
+export const SoundOnIcon = (p: P) => (
+  <svg {...base(p)} strokeWidth={2.1}>
+    <path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor" />
+    <path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />
+  </svg>
+);
+
+/** Speaker with a cross: sound is off. */
+export const SoundOffIcon = (p: P) => (
+  <svg {...base(p)} strokeWidth={2.1}>
+    <path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor" />
+    <path d="m16 9 5 6M21 9l-5 6" />
+  </svg>
+);
+
+export const ReplayIcon = (p: P) => (
+  <svg {...base(p)} strokeWidth={2.1}>
+    <path d="M4 12a8 8 0 1 0 2.6-5.9" />
+    <path d="M4 4.5v4.2h4.2" />
+  </svg>
+);
+
 export const LinkIcon = (p: P) => (
   <svg {...base(p)}>
     <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
