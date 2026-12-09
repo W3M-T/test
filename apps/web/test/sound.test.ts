@@ -121,15 +121,23 @@ describe('listening and silent reading are counted apart', () => {
     expect(tallyLeave(t)).toEqual({ listen: null, read: null });
   });
 
-  it('turning sound on part-way counts the rest as a normal listen', () => {
+  it('turning sound on part-way: only what was heard is the listen', () => {
     const t = newTally('pod', 20_000);
     play(t, 0, 5_000, true);
     play(t, 5_000, 20_000, false);
     const end = tallyEnd(t, false);
-    expect(end.listen).toEqual({ ms: 15_000, completed: true });
+    // 15 of 20 seconds heard: a listen, but not a completed one.
+    expect(end.listen).toEqual({ ms: 15_000, completed: false });
     expect(end.read).toBeNull();
     // What was read before the sound came on is still a read, reported when the pod is left.
     expect(tallyLeave(t)).toEqual({ listen: null, read: { ms: 5_000, completed: false } });
+  });
+
+  it('sound on almost at once still makes a completed listen', () => {
+    const t = newTally('pod', 20_000);
+    play(t, 0, 1_000, true);
+    play(t, 1_000, 20_000, false);
+    expect(tallyEnd(t, false).listen).toEqual({ ms: 19_000, completed: true });
   });
 
   it('listening with sound is unchanged', () => {

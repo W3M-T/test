@@ -6,7 +6,7 @@
  * apart and never reported as a listen. Turn the sound on part-way and the rest is listening.
  * The demo's stand-in clock (no audio file) counts as neither.
  */
-import { readOutcome } from '@poddn/core';
+import { heardOutcome, readOutcome } from '@poddn/core';
 
 export interface Tally {
   id: string;
@@ -46,6 +46,7 @@ export interface TallyReport {
   read: { ms: number; completed: boolean } | null;
 }
 
+const listenOf = (h: { listened_ms: number; completed: boolean }) => ({ ms: h.listened_ms, completed: h.completed });
 const cap = (ms: number, durationMs: number) => (durationMs > 0 ? Math.min(ms, durationMs) : ms);
 
 /**
@@ -63,7 +64,9 @@ export function tallyEnd(t: Tally, silent: boolean): TallyReport {
     }
   } else if (!t.done) {
     t.done = true;
-    if (t.ms >= 1000) out.listen = { ms: cap(t.ms, durationMs), completed: true };
+    // Part of it was read with the sound off: only what was heard is the listen, and whether it
+    // was a complete one is judged on that (heardOutcome in @poddn/core).
+    if (t.ms >= 1000) out.listen = t.readMs > 0 ? listenOf(heardOutcome(t.ms, durationMs)) : { ms: cap(t.ms, durationMs), completed: true };
   }
   return out;
 }

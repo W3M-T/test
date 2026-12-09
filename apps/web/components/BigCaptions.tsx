@@ -187,17 +187,18 @@ export function BigStage(p: BigStageProps) {
     <>
       <div
         className={`cap-zone${p.playing ? ' playing' : ''}${p.silent ? ' silent' : ''}`}
-        onClick={p.ended ? undefined : p.onToggle}
+        onClick={p.ended && !p.silent ? undefined : p.onToggle}
         role="button"
         tabIndex={0}
-        aria-label={p.playing ? `Pause this pod by ${name}` : `Play this pod by ${name}`}
+        aria-label={p.silent ? `Turn the sound on for this pod by ${name}` : p.playing ? `Pause this pod by ${name}` : `Play this pod by ${name}`}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); p.onToggle(); } }}
       >
         <span className="cap-glow" aria-hidden />
         {p.ended ? (
-          <div className="end-card" onClick={(e) => e.stopPropagation()}>
+          // Sound off: a tap on the card (not Replay) is still "tap for sound", from the start.
+          <div className="end-card">
             {b.title && <p className="end-quote">{b.title}</p>}
-            <button type="button" className="btn btn-glass btn-sm" onClick={p.onReplay}><ReplayIcon size={16} /> Replay</button>
+            <button type="button" className="btn btn-glass btn-sm" onClick={(e) => { e.stopPropagation(); p.onReplay(); }}><ReplayIcon size={16} /> Replay</button>
             <span className="end-next">Swipe for next</span>
           </div>
         ) : at.chunk && ready ? (

@@ -12,7 +12,7 @@
  * this visit and later ones, until the speaker button turns it off. Headsets and glasses, the
  * narrator and voice commands are audio-led: always sound, never a silent mode (@poddn/core sound.ts).
  */
-import { brandHue, confirmationFor, narratorIntro, nextSoundPref, parseVoiceCommand, soundDecision, tagLabel, TOPICS, whenSoundBlocked, whoIsThis, type BlurbCard, type CaptionSize, type FeedMode, type SoundContext, type SoundPref, type VoiceCommand, nameOf, formatDuration } from '@poddn/core';
+import { brandHue, confirmationFor, narratorIntro, nextSoundPref, parseVoiceCommand, podTap, soundDecision, tagLabel, TOPICS, whenSoundBlocked, whoIsThis, type BlurbCard, type CaptionSize, type FeedMode, type SoundContext, type SoundPref, type VoiceCommand, nameOf, formatDuration } from '@poddn/core';
 import Link from 'next/link';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resolveAudioUrl } from '@/lib/audio';
@@ -580,6 +580,14 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
         if (performance.now() < swallowToggle.current) return;
         if (index !== activeRef.current) goTo(index);
         else if (b.status !== 'ready') showToast(b.status === 'held' ? 'This pod is in review.' : 'This pod isn’t ready to play yet.');
+        else if (quietRef.current) {
+          // Sound off: a tap on the pod is "tap for sound", the same as the pill. On the end card
+          // of a pod read silently it starts over, with sound.
+          const pbNow = pbRef.current;
+          const ended = started && !pbNow.playing && pbNow.durationMs > 0 && pbNow.timeMs >= pbNow.durationMs - 50;
+          if (podTap({ silent: true, ended }) === 'sound_on_replay') seek(0);
+          chooseSound(true);
+        }
         else if (!started) setStarted(true);
         else toggle();
         return;
@@ -616,7 +624,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
       default:
         return;
     }
-  }, [follows, goTo, handleWrite, openConvo, overrides, play, seek, showToast, started, toggle]);
+  }, [chooseSound, follows, goTo, handleWrite, openConvo, overrides, play, seek, showToast, started, toggle]);
 
   const execute = useCallback((cmd: VoiceCommand) => {
     const i = activeRef.current;
