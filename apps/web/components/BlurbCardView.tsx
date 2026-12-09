@@ -27,8 +27,10 @@ export function CaptionLine({ blurb, timeMs, started }: { blurb: BlurbCard; time
     return <p className="caption idle">{preview}</p>;
   }
   const prev = segs[idx - 1]?.text;
+  // Not a live region: a line that changes every couple of seconds talks over a screen reader
+  // (and over the pod itself). The whole transcript is on the page as ordinary text instead.
   return (
-    <p className="caption" aria-live="polite">
+    <p className="caption">
       {prev && <span>{prev} </span>}
       <mark>{segs[idx]!.text}</mark>
     </p>

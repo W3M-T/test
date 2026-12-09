@@ -103,6 +103,21 @@ export async function recordListen(blurbId: string, listenedMs: number, complete
   });
 }
 
+/**
+ * A pod read with the sound off (captions only). Stored apart from listens and never counted as
+ * one; see supabase/migrations/20261217000001_silent_reads.sql.
+ */
+export async function recordRead(blurbId: string, readMs: number, completed: boolean, source: ListenSource = 'web') {
+  const sb = browserSupabase();
+  if (!sb || readMs < 1000) return;
+  await sb.rpc('record_read', {
+    p_blurb_id: blurbId,
+    p_read_ms: Math.round(readMs),
+    p_completed: completed,
+    p_source: source,
+  });
+}
+
 export async function recordShare(blurbId: string, channel: string) {
   const sb = browserSupabase();
   if (!sb) return;

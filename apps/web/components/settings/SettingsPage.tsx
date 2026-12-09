@@ -5,10 +5,12 @@
  * server-side settings the phone app uses (lib/settings.ts).
  */
 import type { SupabaseClient, User } from '@supabase/supabase-js';
-import type { PushCategory } from '@poddn/core';
+import { CAPTION_SIZES, type PushCategory } from '@poddn/core';
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AccountFrame } from '@/components/account/AccountFrame';
+import { useCaptionSize } from '@/components/BigCaptions';
+import { rememberCaptionSize } from '@/lib/resume';
 import { browserPushState, sendTestPush, turnOffBrowserPush, turnOnBrowserPush, type BrowserPushState } from '@/lib/push';
 import { PLAYBACK_RATES, updateMySettings, useMySettings, type SettingsPatch } from '@/lib/settings';
 import { useWwtbMember, WWTB_URL } from '@/lib/wwtb-link';
@@ -42,6 +44,7 @@ function SettingsBody({ sb, user, handle }: { sb: SupabaseClient; user: User; ha
   const [error, setError] = useState<string | null>(null);
   const [staff, setStaff] = useState<{ mod: boolean; admin: boolean }>({ mod: false, admin: false });
   const wwtb = useWwtbMember(sb, user.id);
+  const captionSize = useCaptionSize();
 
   useEffect(() => {
     let live = true;
@@ -72,7 +75,7 @@ function SettingsBody({ sb, user, handle }: { sb: SupabaseClient; user: User; ha
       </Section>
 
       <Section title="Listening">
-        <Toggle title="Autoplay" sub="Start playing when you open the feed. After a fresh page load, your browser may ask for one tap first."
+        <Toggle title="Autoplay" sub="Start each pod when you open the feed. It starts with the sound off until you tap for sound; after that, sound stays on."
           checked={s?.autoplay} disabled={!ready} onChange={(v) => void save({ autoplay: v })} />
         <Row title="Playback speed" stack>
           <div className="rate-picker" role="radiogroup" aria-label="Playback speed">
@@ -80,6 +83,16 @@ function SettingsBody({ sb, user, handle }: { sb: SupabaseClient; user: User; ha
               <button key={r} type="button" role="radio" aria-checked={s?.playback_rate === r} disabled={!ready}
                 className={s?.playback_rate === r ? 'on' : ''} onClick={() => void save({ playback_rate: r })}>
                 {r}×
+              </button>
+            ))}
+          </div>
+        </Row>
+        <Row title="Captions" sub="The big words on each pod. Off shows the title instead. Kept in this browser." stack>
+          <div className="rate-picker" role="radiogroup" aria-label="Caption size">
+            {CAPTION_SIZES.map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={captionSize === c}
+                className={captionSize === c ? 'on' : ''} onClick={() => rememberCaptionSize(c)}>
+                {c === 'standard' ? 'Standard' : c === 'large' ? 'Large' : 'Off'}
               </button>
             ))}
           </div>

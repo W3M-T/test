@@ -6,16 +6,26 @@
  * - The pod you were part-way through comes back first on /listen, paused at the same spot, until
  *   you finish it or move on.
  *
- * Both live in small first-party cookies, so the server can route and pin before anything renders.
+ * - Whether you last had the sound on or off in the feed. The feed starts silent (big captions)
+ *   for a new visitor; once you tap for sound it stays on for every pod and every later visit,
+ *   until you turn it off with the speaker button. Headsets, glasses, the narrator and voice
+ *   commands never use this: they always play with sound (see @poddn/core sound.ts).
+ * - Your caption size (Standard, Large or Off), from Settings.
+ *
+ * These live in small first-party cookies, so the server can route and pin before anything renders
+ * (the caption size only in this browser's storage).
  * Nothing here is sent anywhere else. Links (?b=, ?next=, notifications) always win over both.
  * The pure parts are unit-tested.
  */
-import { MAX_BLURB_MS } from '@poddn/core';
+import { MAX_BLURB_MS, parseCaptionSize, parseSoundPref, type CaptionSize, type SoundPref } from '@poddn/core';
 
 export type Mode = 'listen' | 'record';
 
 export const MODE_COOKIE = 'poddn_mode';
 export const RESUME_COOKIE = 'poddn_resume';
+export const SOUND_COOKIE = 'poddn_sound';
+const SOUND_KEY = 'poddn.sound';
+const CAPTION_KEY = 'poddn.captions';
 /** How long a part-heard pod is offered back. */
 export const RESUME_MAX_AGE_S = 7 * 24 * 60 * 60;
 const MODE_MAX_AGE_S = 365 * 24 * 60 * 60;
@@ -88,4 +98,60 @@ export function forgetPosition() {
   if (lastWritten[RESUME_COOKIE] === '') return;
   lastWritten[RESUME_COOKIE] = '';
   writeCookie(RESUME_COOKIE, '', 0);
+}
+
+// ------------------------------------------------------------------ sound on / off, caption size
+
+/** The value of cookie `name` in a Cookie header (or document.cookie), or null. */
+export function cookieValue(header: string | null | undefined, name: string): string | null {
+  if (!header) return null;
+  for (const part of header.split(';')) {
+    const eq = part.indexOf('=');
+    if (eq < 0 || part.slice(0, eq).trim() !== name) continue;
+    try { return decodeURIComponent(part.slice(eq + 1).trim()); } catch { return null; }
+  }
+  return null;
+}
+
+/** What's remembered about sound, from the cookie (or this browser's storage when cookies are off). */
+export function soundPrefFrom(cookieHeader: string | null | undefined, stored?: string | null): SoundPref | null {
+  return parseSoundPref(cookieValue(cookieHeader, SOUND_COOKIE)) ?? parseSoundPref(stored);
+}
+
+/** The remembered choice, or null for someone who has never chosen (they start silent). */
+export function readSoundPref(): SoundPref | null {
+  if (typeof document === 'undefined') return null;
+  let stored: string | null = null;
+  try { stored = localStorage.getItem(SOUND_KEY); } catch { /* storage blocked */ }
+  let cookie = '';
+  try { cookie = document.cookie; } catch { /* cookies blocked */ }
+  return soundPrefFrom(cookie, stored);
+}
+
+/** Remember sound on or off: it sticks for every pod after this one and for later visits. */
+export function rememberSound(pref: SoundPref) {
+  if (lastWritten[SOUND_COOKIE] === pref) return;
+  lastWritten[SOUND_COOKIE] = pref;
+  writeCookie(SOUND_COOKIE, pref, MODE_MAX_AGE_S);
+  try { localStorage.setItem(SOUND_KEY, pref); } catch { /* storage blocked: the cookie has it */ }
+}
+
+const captionListeners = new Set<() => void>();
+
+export function readCaptionSize(): CaptionSize {
+  if (typeof window === 'undefined') return parseCaptionSize(null);
+  try { return parseCaptionSize(localStorage.getItem(CAPTION_KEY)); } catch { return parseCaptionSize(null); }
+}
+
+export function rememberCaptionSize(size: CaptionSize) {
+  try { localStorage.setItem(CAPTION_KEY, size); } catch { /* storage blocked: this page only */ }
+  captionListeners.forEach((l) => l());
+}
+
+/** Tell `listener` when the caption size is changed on this page or in another tab. */
+export function onCaptionSize(listener: () => void): () => void {
+  captionListeners.add(listener);
+  const onStorage = (e: StorageEvent) => { if (e.key === CAPTION_KEY) listener(); };
+  window.addEventListener('storage', onStorage);
+  return () => { captionListeners.delete(listener); window.removeEventListener('storage', onStorage); };
 }

@@ -14,6 +14,8 @@ export interface Transcription {
   text: string;
   language: string | null;
   segments: TranscriptSegment[];
+  /** The recognizer's own word timings (seconds), when the model gives them. */
+  words?: TimedWord[];
   model: string;
 }
 
@@ -43,6 +45,7 @@ export function createOpenAITranscriber(client: OpenAI, model = 'whisper-1'): Tr
           text,
           language: toLanguageCode(res.language),
           segments: buildSegments(opts.alignTo ?? text, res.words ?? [], durationMs),
+          words: res.words ?? [],
           model,
         };
       }

@@ -5,7 +5,8 @@ import { colors, fonts } from '@/theme';
 
 /**
  * Captions synced to playback, as on the website: the line before (dimmed) and the line being
- * said now (white). Before it plays, the first line in grey.
+ * said now (white). Before it plays, the first line in grey. Not a live region: a caption that
+ * changes every few seconds would talk over the pod for screen-reader users.
  */
 export const LiveCaption = memo(function LiveCaption({
   segments, positionMs, started, fallback, lines = 2,
@@ -26,7 +27,7 @@ export const LiveCaption = memo(function LiveCaption({
   const before = segments[i - 1]?.text;
   const prev = before && before.length + now.length <= lines * 48 ? before : null;
   return (
-    <Text style={[styles.caption, { minHeight: lines * 22 }]} numberOfLines={lines + 1} accessibilityLiveRegion="polite">
+    <Text style={[styles.caption, { minHeight: lines * 22 }]} numberOfLines={lines + 1}>
       {prev ? `${prev} ` : ''}
       <Text style={styles.now}>{now}</Text>
     </Text>

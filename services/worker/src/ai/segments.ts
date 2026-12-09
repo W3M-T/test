@@ -1,4 +1,4 @@
-import { synthesizeSegments, type TranscriptSegment } from '@poddn/core';
+import { synthesizeSegments, type TranscriptSegment, type TranscriptWord } from '@poddn/core';
 
 export interface TimedWord {
   word: string;
@@ -15,6 +15,9 @@ const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p
  * `text` is the punctuated transcript (or, for demo clips, the original script). Its
  * tokens are aligned to the timed words so captions keep punctuation and casing, while
  * timing comes from the recognizer. Unmatched words fall back to the recognizer's form.
+ *
+ * Each segment also keeps its words with their own timings (`words`), so big captions can follow
+ * the voice word by word. Without recognizer timings there are none, and clients estimate them.
  */
 export function buildSegments(
   text: string,
@@ -56,7 +59,9 @@ export function buildSegments(
     if (!cur.length) return;
     const start = Math.round(cur[0]!.start);
     const end = Math.round(Math.max(cur.at(-1)!.end, start + 1));
-    segments.push({ start, end, text: cur.map((w) => w.text).join(' ') });
+    // Each word keeps its own timing, for big captions that follow the voice word by word.
+    const words: TranscriptWord[] = cur.map((w) => ({ start: Math.round(w.start), end: Math.round(Math.max(w.end, w.start)), text: w.text }));
+    segments.push({ start, end, text: cur.map((w) => w.text).join(' '), words });
     cur = [];
   };
   const endsSentence = (t: string | undefined) => !!t && /[.!?…]["')\]]?$/.test(t);
@@ -83,8 +88,84 @@ export function buildSegments(
     s.end = Math.max(s.end, s.start + 1);
     if (durationMs > 0) s.end = Math.min(s.end, Math.max(durationMs, s.start + 1));
     lastEnd = s.end;
+    // Words stay in order and inside their segment.
+    let at = s.start;
+    for (const w of s.words ?? []) {
+      w.start = Math.min(Math.max(w.start, at), s.end);
+      w.end = Math.min(Math.max(w.end, w.start), s.end);
+      at = w.start;
+    }
   }
   return segments;
+}
+
+/**
+ * Add word timings to segments that already exist, without changing a letter of their text or
+ * their own start and end (the text was moderated; only timing is new). Recognizer words are
+ * matched to the segments' words in order; a word the recognizer heard differently gets a time
+ * between its neighbours. Returns null when too few words match to trust the result.
+ */
+export function attachWordTimings(
+  segments: readonly TranscriptSegment[],
+  words: readonly TimedWord[],
+  opts: { minMatch?: number } = {},
+): { segments: TranscriptSegment[]; matched: number; total: number } | null {
+  const minMatch = opts.minMatch ?? 0.6;
+  const tokens: { seg: number; text: string; start: number | null; end: number | null }[] = [];
+  segments.forEach((s, seg) => {
+    for (const t of (s.text ?? '').trim().split(/\s+/)) if (t) tokens.push({ seg, text: t, start: null, end: null });
+  });
+  if (tokens.length === 0 || words.length === 0) return null;
+
+  let wi = 0;
+  let matched = 0;
+  for (const tok of tokens) {
+    const tn = norm(tok.text);
+    if (!tn) continue;
+    for (let j = wi; j < Math.min(words.length, wi + 5); j++) {
+      if (norm(words[j]!.word) === tn) {
+        tok.start = words[j]!.start * 1000;
+        tok.end = words[j]!.end * 1000;
+        wi = j + 1;
+        matched++;
+        break;
+      }
+    }
+  }
+  if (matched / tokens.length < minMatch) return null;
+
+  const out = segments.map((s) => ({ ...s, words: [] as TranscriptWord[] }));
+  for (let i = 0; i < tokens.length; ) {
+    const tok = tokens[i]!;
+    const seg = out[tok.seg]!;
+    if (tok.start !== null && tok.end !== null) {
+      seg.words.push({ start: tok.start, end: tok.end, text: tok.text });
+      i++;
+      continue;
+    }
+    // A run of unmatched words in this segment: share out the time between the matched words around it.
+    let j = i;
+    while (j < tokens.length && tokens[j]!.start === null && tokens[j]!.seg === tok.seg) j++;
+    const before = seg.words.at(-1)?.end ?? seg.start;
+    const nextTok = tokens[j];
+    const after = nextTok && nextTok.seg === tok.seg && nextTok.start !== null ? nextTok.start : seg.end;
+    const from = Math.min(Math.max(before, seg.start), seg.end);
+    const to = Math.max(from, Math.min(after, seg.end));
+    const n = j - i;
+    for (let k = 0; k < n; k++) {
+      seg.words.push({ start: from + ((to - from) * k) / n, end: from + ((to - from) * (k + 1)) / n, text: tokens[i + k]!.text });
+    }
+    i = j;
+  }
+  for (const s of out) {
+    let at = s.start;
+    for (const w of s.words) {
+      w.start = Math.round(Math.min(Math.max(w.start, at), s.end));
+      w.end = Math.round(Math.min(Math.max(w.end, w.start), s.end));
+      at = w.start;
+    }
+  }
+  return { segments: out, matched, total: tokens.length };
 }
 
 const LANGUAGE_CODES: Record<string, string> = {
