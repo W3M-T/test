@@ -7,10 +7,11 @@
  * a clock, nothing is downloaded, and "Tap for sound" sits under them. With it on they follow the
  * voice. A pod read silently ends on a card (Replay, Swipe for next) instead of moving on.
  *
- * Swipe for the next voice. Tap to pause, double-tap to like (an app extra). Hold a finger on the
+ * Swipe for the next voice. Tap for sound while it's off, tap to pause once it's on, double-tap to
+ * like (an app extra). Hold a finger on the
  * pod to play it at 2× until you let go; only the waveform moves time.
  */
-import { captionAt, type BlurbCard } from '@poddn/core';
+import { captionAt, podTap, type BlurbCard } from '@poddn/core';
 import { memo, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
@@ -113,7 +114,13 @@ export const BlurbPage = memo(function BlurbPage({
     lastTap.current = now;
     tapTimer.current = setTimeout(() => {
       tapTimer.current = null;
-      if (active) controls.toggle();
+      if (!active) return;
+      // Sound off: a tap on the pod is "tap for sound", the same as the pill (and on the end
+      // card it starts the pod over, with sound). Sound on: pause or play.
+      const tap = podTap({ silent, ended });
+      if (tap === 'toggle') return controls.toggle();
+      if (tap === 'sound_on_replay') controls.seek(0);
+      controls.setSound(true);
     }, 280);
   };
 
@@ -130,7 +137,7 @@ export const BlurbPage = memo(function BlurbPage({
           onPress={onSurfacePress}
           {...hold.pressProps}
           accessibilityRole="button"
-          accessibilityLabel={playing ? 'Pause' : 'Play'}
+          accessibilityLabel={silent ? 'Turn sound on' : playing ? 'Pause' : 'Play'}
           accessibilityHint="Double tap quickly to like"
         >
           {ended ? (

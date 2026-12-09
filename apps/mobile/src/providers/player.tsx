@@ -12,7 +12,7 @@
  */
 import {
   type BlurbCard, type CaptionClock, type ListenSource, type SoundContext, captionClock, clockEnded, clockPause, clockPlay,
-  clockRunning, clockSeek, clockSetRate, clockTime, getTopic, isCompletedListen, narratorIntro, nextSoundPref, readOutcome,
+  clockRunning, clockSeek, clockSetRate, clockTime, getTopic, heardOutcome, heardSince, isCompletedListen, narratorIntro, nextSoundPref, readOutcome,
   soundDecision, toGlanceCard, nameOf,
 } from '@poddn/core';
 import { setAudioModeAsync, useAudioPlaylist, useAudioPlaylistStatus } from 'expo-audio';
@@ -127,6 +127,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const sourceRef = useRef<ListenSource>('feed');
   const maxPosRef = useRef<Map<number, number>>(new Map());
   const heardRef = useRef<Set<string>>(new Set());
+  /** Pods where the sound came on part-way: the position (ms) it came on at, by pod id. */
+  const unmutedAtRef = useRef<Map<string, number>>(new Map());
   const lockScreenRef = useRef(false);
   const lastAnnouncedRef = useRef<string | null>(null);
   const narrateRef = useRef({ narrator: settings.narrator, handsFree: false });
@@ -262,12 +264,18 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const reportListen = useCallback((i: number) => {
     const b = queueRef.current[i];
-    const listened = maxPosRef.current.get(i) ?? 0;
+    const furthest = maxPosRef.current.get(i) ?? 0;
     maxPosRef.current.delete(i);
-    if (!b || listened < 1500) return;
+    if (!b) return;
+    // Sound came on part-way through: what was read before that is a read, not part of the listen.
+    const unmutedAt = unmutedAtRef.current.get(b.id);
+    unmutedAtRef.current.delete(b.id);
+    const heard = unmutedAt ? heardOutcome(heardSince(furthest, unmutedAt, b.duration_ms), b.duration_ms) : null;
+    const listened = heard ? heard.listened_ms : furthest;
+    if (listened < 1500) return;
     const replay = heardRef.current.has(b.id);
     heardRef.current.add(b.id);
-    const completed = isCompletedListen(listened, b.duration_ms);
+    const completed = heard ? heard.completed : isCompletedListen(listened, b.duration_ms);
     track(completed ? 'listen_complete' : 'skip', { source: sourceRef.current, kind: b.kind, topic: b.topic, pct: Math.round((listened / Math.max(1, b.duration_ms)) * 100) });
     getApi()
       .recordListen({
@@ -345,6 +353,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     sourceRef.current = opts.source ?? 'feed';
     queueRef.current = items;
     maxPosRef.current.clear();
+    unmutedAtRef.current.clear();
     lastAnnouncedRef.current = null;
     expectIndexRef.current = null;
     handoverRef.current = null;
@@ -512,6 +521,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setClockMs(0);
     setEnded(false);
     maxPosRef.current.clear();
+    unmutedAtRef.current.clear();
     heardRef.current.clear();
     lastAnnouncedRef.current = null;
     setQueueKey(null);
@@ -571,6 +581,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       // A pod read to its end starts over; otherwise the audio picks up mid-sentence.
       const from = b && at < b.duration_ms - 300 ? at : 0;
       if (go) intentRef.current = true;
+      unmutedAtRef.current.clear();
+      if (b && from > 0) unmutedAtRef.current.set(b.id, from);
       if (from > 0) {
         // The seek only sticks once the file has loaded, so it (and play) wait for that: see below.
         handoverRef.current = { ms: from, index: i, play: go, seeked: false, again: false };
@@ -643,6 +655,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (quietRef.current && captionSize === 'off' && clockRunning(clockRef.current)) quietPause();
   }, [captionSize, quietPause]);
 
+  /** Scrubbed back to before the sound came on: what's heard from there counts too. */
+  const heardFrom = useCallback((ms: number) => {
+    const b = queueRef.current[playlist.currentIndex];
+    const at = b ? unmutedAtRef.current.get(b.id) : undefined;
+    if (b && at !== undefined && ms < at) unmutedAtRef.current.set(b.id, Math.max(0, ms));
+  }, [playlist]);
+
   const controls = useMemo<PlayerControls>(() => ({
     setQueue,
     append,
@@ -696,6 +715,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         return;
       }
       intentRef.current = true;
+      heardFrom(0);
       playlist.seekTo(0);
       playlist.play();
     },
@@ -703,6 +723,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (quietRef.current) return quietSeek(ms);
       handoverRef.current = null;
       setHandover(null);
+      heardFrom(ms);
       playlist.seekTo(Math.max(0, ms / 1000));
     },
     setRate: (r: number) => {
@@ -735,7 +756,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       rememberSound(pref);
     },
     voiceLed: () => setVoiceLed(true),
-  }), [setQueue, append, sync, reset, skipTo, curIndex, quietPlay, quietPause, quietSeek, playlist, activateLockScreen, status.didJustFinish, handsFree, rememberSound]);
+  }), [setQueue, append, sync, reset, skipTo, curIndex, quietPlay, quietPause, quietSeek, heardFrom, playlist, activateLockScreen, status.didJustFinish, handsFree, rememberSound]);
 
   const current = queue[index] ?? null;
   const state = useMemo<PlayerState>(() => ({
