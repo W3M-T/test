@@ -8,7 +8,7 @@ export {
 } from '@poddn/core';
 
 /** Shown as "Last updated" on every legal page. Change it whenever a policy changes. */
-export const LEGAL_UPDATED = 'December 7, 2026';
+export const LEGAL_UPDATED = 'December 9, 2026';
 export const LEGAL = {
   /** Account deletion: public immediately; storage purged within this many days. */
   deletionPurgeDays: 30,
@@ -33,7 +33,7 @@ export const LEGAL = {
 /** Third parties that process data on Poddn's behalf. */
 export const PROCESSORS = [
   { name: 'Supabase', purpose: 'Database, sign-in, file storage and realtime updates' },
-  { name: 'Vercel', purpose: 'Website, sharing pages, device and Alexa endpoints' },
+  { name: 'Vercel', purpose: 'Website, sharing pages, device and Alexa endpoints, and an invisible bot check on sign-up and password reset (it looks at signals from your browser, not your account)' },
   { name: 'Railway', purpose: 'Audio processing (loudness levelling, waveforms, captions) and rendering share videos' },
   { name: 'Resend', purpose: 'Sending account emails (confirmation and password-reset codes) and the activity emails you choose in Settings' },
   { name: 'OpenAI', purpose: 'Speech-to-text transcription, automated content moderation, and suggesting titles, categories and tags from transcripts' },

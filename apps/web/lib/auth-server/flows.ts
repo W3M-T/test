@@ -27,6 +27,13 @@ export interface AuthServerDeps {
   emailForHandle(handle: string): Promise<string | null>;
   passwordSignIn(email: string, password: string):
     Promise<{ ok: true; session: SessionTokens } | { ok: false; code: 'invalid' | 'unconfirmed' | 'error'; message: string }>;
+  /**
+   * The invisible bot check (Vercel BotID) on sign-up and reset: true only when the request was
+   * judged automated. Absent means no check (tests, local dev).
+   */
+  isBot?(): Promise<boolean>;
+  /** Deletes sign-ups never confirmed within a day (opportunistic housekeeping on each sign-up). */
+  purgeStaleSignups?(): Promise<void>;
   log?(message: string): void;
 }
 
@@ -42,6 +49,7 @@ export const LIMITS = {
 } as const;
 
 const TOO_MANY = 'Too many attempts. Wait a few minutes and try again.';
+export const BOT = 'We couldn’t check that you’re a person. Refresh the page and try again.';
 const NOT_CONFIGURED = 'Email isn’t set up on this deployment yet. Try again soon.';
 const SEND_FAILED = 'We couldn’t send the email. Check the address, or try again in a few minutes.';
 export const WRONG_LOGIN = 'Wrong username or password.';
@@ -64,6 +72,17 @@ export function emailLink(siteUrl: string, type: 'signup' | 'recovery', hashedTo
   return u.toString();
 }
 
+/** Bots fill in the sign-up and reset forms with strangers' emails to flood their inboxes. */
+async function looksAutomated(d: AuthServerDeps): Promise<boolean> {
+  if (!d.isBot) return false;
+  try {
+    return await d.isBot();
+  } catch (e) {
+    d.log?.(`bot check failed: ${(e as Error).message}`); // never lock everyone out over a checker outage
+    return false;
+  }
+}
+
 async function allowed(d: AuthServerDeps, kind: AttemptKind, key: string, ip: string | null): Promise<boolean> {
   return d.allow(kind, d.hash(`${kind}:${key}`), ip ? d.hash(`ip:${ip}`) : null, LIMITS[kind].perKey, LIMITS[kind].perIp);
 }
@@ -80,8 +99,11 @@ export async function signup(input: Record<string, unknown>, ip: string | null, 
   if (handleProblem) return fail(400, handleProblem, { field: 'handle' });
   const next = safeNext(str(input.next, 1000) || null);
   if (!d.send) return fail(503, NOT_CONFIGURED, { code: 'not_configured' });
+  if (await looksAutomated(d)) return fail(403, BOT, { code: 'bot' });
 
   if (!(await allowed(d, 'signup', email, ip))) return fail(429, TOO_MANY, { code: 'rate_limited' });
+  // Awaited: a serverless function may be frozen as soon as it answers. One quick DELETE.
+  await d.purgeStaleSignups?.().catch((e: Error) => d.log?.(`purge: ${e.message}`));
 
   const existing = await d.accountStatus(email);
   if (existing?.confirmed) {
@@ -122,10 +144,14 @@ export async function forgot(input: Record<string, unknown>, ip: string | null, 
   if (!email) return fail(400, 'Enter a valid email address.', { field: 'email' });
   const next = safeNext(str(input.next, 1000) || null);
   if (!d.send) return fail(503, NOT_CONFIGURED, { code: 'not_configured' });
+  if (await looksAutomated(d)) return fail(403, BOT, { code: 'bot' });
   if (!(await allowed(d, 'recovery', email, ip))) return fail(429, TOO_MANY, { code: 'rate_limited' });
 
+  // Only confirmed accounts get a reset email. A never-confirmed sign-up has nothing to reset
+  // (signing up again sends a fresh code), and skipping it halves what a form-abusing bot can
+  // make us send to a stranger.
   const existing = await d.accountStatus(email);
-  if (!existing) return ok();
+  if (!existing?.confirmed) return ok();
   const token = await d.recoveryToken(email);
   if (!token) { d.log?.('forgot: could not mint recovery token'); return ok(); }
   const mail = authEmail('recovery', { code: token.otp, link: emailLink(d.siteUrl, 'recovery', token.hashedToken, next), siteUrl: d.siteUrl });
