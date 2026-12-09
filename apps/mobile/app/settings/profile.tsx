@@ -1,8 +1,8 @@
 /**
  * Edit profile: photo, display name, username (live availability, weekly change limit),
- * bio and interests. Saved in one request; the database enforces every username rule.
+ * bio, website and socials, and interests. Saved in one request; the database enforces every username rule.
  */
-import { BRAND, HANDLE_CHANGE_COOLDOWN_DAYS, TAGS } from '@poddn/core';
+import { BRAND, HANDLE_CHANGE_COOLDOWN_DAYS, linkDraft, normalizeLinks, TAGS, type LinkDraft } from '@poddn/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
@@ -11,6 +11,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AccountScreen, Button, accountStyles } from '@/components/account-card';
 import { HandleField, type HandleState } from '@/components/handle-field';
+import { LinksEditor } from '@/components/profile-links';
 import { Avatar } from '@/components/ui/avatar';
 import { Icon } from '@/components/ui/icon';
 import { getApi } from '@/lib/api';
@@ -27,6 +28,8 @@ export default function EditProfile() {
   const [handle, setHandle] = useState(profile?.handle ?? '');
   const [handleState, setHandleState] = useState<HandleState>({ handle: profile?.handle ?? '', ok: true, checking: false });
   const [bio, setBio] = useState(profile?.bio ?? '');
+  const [initialLinks] = useState(() => linkDraft(profile));
+  const [links, setLinks] = useState<LinkDraft>(initialLinks);
   const [topics, setTopics] = useState<string[]>(profile?.topics ?? []);
   const [avatar, setAvatar] = useState<string | null>(profile?.avatar_url ?? null);
   const [uploading, setUploading] = useState(false);
@@ -35,6 +38,10 @@ export default function EditProfile() {
 
   if (!profile) return null;
   const handleChanged = handle !== profile.handle;
+  const checked = normalizeLinks(links);
+  const before = normalizeLinks(initialLinks);
+  // Links are only sent when they changed, so nothing else about saving depends on them.
+  const linksChanged = JSON.stringify([checked.website, checked.socials]) !== JSON.stringify([before.website, before.socials]);
 
   const pickPhoto = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -65,6 +72,7 @@ export default function EditProfile() {
         bio: bio.trim() || null,
         topics,
         avatar_url: avatar,
+        ...(linksChanged ? { website: checked.website, socials: checked.socials } : {}),
       });
       setProfile(p);
       qc.invalidateQueries({ queryKey: ['profile'] });
@@ -73,13 +81,14 @@ export default function EditProfile() {
       router.back();
     } catch (e) {
       const msg = (e as Error).message;
-      toast(msg.includes('duplicate') ? 'That username is taken.' : msg, 'error');
+      toast(msg.includes('duplicate') ? 'That username is taken.'
+        : /website|socials|schema cache/i.test(msg) ? 'Your links can’t be saved right now. Try again later.' : msg, 'error');
     } finally {
       setSaving(false);
     }
   };
 
-  const canSave = !saving && !uploading && (!handleChanged || (handleState.ok && !handleState.checking));
+  const canSave = !saving && !uploading && checked.ok && (!handleChanged || (handleState.ok && !handleState.checking));
 
   return (
     <AccountScreen eyebrow="Profile" title="Edit profile">
@@ -109,6 +118,8 @@ export default function EditProfile() {
           <TextInput value={bio} onChangeText={setBio} maxLength={160} multiline placeholder="What do you talk about?" placeholderTextColor={colors.textTertiary} style={[accountStyles.input, styles.bio]} accessibilityLabel="Bio" />
           <Text style={styles.count}>{bio.length}/160</Text>
         </View>
+
+        <LinksEditor links={links} onChange={setLinks} problem={checked.problem} />
 
         <Text style={accountStyles.label}>Who do you want to hear from?</Text>
         <View style={styles.topics}>

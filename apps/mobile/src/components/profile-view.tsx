@@ -1,10 +1,10 @@
 /**
  * A profile, laid out like poddn.com/@handle: one glass card with the photo, the counts, the
- * name and bio, the buttons and the Pods / Replies tabs, then the pods as tiles. On your own
+ * name and bio, "Find me elsewhere" (website and socials), the buttons and the Pods / Replies tabs, then the pods as tiles. On your own
  * profile: Record a pod, Edit profile and Settings, plus private lists of your pods that aren't
  * live yet and your anonymous pods, as on the website. The app adds a Saved tab for you.
  */
-import { ago, brandHue, formatCount, formatDuration, getTopic, pendingStatus, type BlurbCard, type PendingPodStatus, type Profile } from '@poddn/core';
+import { ago, brandHue, formatCount, formatDuration, getTopic, pendingStatus, profileLinks, type BlurbCard, type PendingPodStatus, type Profile } from '@poddn/core';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -14,6 +14,7 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Aurora } from '@/components/ui/aurora';
 import { Avatar } from '@/components/ui/avatar';
 import { Glass } from '@/components/ui/glass';
+import { ProfileLinks } from '@/components/profile-links';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { Icon } from '@/components/ui/icon';
 import { SiteIcon } from '@/components/ui/site-icons';
@@ -87,6 +88,7 @@ export function ProfileView({ profile, header, self, withTabBar = false }: {
               </View>
               {!!profile.bio && <Text style={styles.bio}>{profile.bio}</Text>}
             </View>
+            <ProfileLinks profile={profile} />
 
             {self ? (
               <View style={{ gap: 8 }}>
@@ -97,6 +99,13 @@ export function ProfileView({ profile, header, self, withTabBar = false }: {
                     <Icon name="settings" size={20} />
                   </GlassButton>
                 </View>
+                {/* Only you see this: nobody else is shown an empty "Find me elsewhere". */}
+                {profileLinks(profile).length === 0 && (
+                  <Pressable onPress={() => router.push('/settings/profile')} accessibilityRole="button" style={({ pressed }) => [styles.addLinks, pressed && { opacity: 0.8 }]}>
+                    <Text style={styles.addLinksTitle}>Add your website and socials</Text>
+                    <Text style={styles.addLinksBody}>So people who love a pod can find you elsewhere.</Text>
+                  </Pressable>
+                )}
                 <Pressable onPress={() => void Linking.openURL(`${config.webUrl}/privacy#kids`)} accessibilityRole="link" hitSlop={6}>
                   <Text style={styles.care}>Kids’ privacy and getting help</Text>
                 </Pressable>
@@ -247,6 +256,9 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontFamily: fonts.bold, fontSize: 22, letterSpacing: -0.44, flexShrink: 1 },
   bio: { color: colors.textSecondary, fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, marginTop: 4 },
   actions: { flexDirection: 'row', gap: 10, alignItems: 'center' },
+  addLinks: { paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16, gap: 2, backgroundColor: 'rgba(17,232,249,0.06)', borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(17,232,249,0.4)' },
+  addLinksTitle: { color: colors.text, fontFamily: fonts.bold, fontSize: 14 },
+  addLinksBody: { color: colors.textSecondary, fontFamily: fonts.medium, fontSize: 13 },
   care: { color: colors.textTertiary, fontFamily: fonts.semibold, fontSize: 13, textAlign: 'center', textDecorationLine: 'underline' },
   more: {
     width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',

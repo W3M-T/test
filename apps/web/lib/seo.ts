@@ -119,6 +119,35 @@ export function itemListJsonLd(name: string, pages: MarketingPage[]) {
   };
 }
 
+/**
+ * A profile page: the person, and (as sameAs) the website and socials they list, so search
+ * engines can tie @handle on Poddn to the same person elsewhere. Pass only checked links
+ * (profileLinks from @poddn/core).
+ */
+export function profileJsonLd(p: { handle: string; bio: string | null; avatar_url: string | null; created_at: string; follower_count: number; blurb_count: number }, sameAs: string[]) {
+  const url = absoluteUrl(`/@${p.handle}`);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    '@id': url,
+    url,
+    dateCreated: p.created_at,
+    isPartOf: { '@type': 'WebSite', '@id': `${absoluteUrl()}/#website`, name: BRAND.name, url: absoluteUrl() },
+    mainEntity: {
+      '@type': 'Person',
+      '@id': `${url}#person`,
+      name: `@${p.handle}`,
+      alternateName: p.handle,
+      url,
+      description: p.bio ?? undefined,
+      image: p.avatar_url ?? undefined,
+      sameAs: sameAs.length ? sameAs : undefined,
+      interactionStatistic: { '@type': 'InteractionCounter', interactionType: 'https://schema.org/FollowAction', userInteractionCount: p.follower_count },
+      agentInteractionStatistic: { '@type': 'InteractionCounter', interactionType: 'https://schema.org/WriteAction', userInteractionCount: p.blurb_count },
+    },
+  };
+}
+
 /** A pod's share page: the post, its author, and the audio with its transcript. */
 export function podJsonLd(b: { id: string; title: string | null; transcript: string | null; created_at: string; duration_ms: number; is_anonymous: boolean; author: { handle: string | null } }, audioUrl: string | null) {
   const url = absoluteUrl(`/b/${b.id}`);

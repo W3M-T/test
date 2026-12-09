@@ -55,7 +55,7 @@ export function normalizeHeld(raw: unknown): HeldItem {
 }
 
 /**
- * mod_user() returns `{ profile: {…, strikes, suspended_until, banned, role, bio, avatar_url},
+ * mod_user() returns `{ profile: {…, strikes, suspended_until, banned, role, bio, website, socials, avatar_url},
  * blurbs, comments, reports_against, actions[{moderator_id}] }`. Map it to ModUserDetail.
  */
 export function normalizeUser(raw: unknown): ModUserDetail | null {
@@ -69,6 +69,8 @@ export function normalizeUser(raw: unknown): ModUserDetail | null {
       handle: str(p.handle) ?? '',
       display_name: str(p.display_name) ?? '',
       bio: str(p.bio),
+      website: str(p.website),
+      socials: p.socials && typeof p.socials === 'object' ? obj(p.socials) : null,
       avatar_url: str(p.avatar_url),
       created_at: str(p.created_at) ?? new Date(0).toISOString(),
       follower_count: typeof p.follower_count === 'number' ? p.follower_count : undefined,

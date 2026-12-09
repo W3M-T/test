@@ -297,6 +297,36 @@ describe('text moderation jobs', () => {
     expect(fake.rpcCalls.find((c) => c.name === 'clear_flagged_handle')).toBeUndefined();
   });
 
+  it('screens profile links when a link change queued the job, and removes flagged ones', async () => {
+    const row = { id: AUTHOR, handle: 'maya', display_name: 'maya', bio: 'Mom of two', website: 'https://offensive-site.example/x', socials: { instagram: 'https://www.instagram.com/maya.talks' } };
+    const seen: string[] = [];
+    const picky: Moderator = {
+      async moderate(text) {
+        seen.push(text);
+        return text.includes('offensive') ? flaggingModerator.moderate(text) : cleanModerator.moderate(text);
+      },
+    };
+    // A job from a bio or photo change doesn't read the links at all.
+    const untouched = fakeSupabase({ profiles: [{ ...row }] });
+    expect(await moderateProfileJob(job({ type: 'moderate_profile', blurb_id: null, payload: { profile_id: AUTHOR } }),
+      { store: createBlurbStore(untouched.db), moderator: picky })).toBe('clean');
+    expect(untouched.tables.profiles!.get(AUTHOR)).toMatchObject({ website: row.website });
+    expect(seen.some((t) => t.includes('instagram'))).toBe(false);
+
+    const fake = fakeSupabase({ profiles: [{ ...row }] });
+    const out = await moderateProfileJob(job({ type: 'moderate_profile', blurb_id: null, payload: { profile_id: AUTHOR, links: true } }),
+      { store: createBlurbStore(fake.db), moderator: picky });
+    expect(out).toBe('cleared');
+    expect(seen).toContain('offensive site example x\ninstagram com maya talks');
+    expect(fake.tables.profiles!.get(AUTHOR)).toMatchObject({ website: null, socials: {}, bio: 'Mom of two' });
+    expect(moderationEvents(fake)[0]?.args).toMatchObject({ p_target_type: 'profile', p_details: { fields: ['website', 'socials'] } });
+
+    const clean = fakeSupabase({ profiles: [{ ...row, website: 'https://mayatalks.com' }] });
+    expect(await moderateProfileJob(job({ type: 'moderate_profile', blurb_id: null, payload: { profile_id: AUTHOR, links: true } }),
+      { store: createBlurbStore(clean.db), moderator: picky })).toBe('clean');
+    expect(clean.tables.profiles!.get(AUTHOR)).toMatchObject({ website: 'https://mayatalks.com', socials: row.socials });
+  });
+
   it('screens the username and replaces a flagged one', async () => {
     const fake = fakeSupabase({
       profiles: [{ id: AUTHOR, handle: 'offensive_name', display_name: 'offensive_name', bio: 'Mom of two' }],

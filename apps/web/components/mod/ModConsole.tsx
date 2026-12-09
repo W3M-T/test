@@ -5,7 +5,7 @@
  * Keyboard: 1/2/3 tabs · j/k move · d dismiss · r remove · a approve · w warn · s suspend · u user · Esc close.
  */
 import {
-  getTopic, MODERATION_SLA_HOURS, REPORT_REASONS, formatDuration, type ModAction, type ModLogEntry, type ModQueueItem,
+  getTopic, MODERATION_SLA_HOURS, profileLinks, REPORT_REASONS, formatDuration, type ModAction, type ModLogEntry, type ModQueueItem,
   type ModTargetType,
 } from '@poddn/core';
 import type { User } from '@supabase/supabase-js';
@@ -274,6 +274,7 @@ function Detail({
       {typeof t.body === 'string' && <blockquote className="mod-quote">{t.body}</blockquote>}
       {typeof t.blurb_title === 'string' && <p className="faint" style={{ margin: 0 }}>On: “{t.blurb_title}”</p>}
       {typeof t.bio === 'string' && <p className="mod-text"><span className="faint">Bio: </span>{t.bio}</p>}
+      {targetType === 'profile' && <ModLinks profile={t} />}
       {typeof t.caption === 'string' && t.caption && <p className="mod-text"><span className="faint">Caption: </span>{t.caption}</p>}
       {hasAudio && audioBlurbId && <ModAudio api={api} blurbId={audioBlurbId} demoUrl={!isReport ? selected.item.demo_audio_url ?? null : null} />}
       {typeof t.transcript === 'string' && (
@@ -482,6 +483,7 @@ function UserDrawer({
             <h2 className="mod-h" style={{ marginBottom: 0 }}>@{detail.profile.handle}</h2>
             <div className="faint">Joined {new Date(detail.profile.created_at).toLocaleDateString()}{detail.role && detail.role !== 'user' ? ` · ${detail.role}` : ''}</div>
             {detail.profile.bio && <p className="mod-text">{detail.profile.bio}</p>}
+            <ModLinks profile={detail.profile} />
             <div className="mod-chips">
               <span className="mod-badge">{detail.strikes ?? 0} strike{(detail.strikes ?? 0) === 1 ? '' : 's'}</span>
               {detail.suspended_until && <span className="mod-badge warn">Suspended until {new Date(detail.suspended_until).toLocaleDateString()}</span>}
@@ -517,5 +519,24 @@ function UserDrawer({
         )}
       </aside>
     </div>
+  );
+}
+
+/**
+ * The website and socials on a profile, spelled out in full so a moderator sees exactly where
+ * each one goes. "Clear profile" removes them along with the bio and photo.
+ */
+function ModLinks({ profile }: { profile: { website?: unknown; socials?: unknown } }) {
+  const links = profileLinks(profile);
+  if (links.length === 0) return null;
+  return (
+    <ul className="mod-links">
+      {links.map((l) => (
+        <li key={l.key}>
+          <span className="faint">{l.name}: </span>
+          <a href={l.url} target="_blank" rel="nofollow ugc noopener noreferrer">{l.url}</a>
+        </li>
+      ))}
+    </ul>
   );
 }

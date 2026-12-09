@@ -32,7 +32,7 @@ export function PrivacyContent() {
     >
       <H2 id="collect">What we collect</H2>
       <ul>
-        <li><b>Account:</b> your email address (for confirming your account and password resets), a securely hashed password, username (the only name we show; we don’t ask for your real name), optional photo, bio and the interests (tags) you pick, and your date of birth (used only to check you meet our minimum age; it is never shown to anyone).</li>
+        <li><b>Account:</b> your email address (for confirming your account and password resets), a securely hashed password, username (the only name we show; we don’t ask for your real name), optional photo, bio, website and social links, and the interests (tags) you pick, and your date of birth (used only to check you meet our minimum age; it is never shown to anyone).</li>
         <li><b>Sign in with Google or Apple (optional):</b> if you choose it, we receive an account ID and your email address from Google or Apple (Google also includes the name on your Google account; we don’t ask Apple for your name), and use them only to sign you in and link that sign-in to your {N} account. Your {N} profile still shows only your username. We don’t receive your password or access anything else in your Google or Apple account (no contacts, files, mail or calendar). With Apple’s “Hide My Email” we only get a private relay address. You can stop using it at any time by signing in with your email instead, or delete your account.</li>
         <li><b>What you post:</b> recordings (pods, voice replies, duets), the automatic transcript and captions, titles, captions, the category and tags, whether you posted anonymously, and text comments.</li>
         <li><b>How you use {N}:</b> what you listen to and for how long, skips, likes, saves, shares, follows, searches, reports and blocks. These signals power your feed.</li>
@@ -179,7 +179,7 @@ export function GuidelinesContent() {
   return (
     <LegalDoc
       title="Community Guidelines"
-      intro={<p>{N} works because people say what they actually think. Disagreement is welcome; cruelty isn’t. These rules apply to pods, voice replies, duets, comments, usernames, profile photos and bios — named or anonymous.</p>}
+      intro={<p>{N} works because people say what they actually think. Disagreement is welcome; cruelty isn’t. These rules apply to pods, voice replies, duets, comments, usernames, profile photos, bios and profile links — named or anonymous.</p>}
       sections={[
         { id: 'respect', label: 'Respect people' }, { id: 'safety', label: 'Safety' }, { id: 'honest', label: 'Be real' },
         { id: 'sensitive', label: 'Sensitive content' }, { id: 'anonymous', label: 'Anonymous' }, { id: 'enforcement', label: 'Enforcement' },
