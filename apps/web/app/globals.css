@@ -705,6 +705,10 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 .rec-button:active { transform: scale(0.96); }
 .rec-button.live { background: #ff4d5e; color: #fff; box-shadow: 0 18px 60px rgba(255, 77, 94, 0.45), 0 0 0 calc(var(--lvl) * 30px) rgba(255, 77, 94, 0.22); }
 .rec-stop { width: 34px; height: 34px; border-radius: 8px; background: currentColor; }
+.rec-button.starting, .rec-button.starting:disabled { opacity: 0.85; cursor: progress; }
+.rec-spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; animation: rec-spin 0.7s linear infinite; }
+@keyframes rec-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rec-spinner { animation-duration: 2s; } }
 .rec-clock { margin: 0; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .rec-clock .faint { font-size: 16px; font-weight: 600; }
 .rec-hint { margin: 0; font-size: 14.5px; max-width: 320px; }

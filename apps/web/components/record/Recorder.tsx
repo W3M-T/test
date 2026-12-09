@@ -240,22 +240,27 @@ export function Recorder() {
     );
   }
 
-  const recording = recorder.state !== 'idle';
+  // 'requesting': the browser is opening the mic (or asking for it). Nothing is captured yet, so say
+  // so; the clock moves, and "Recording" shows, only once it really records.
+  const starting = recorder.state === 'requesting';
+  const recording = recorder.state === 'recording';
   return (
     <div className="glass form-card rec-card rec-stage">
-      <span className="eyebrow">{recording ? 'Recording' : 'Record a pod'}</span>
-      <h1>{recording ? 'Go on, say it.' : 'Say what’s on your mind.'}</h1>
+      <span className="eyebrow">{recording ? '● Recording' : starting ? 'Starting…' : 'Record a pod'}</span>
+      <h1>{recording ? 'Go on, say it.' : starting ? 'Opening the mic…' : 'Say what’s on your mind.'}</h1>
       <button
         type="button"
-        className={`rec-button${recording ? ' live' : ''}`}
+        className={`rec-button${recording ? ' live' : ''}${starting ? ' live starting' : ''}`}
+        disabled={starting}
+        aria-busy={starting}
         style={{ ['--lvl' as string]: level.toFixed(3) }}
         onClick={() => (recorder.state === 'recording' ? recorder.stop() : recorder.state === 'idle' ? void start() : undefined)}
-        aria-label={recording ? 'Stop recording' : 'Start recording'}
+        aria-label={recording ? 'Stop recording' : starting ? 'Starting to record' : 'Start recording'}
       >
-        {recording ? <span className="rec-stop" aria-hidden /> : <MicIcon size={40} />}
+        {recording ? <span className="rec-stop" aria-hidden /> : starting ? <span className="rec-spinner" aria-hidden /> : <MicIcon size={40} />}
       </button>
       <p className="rec-clock" aria-live="off">{clock(elapsed)}<span className="faint"> / {clock(MAX_BLURB_MS)}</span></p>
-      <p className="muted rec-hint">{recording ? 'Tap to stop. You’ll hear it back before it posts.' : `Tap the mic and talk. A quick thought or a full take, up to ${MAX_BLURB_MINUTES} minutes.`}</p>
+      <p className="muted rec-hint">{recording ? 'Tap to stop. You’ll hear it back before it posts.' : starting ? 'Start talking when the clock moves. If your browser asks, allow the microphone.' : `Tap the mic and talk. A quick thought or a full take, up to ${MAX_BLURB_MINUTES} minutes.`}</p>
       {error && <div className="notice err" role="alert">{error}</div>}
       {clientIsDemo && <div className="notice">Demo deployment: you can try the recorder, but posting is switched off.</div>}
     </div>
