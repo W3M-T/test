@@ -2,7 +2,7 @@ import {
   ArrowLeft, AudioLines, BadgeCheck, Ban, Bell, Bookmark, Captions, Check, ChevronLeft, ChevronRight, CircleUser,
   Ear, Ellipsis, FastForward, Flag, Gamepad2, Gauge, Glasses, Hash, Headphones, Heart, House, Link, Lock, LogOut, MessageCircle, Mic,
   MicOff, Pause, Play, Plus, Radio, Reply, RotateCcw, Search, Send, Settings, Share2, SkipBack, SkipForward,
-  Smartphone, Sparkles, Speaker, Square, TrendingUp, User, Users, VenetianMask, Volume2, X, Zap,
+  Smartphone, Sparkles, Speaker, Square, TrendingUp, User, Users, VenetianMask, Volume2, VolumeX, X, Zap,
   type LucideIcon,
 } from 'lucide-react-native';
 import { Platform, View } from 'react-native';
@@ -16,7 +16,7 @@ const ICONS = {
   'mic-off': MicOff, pause: Pause, play: Play, plus: Plus, radio: Radio, reply: Reply, replay: RotateCcw,
   search: Search, send: Send, settings: Settings, share: Share2, prev: SkipBack, next: SkipForward,
   phone: Smartphone, sparkles: Sparkles, speaker: Speaker, stop: Square, trending: TrendingUp, user: User,
-  users: Users, incognito: VenetianMask, volume: Volume2, close: X, zap: Zap,
+  users: Users, incognito: VenetianMask, volume: Volume2, mute: VolumeX, close: X, zap: Zap,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

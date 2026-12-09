@@ -38,7 +38,8 @@ export function FeedPager({
   useEffect(() => {
     if (!focused || items.length === 0) return;
     if (player.queueKey !== queueKey) {
-      controls.setQueue(queueKey, items, visibleIndex.current, { autoplay: autoplay ?? settings.autoplay, source });
+      // A big-captions surface: it plays silently, on captions, until someone taps for sound.
+      controls.setQueue(queueKey, items, visibleIndex.current, { autoplay: autoplay ?? settings.autoplay, source, captions: true });
     } else {
       // Same feed, new list: next pages, but also removals (a just-blocked author) and refetches.
       controls.sync(queueKey, items);

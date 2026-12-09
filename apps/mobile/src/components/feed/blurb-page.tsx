@@ -1,27 +1,35 @@
 /**
- * One full-screen pod, laid out like poddn.com/listen: topic-tinted aurora behind, the voice orb
- * in the middle, the glass card at the bottom and the action rail on the right.
- * Swipe for the next voice. Double-tap anywhere off the card to like (an app extra). Hold a finger
- * on the pod (the orb or the card) to hear it at 2× until you let go; only the waveform moves time.
+ * One full-screen pod, laid out like poddn.com/listen ("big captions"): the topic glow behind, the
+ * words a few at a time in large type in the middle, who's talking at the bottom left, the action
+ * rail on the right and the waveform as a thin scrubber under it all.
+ *
+ * With the sound off (how the feed starts on first launch) the captions are the pod: they run on
+ * a clock, nothing is downloaded, and "Tap for sound" sits under them. With it on they follow the
+ * voice. A pod read silently ends on a card (Replay, Swipe for next) instead of moving on.
+ *
+ * Swipe for the next voice. Tap to pause, double-tap to like (an app extra). Hold a finger on the
+ * pod to play it at 2× until you let go; only the waveform moves time.
  */
-import type { BlurbCard } from '@poddn/core';
+import { captionAt, type BlurbCard } from '@poddn/core';
 import { memo, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { Aurora } from '@/components/ui/aurora';
 import { Icon } from '@/components/ui/icon';
 import { SiteIcon } from '@/components/ui/site-icons';
+import { useReduceMotion, useScreenReader } from '@/hooks/use-accessibility';
 import { useActions } from '@/hooks/use-actions';
 import { useHoldToSpeed } from '@/hooks/use-hold-to-speed';
 import { useSafety } from '@/hooks/use-safety';
 import { useCardView } from '@/lib/card-store';
 import { usePlayer, usePlayerControls } from '@/providers/player';
 import { useSession } from '@/providers/session';
+import { useSettings } from '@/providers/settings';
 import { colors, fonts } from '@/theme';
 import { ActionRail, railButtons, railHeight, railSizeFor } from './action-rail';
-import { PodCard } from './pod-card';
+import { BigCaption, CaptionFallback, EndCard, SoundButton, SoundPill, useCaptionChunks, useJustTurnedOn } from './big-caption';
+import { PodInfo, Scrubber } from './pod-info';
 import { SpeedPill } from './speed-pill';
-import { VoiceOrb } from './voice-orb';
 
 /** Room the feed header (tabs and the category row) takes below the safe area. */
 export const FEED_HEADER_HEIGHT = 100;
@@ -45,7 +53,10 @@ export const BlurbPage = memo(function BlurbPage({
   const player = usePlayer();
   const { profile } = useSession();
   const [burst, setBurst] = useState(0);
-  const [orbRoom, setOrbRoom] = useState(0);
+  const [capWidth, setCapWidth] = useState(0);
+  const { captionSize } = useSettings();
+  const screenReader = useScreenReader();
+  const still = useReduceMotion();
   const lastTap = useRef(0);
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -53,8 +64,13 @@ export const BlurbPage = memo(function BlurbPage({
   const durationMs = active && player.durationMs > 0 ? player.durationMs : card.duration_ms;
   const progress = durationMs > 0 ? Math.min(1, positionMs / durationMs) : 0;
   const playing = active && player.playing;
-  const peakIndex = Math.min(card.waveform.length - 1, Math.floor(progress * card.waveform.length));
-  const level = card.waveform[Math.max(0, peakIndex)] ?? 0.3;
+  // Sound is on or off for the whole feed, so every page shows the same thing as it swipes in.
+  const silent = player.silent;
+  const ended = active && player.ended;
+  const started = active && (positionMs > 0 || playing);
+  const chunks = useCaptionChunks(card, captionSize);
+  const at = captionAt(chunks, positionMs, started);
+  const justOn = useJustTurnedOn(silent, active);
   const mine = card.viewer.is_author || (!!profile && card.author.id === profile.id);
   const anonymous = card.is_anonymous && !mine;
   const compact = height < 740;
@@ -63,7 +79,8 @@ export const BlurbPage = memo(function BlurbPage({
   // The rail runs from just above the tab bar up to the category row; on short phones its
   // bubbles shrink to fit, and on very short ones it folds into the card as a row.
   const buttons = railButtons(mine);
-  const railSpace = height - bottomInset - 4 - (topInset + 60);
+  // The sound button sits above it, at the right of the category row.
+  const railSpace = height - bottomInset - 4 - (topInset + headerHeight + (player.audioFirst ? -40 : 8));
   const railSize = Math.max(40, Math.min(50, railSizeFor(railSpace, buttons)));
   const railLayout = railSpace >= railHeight(40, buttons) ? 'column' : 'row';
   const rail = (layout: 'column' | 'row') => (
@@ -100,9 +117,7 @@ export const BlurbPage = memo(function BlurbPage({
     }, 280);
   };
 
-  const toggle = () => {
-    if (active) controls.toggle();
-  };
+  const beside = railLayout === 'column' && styles.besideRail;
 
   return (
     <View style={{ height }}>
@@ -110,15 +125,35 @@ export const BlurbPage = memo(function BlurbPage({
 
       <View style={[styles.stage, { paddingTop: topInset + headerHeight, paddingBottom: bottomInset }]}>
         <Pressable
-          style={styles.orbWrap}
-          onLayout={(e) => setOrbRoom(Math.min(e.nativeEvent.layout.height, e.nativeEvent.layout.width))}
+          style={[styles.capZone, beside]}
+          onLayout={(e) => setCapWidth(e.nativeEvent.layout.width)}
           onPress={onSurfacePress}
           {...hold.pressProps}
           accessibilityRole="button"
           accessibilityLabel={playing ? 'Pause' : 'Play'}
           accessibilityHint="Double tap quickly to like"
         >
-          {orbRoom >= 96 && <VoiceOrb author={card.author} topic={card.topic} level={level} playing={playing} anonymous={anonymous} size={orbSize(orbRoom)} />}
+          {ended ? (
+            <EndCard title={card.title} onReplay={controls.replay} />
+          ) : screenReader ? (
+            // Screen readers: the whole transcript as still text (the pod plays with sound), not
+            // captions that change under the reader.
+            <ScrollView style={styles.transcript} contentContainerStyle={styles.transcriptBody}>
+              <Text style={styles.transcriptText} accessibilityLabel={`Transcript. ${card.transcript ?? card.title ?? ''}`}>
+                {card.transcript ?? card.title ?? ''}
+              </Text>
+            </ScrollView>
+          ) : at.chunk && captionSize !== 'off' && capWidth > 0 ? (
+            <BigCaption chunk={at.chunk} word={at.word} size={captionSize} width={capWidth} idle={!started} dimmed={started && !playing} still={still} />
+          ) : capWidth > 0 ? (
+            <CaptionFallback
+              title={card.title}
+              note={!silent ? null : captionSize === 'off' ? 'Captions are off' : 'Captions aren’t ready for this one'}
+            />
+          ) : null}
+          {started && !playing && !ended && !(active && player.narrating) && (!silent || !!at.chunk) && (
+            <View style={styles.paused} pointerEvents="none"><SiteIcon name="play" size={28} color={colors.text} /></View>
+          )}
           {active && player.narrating && (
             <Animated.View entering={FadeIn} exiting={FadeOut} style={styles.narrating}>
               <Icon name="speaker" size={14} color={colors.textSecondary} />
@@ -133,20 +168,24 @@ export const BlurbPage = memo(function BlurbPage({
           )}
         </Pressable>
 
-        <PodCard
-          card={card}
-          positionMs={positionMs}
-          durationMs={durationMs}
-          playing={playing}
-          compact={compact}
-          onToggle={toggle}
-          onSeek={active ? (f) => controls.seek(f * durationMs) : undefined}
-          hold={hold.pressProps}
-          style={railLayout === 'column' && styles.cardBesideRail}
-        >
-          {railLayout === 'row' && rail('row')}
-        </PodCard>
+        {!player.audioFirst && (
+          <View style={[styles.soundRow, beside]}>
+            {silent ? <SoundPill on={false} onPress={() => controls.setSound(true)} /> : justOn ? <SoundPill on onPress={() => {}} /> : null}
+          </View>
+        )}
+
+        <View style={beside}><PodInfo card={card} compact={compact} /></View>
+        <View style={beside}>
+          <Scrubber card={card} positionMs={positionMs} durationMs={durationMs} onSeek={active ? (f) => controls.seek(f * durationMs) : undefined} />
+        </View>
+        {railLayout === 'row' && rail('row')}
       </View>
+
+      {!player.audioFirst && (
+        <View style={[styles.speaker, { top: topInset + headerHeight - 38 }]}>
+          <SoundButton on={!silent} onPress={() => controls.setSound(silent)} />
+        </View>
+      )}
 
       {railLayout === 'column' && (
         <View style={[styles.railWrap, { bottom: bottomInset + 4 }]}>{rail('column')}</View>
@@ -154,12 +193,6 @@ export const BlurbPage = memo(function BlurbPage({
     </View>
   );
 });
-
-/** The website's 220 px orb, smaller when the space between the header and the card is short. */
-function orbSize(room: number) {
-  if (room < 96) return 0; // no room for it at all: the card says who's talking
-  return Math.max(0, Math.min(220, Math.floor(room)));
-}
 
 function BurstHeart({ onDone }: { onDone: () => void }) {
   useEffect(() => {
@@ -170,11 +203,20 @@ function BurstHeart({ onDone }: { onDone: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  stage: { flex: 1, paddingHorizontal: 16, gap: 18, justifyContent: 'flex-end' },
-  orbWrap: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' },
+  stage: { flex: 1, paddingHorizontal: 16, gap: 14, justifyContent: 'flex-end' },
+  capZone: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' },
+  paused: {
+    position: 'absolute', alignSelf: 'center', width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.5)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)',
+  },
+  soundRow: { minHeight: 46, alignItems: 'center', justifyContent: 'center' },
+  transcript: { alignSelf: 'stretch', flexGrow: 0 },
+  transcriptBody: { paddingVertical: 8 },
+  transcriptText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 19, lineHeight: 27 },
   narrating: { position: 'absolute', bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
   narratingText: { color: colors.textSecondary, fontFamily: fonts.semibold, fontSize: 13 },
   burst: { position: 'absolute', alignSelf: 'center' },
   railWrap: { position: 'absolute', right: 12 },
-  cardBesideRail: { marginRight: 66 },
+  speaker: { position: 'absolute', right: 14 },
+  besideRail: { marginRight: 66 },
 });

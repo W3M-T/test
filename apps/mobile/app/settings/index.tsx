@@ -2,7 +2,7 @@
  * Settings, laid out like poddn.com/settings: one glass card with the website's sections and
  * rows. The app adds its own: hands-free (voice commands, the Bluetooth mic) and the version.
  */
-import { BRAND, SUPPORT_EMAIL } from '@poddn/core';
+import { BRAND, CAPTION_SIZES, SUPPORT_EMAIL, type CaptionSize } from '@poddn/core';
 import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -21,7 +21,7 @@ import { accentGradient, colors, fonts } from '@/theme';
 
 export default function Settings() {
   const router = useRouter();
-  const { settings, update } = useSettings();
+  const { settings, update, captionSize, setCaptionSize } = useSettings();
   const { profile, mode, signOut } = useSession();
   const toast = useToast();
   const controls = usePlayerControls();
@@ -45,6 +45,23 @@ export default function Settings() {
 
         <SettingsSection title="Listening">
           <SettingsToggle first title="Autoplay" sub="Start playing when you open the feed" value={settings.autoplay} onChange={(v) => update({ autoplay: v })} />
+          <SettingsRow title="Captions" sub="The big words on each pod. The feed starts with sound off until you tap for sound" stack>
+            <View style={styles.rates} accessibilityRole="radiogroup" accessibilityLabel="Caption size">
+              {CAPTION_SIZES.map((size) => {
+                const on = captionSize === size;
+                const text = <Text style={[styles.rateText, on && { color: colors.onAccent }]}>{CAPTION_LABEL[size]}</Text>;
+                return (
+                  <Pressable key={size} onPress={() => setCaptionSize(size)} accessibilityRole="radio" accessibilityState={{ checked: on }}>
+                    {on ? (
+                      <LinearGradient colors={accentGradient} start={{ x: 0, y: 0.4 }} end={{ x: 1, y: 0.6 }} style={[styles.rate, styles.rateOn]}>{text}</LinearGradient>
+                    ) : (
+                      <View style={styles.rate}>{text}</View>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </SettingsRow>
           <SettingsRow title="Playback speed" stack>
             <View style={styles.rates} accessibilityRole="radiogroup" accessibilityLabel="Playback speed">
               {PLAYBACK_RATES.map((r) => {
@@ -121,6 +138,8 @@ export default function Settings() {
     </AccountScreen>
   );
 }
+
+const CAPTION_LABEL: Record<CaptionSize, string> = { standard: 'Standard', large: 'Large', off: 'Off' };
 
 const styles = StyleSheet.create({
   sections: { gap: 22 },
