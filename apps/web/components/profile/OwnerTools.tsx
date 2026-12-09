@@ -5,7 +5,7 @@
  * Follow, a private list of your pods that aren't live yet, with what's happening to each, and
  * a private list of your live anonymous pods (they never show on your public profile).
  */
-import { formatDuration, getTopic } from '@poddn/core';
+import { formatDuration, getTopic, profileLinks, type ProfileSocials } from '@poddn/core';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -20,19 +20,23 @@ import { ago, ANONYMOUS_COLUMNS, PENDING_COLUMNS, PENDING_STATUSES, pendingStatu
 
 const POLL_MS = 15_000;
 
-export function ProfileActions({ profileId, handle, initialFollow, name, bio, avatarUrl }: {
+export function ProfileActions({ profileId, handle, initialFollow, name, bio, avatarUrl, website, socials }: {
   profileId: string;
   handle: string;
   initialFollow: boolean;
   name: string;
   bio: string | null;
   avatarUrl: string | null;
+  website: string | null;
+  socials: ProfileSocials | null;
 }) {
   const viewer = useViewerId();
   const blocked = isProfileBlocked(useBlocked(), profileId);
   const [saved, setSaved] = useState<string | null>(null);
   // "Edit profile" in Settings links here with ?edit=1 to open the editor straight away.
   const [editRequested, setEditRequested] = useState(false);
+  const [openEditor, setOpenEditor] = useState(0);
+  const hasLinks = profileLinks({ website, socials }).length > 0;
   useEffect(() => { setEditRequested(new URLSearchParams(window.location.search).get('edit') === '1'); }, []);
   useEffect(() => {
     if (!saved) return;
@@ -46,12 +50,19 @@ export function ProfileActions({ profileId, handle, initialFollow, name, bio, av
           <Link href="/record" className="btn btn-primary" style={{ flex: 1 }}>
             <MicIcon size={18} /> Record<span className="owner-extra"> a pod</span>
           </Link>
-          <EditProfileButton userId={profileId} handle={handle} name={name} bio={bio} avatarUrl={avatarUrl} onSaved={setSaved} autoOpen={editRequested} />
+          <EditProfileButton userId={profileId} handle={handle} name={name} bio={bio} avatarUrl={avatarUrl} website={website} socials={socials} onSaved={setSaved} autoOpen={editRequested} openSignal={openEditor} />
           <Link href="/settings" className="btn btn-glass settings-gear" aria-label="Settings" title="Settings">
             <SettingsIcon size={20} />
           </Link>
         </div>
         {saved && <span className="faint" role="status" style={{ fontSize: 13, textAlign: 'center' }}>{saved}</span>}
+        {/* Only you see this: nobody else is shown an empty "Find me elsewhere". */}
+        {!hasLinks && (
+          <button type="button" className="add-links-nudge" onClick={() => setOpenEditor((n) => n + 1)}>
+            <b>Add your website and socials</b>
+            <span>So people who love a pod can find you elsewhere.</span>
+          </button>
+        )}
         <CareNotice />
       </div>
     );

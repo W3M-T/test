@@ -1,7 +1,10 @@
+import { normalizeLinks, type LinkDraft } from '@poddn/core';
+
 /**
- * Editing your own profile photo and bio on the web. Pure + injectable so the rules are unit-tested.
+ * Editing your own profile photo, bio and links on the web. Pure + injectable so the rules are unit-tested.
  * The database enforces the real limits: bio ≤ 160 characters, photos only from the person's own
- * avatars/<uid>/ folder, and only their own row (RLS). Changes are screened by the worker.
+ * avatars/<uid>/ folder, links only as canonical https URLs to the right site, and only their own
+ * row (RLS). Changes are screened by the worker.
  * Same file naming as the phone app: avatars/<uid>/avatar-<timestamp>.jpg.
  */
 export const BIO_MAX = 160;
@@ -57,6 +60,20 @@ export async function saveBio(sb: ProfileClient, userId: string, text: string): 
   if (problem) return { ok: false, message: problem };
   const { error } = await sb.from('profiles').update({ bio: cleanBio(text) }).eq('id', userId);
   return error ? { ok: false, message: error.message } : { ok: true };
+}
+
+/**
+ * Save the website and socials as typed (usernames or links; empty means "not listed"). Nothing is
+ * sent unless every field is fine; the database checks the canonical URLs again.
+ */
+export async function saveLinks(sb: ProfileClient, userId: string, draft: LinkDraft): Promise<EditResult> {
+  const links = normalizeLinks(draft);
+  if (!links.ok) return { ok: false, message: links.problem ?? Object.values(links.errors)[0] ?? 'Check your links.' };
+  const { error } = await sb.from('profiles').update({ website: links.website, socials: links.socials }).eq('id', userId);
+  if (!error) return { ok: true };
+  // The database refused a link, or doesn't have the link columns yet.
+  const message = /website|socials|schema cache/i.test(error.message) ? 'Your links can’t be saved right now. Try again later.' : error.message;
+  return { ok: false, message };
 }
 
 /** Deletes every file in the person's folder except `keep`. Best effort: the profile is already right. */

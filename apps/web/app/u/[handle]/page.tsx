@@ -1,13 +1,16 @@
-import { BRAND, brandHue, formatCount, formatDuration, getTopic } from '@poddn/core';
+import { BRAND, brandHue, formatCount, formatDuration, getTopic, profileLinks } from '@poddn/core';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { VerifiedIcon } from '@/components/Icons';
 import { AppNav } from '@/components/AppNav';
+import { JsonLd } from '@/components/JsonLd';
 import { AnonymousPods, PendingPods, ProfileActions } from '@/components/profile/OwnerTools';
+import { ProfileLinks } from '@/components/profile/ProfileLinks';
 import { BlockGate } from '@/components/safety/Safety';
 import { SiteFooter, SiteHeader } from '@/components/SiteChrome';
 import { Aurora, Avatar } from '@/components/Visuals';
+import { profileJsonLd } from '@/lib/seo';
 import { getReadStore } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
@@ -56,6 +59,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
     <>
       <SiteHeader />
       <main className="share-wrap">
+        <JsonLd data={profileJsonLd(p, profileLinks(p).map((l) => l.url))} />
         <Aurora hue={hue} />
         <div className="container" style={{ position: 'relative', zIndex: 1, maxWidth: 760, padding: '32px 0 80px' }}>
           <section className="glass profile-head">
@@ -71,7 +75,8 @@ export default async function ProfilePage({ params, searchParams }: { params: Pa
               <h1>@{p.handle}{p.is_verified && <VerifiedIcon size={20} />}</h1>
               {p.bio && <p className="bio">{p.bio}</p>}
             </div>
-            <ProfileActions profileId={p.id} handle={p.handle} initialFollow={!!p.viewer_follows} name={p.display_name} bio={p.bio} avatarUrl={p.avatar_url} />
+            <ProfileLinks profile={p} handle={p.handle} />
+            <ProfileActions profileId={p.id} handle={p.handle} initialFollow={!!p.viewer_follows} name={p.display_name} bio={p.bio} avatarUrl={p.avatar_url} website={p.website ?? null} socials={p.socials ?? null} />
             <div className="profile-tabs">
               <Link href={`/@${p.handle}`} className={tab === 'blurbs' ? 'active' : ''}>Pods</Link>
               <Link href={`/@${p.handle}?tab=replies`} className={tab === 'replies' ? 'active' : ''}>Replies</Link>

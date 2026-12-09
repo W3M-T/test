@@ -70,7 +70,7 @@ Then in App Store Connect, things `store.config.json` doesn't carry:
   | Apple category | Data | Purpose |
   | --- | --- | --- |
   | Contact info | Email address | App functionality |
-  | User content | Audio (pods, voice replies), photos (profile picture), other user content (titles, captions, comments, bio) | App functionality |
+  | User content | Audio (pods, voice replies), photos (profile picture), other user content (titles, captions, comments, bio, website and social links) | App functionality |
   | Identifiers | User ID | App functionality |
   | Usage data | Product interaction (listens, skips, likes, follows) | App functionality, analytics (first-party) |
   | Search history | Searches in the app | App functionality |

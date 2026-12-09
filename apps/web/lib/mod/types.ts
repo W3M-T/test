@@ -25,6 +25,9 @@ export interface ModUserDetail {
     handle: string;
     display_name: string;
     bio: string | null;
+    /** "Find me elsewhere" links, as stored. */
+    website?: string | null;
+    socials?: Record<string, unknown> | null;
     avatar_url: string | null;
     created_at: string;
     follower_count?: number;

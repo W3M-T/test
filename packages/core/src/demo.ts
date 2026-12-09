@@ -9,6 +9,7 @@
  */
 import { synthesizeSegments } from './captions';
 import { kindForDuration } from './formats';
+import type { ProfileSocials } from './links';
 import type { BlurbCard, Profile, TranscriptSegment } from './types';
 import { placeholderPeaks } from './waveform';
 import demoMedia from './demo-media.json';
@@ -18,6 +19,8 @@ export interface DemoProfileSeed {
   handle: string;
   display_name: string;
   bio: string;
+  website?: string;
+  socials?: ProfileSocials;
   is_verified?: boolean;
   /** OpenAI TTS voice used to synthesize this person's demo clips. */
   tts_voice: string;
@@ -50,7 +53,7 @@ const P = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}
 const B = (n: number) => `00000000-0000-4000-9000-${String(n).padStart(12, '0')}`;
 
 export const DEMO_PROFILE_SEEDS: DemoProfileSeed[] = [
-  { id: P(1), handle: 'poddn', display_name: 'Poddn', bio: 'Now you’re Poddn.', is_verified: true, tts_voice: 'sage', tts_style: 'Warm, welcoming, unhurried. Like a friendly host opening a room.', follower_count: 48200, following_count: 12, topics: ['parenting'] },
+  { id: P(1), handle: 'poddn', display_name: 'Poddn', bio: 'Now you’re Poddn.', website: 'https://poddn.com', is_verified: true, tts_voice: 'sage', tts_style: 'Warm, welcoming, unhurried. Like a friendly host opening a room.', follower_count: 48200, following_count: 12, topics: ['parenting'] },
   { id: P(2), handle: 'maya.talks', display_name: 'Maya Okafor', bio: 'Mom of three under six. Talks it out on the school run.', tts_voice: 'coral', tts_style: 'Warm, a little frazzled, talking fast between errands. Like a voice note to a friend.', follower_count: 3120, following_count: 210, topics: ['moms', 'toddlers'] },
   { id: P(3), handle: 'dre.dadmode', display_name: 'Dre Lewis', bio: 'Girl dad x2. Learning as I go.', tts_voice: 'ash', tts_style: 'Tired but good-humored dad, a little exasperated, genuinely asking for help.', follower_count: 12, following_count: 88, topics: ['dads', 'toddlers'] },
   { id: P(4), handle: 'sofi.r', display_name: 'Sofía Ramos', bio: 'Foster mom. Gentle with kids, honest with you.', tts_voice: 'nova', tts_style: 'Gentle, sincere, reassuring. Speaking softly to one person.', follower_count: 9870, following_count: 301, topics: ['foster', 'moms'] },
@@ -160,6 +163,8 @@ export const DEMO_PROFILES: Profile[] = DEMO_PROFILE_SEEDS.map((p) => ({
   handle: p.handle,
   display_name: p.display_name,
   bio: p.bio,
+  website: p.website ?? null,
+  socials: p.socials ?? {},
   avatar_url: null,
   is_verified: !!p.is_verified,
   follower_count: p.follower_count,
