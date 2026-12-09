@@ -12,13 +12,13 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getRecordingPermissionsAsync, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus,
-  useAudioRecorder, useAudioRecorderState, type RecordingOptions,
+  useAudioRecorder, type RecordingOptions,
 } from 'expo-audio';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
+  KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
 } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,7 +33,7 @@ import * as Crypto from 'expo-crypto';
 import { getApi } from '@/lib/api';
 import { track } from '@/lib/analytics';
 import { confirm, earcon, haptic } from '@/lib/feedback';
-import { say } from '@/lib/narrator';
+import { hush, say } from '@/lib/narrator';
 import { usePlayer, usePlayerControls } from '@/providers/player';
 import { useSettings } from '@/providers/settings';
 import { useToast } from '@/providers/toast';
@@ -48,11 +48,31 @@ const OPTIONS: RecordingOptions = {
   isMeteringEnabled: true,
 };
 
-/** 'starting': tapped, the mic is being opened (shown at once, so the tap never feels ignored). */
+/**
+ * 'starting': tapped, recording is being started. It looks like recording from the first frame
+ * (red stop button, meter, clock at zero); the clock runs once the mic is really capturing.
+ */
 type Phase = 'idle' | 'starting' | 'recording' | 'review' | 'posting' | 'posted';
 const RECORD_MODE = { allowsRecording: true, playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' } as const;
 const PLAYBACK_MODE = { allowsRecording: false, playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' } as const;
 const LIVE_BARS = 40;
+/** How often the meter (and the cap) is read while recording. */
+const METER_MS = 60;
+/**
+ * Pausing or finishing any player makes expo-audio switch the phone's audio session off 100 ms
+ * later unless something is playing or recording by then. The mic is only opened after that has
+ * passed, so a session opened for recording isn't switched off under it.
+ */
+const SETTLE_MS = 160;
+/** Idle time before the mic is opened ahead of the tap (covers SETTLE_MS and the stop chime). */
+const WARM_DELAY_MS = 300;
+/** Only when starting takes longer than this does the screen say the mic is still opening. */
+const SLOW_START_MS = 350;
+
+const now = () => globalThis.performance?.now?.() ?? Date.now();
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+/** Lets the frame with the new state reach the screen before the JS thread is held up. */
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 const CAPTION_MAX = 300;
 /** The website's live-recording red. */
 const LIVE_RED = '#ff4d5e';
@@ -73,8 +93,9 @@ export default function Record() {
   const parent = useQuery({ queryKey: ['blurb', params.replyTo], queryFn: () => api.getBlurb(params.replyTo!), enabled: !!params.replyTo });
 
   const recorder = useAudioRecorder(OPTIONS);
-  const rec = useAudioRecorderState(recorder, 60);
   const [phase, setPhase] = useState<Phase>('idle');
+  /** Starting is taking long enough (first permission, a Bluetooth mic) to say so. */
+  const [slowStart, setSlowStart] = useState(false);
   const [levels, setLevels] = useState<number[]>([]);
   const [uri, setUri] = useState<string | null>(null);
   const [durationMs, setDurationMs] = useState(0);
@@ -99,6 +120,24 @@ export default function Record() {
    * start recording. `ready` is true once prepared; `busy` is the preparation in flight.
    */
   const micRef = useRef<{ ready: boolean; busy: Promise<void> | null }>({ ready: false, busy: null });
+  /**
+   * The clock on screen: a local monotonic clock started the moment recording begins, so it moves
+   * on every frame instead of waiting for a status poll. The meter loop keeps it in step with the
+   * recorder's own duration (a phone call pauses the recorder, for one). `held` is what it shows
+   * while it isn't running.
+   */
+  const clockRef = useRef({ startedAt: 0, running: false, held: 0 });
+  /** Mic access is known to be granted, so a tap needs no permission round-trip. */
+  const permRef = useRef(false);
+  /** A start() is in flight (it may be waiting on the permission prompt while the phase is still idle). */
+  const startBusyRef = useRef(false);
+  const aliveRef = useRef(true);
+  /** The feed was playing when the recorder opened and was paused for it; resumed if nothing gets recorded. */
+  const resumeFeedRef = useRef(false);
+  const playingRef = useRef(player.playing);
+  playingRef.current = player.playing;
+  const controlsRef = useRef(controls);
+  controlsRef.current = controls;
 
   const preview = useAudioPlayer(uri ? { uri } : null);
   const previewStatus = useAudioPlayerStatus(preview);
@@ -117,15 +156,10 @@ export default function Record() {
   const toggleTag = (slug: string) =>
     setTags((cur) => (cur.includes(slug) ? cur.filter((t) => t !== slug) : cur.length >= MAX_TAGS ? cur : [...cur, slug]));
 
-  // Live meter → rolling bars.
-  useEffect(() => {
-    if (phase !== 'recording') return;
-    const level = meteringToLevel(rec.metering);
-    allLevels.current.push(level);
-    setLevels((prev) => [...prev.slice(-(LIVE_BARS - 1)), level]);
-    if (rec.durationMillis >= cap) stop();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rec.durationMillis, rec.metering]);
+  const readClock = useCallback(() => {
+    const c = clockRef.current;
+    return Math.min(c.running ? now() - c.startedAt : c.held, cap);
+  }, [cap]);
 
   /** Record mode on, a fresh file prepared, and the Bluetooth mic picked when that's the setting. */
   const openMic = useCallback(() => {
@@ -155,68 +189,129 @@ export default function Record() {
     return mic.busy;
   }, [recorder, settings.prefer_bluetooth_mic]);
 
-  // Open the mic ahead of time while the screen waits for a tap: only once mic access was already
-  // given (never a prompt here) and nothing is playing, so the audio isn't rerouted mid-listen.
+  // Opening the recorder means you're about to talk: pause the feed now, so the phone's audio can
+  // be switched to recording before the tap instead of after it. (Voice-started recordings pause
+  // it in start().)
+  useEffect(() => {
+    if (params.autostart === '1' || !playingRef.current) return;
+    resumeFeedRef.current = true;
+    controlsRef.current.pause();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Open the mic ahead of the tap while the screen waits: only once mic access was already given
+  // (never a prompt here), only when nothing is playing, and only after the audio has settled
+  // (the feed just paused, or the stop chime of a take that was too short).
   useEffect(() => {
     if (phase !== 'idle' || params.autostart === '1' || player.playing) return;
     let live = true;
-    void getRecordingPermissionsAsync()
-      .then((perm) => { if (live && perm.granted && phaseRef.current === 'idle') return openMic(); })
-      .catch(() => { /* the tap opens it the slow way */ });
-    return () => { live = false; };
+    const timer = setTimeout(() => {
+      void getRecordingPermissionsAsync()
+        .then((perm) => {
+          if (!live || !perm.granted) return;
+          permRef.current = true;
+          if (phaseRef.current === 'idle' && !startBusyRef.current) return openMic();
+        })
+        .catch(() => { /* the tap opens it the slow way */ });
+    }, WARM_DELAY_MS);
+    return () => { live = false; clearTimeout(timer); };
   }, [phase, params.autostart, player.playing, openMic]);
 
-  const start = useCallback(async () => {
-    if (phaseRef.current !== 'idle') return;
-    // Answer the tap at once: a buzz and the "Starting" state, before any of the slow work.
-    phaseRef.current = 'starting';
-    setPhase('starting');
+  /**
+   * `cue`: play the start chime. Only for recordings started by voice, where the screen may not be
+   * looked at; a tap is answered by the buzz and the button, and a chime from the phone's speaker
+   * would land in the first moment of the recording.
+   */
+  const start = useCallback(async (cue = false) => {
+    if (phaseRef.current !== 'idle' || startBusyRef.current) return;
+    startBusyRef.current = true;
     haptic('medium');
+    let slowTimer: ReturnType<typeof setTimeout> | undefined;
+    const gone = () => !aliveRef.current || phaseRef.current !== 'starting';
     try {
-      if (!micRef.current.ready) {
+      if (!permRef.current) {
         const perm = await requestRecordingPermissionsAsync();
+        if (!aliveRef.current) return;
         if (!perm.granted) {
           toast('Microphone access is needed to record.', 'error');
-          phaseRef.current = 'idle';
-          setPhase('idle');
           return;
         }
+        permRef.current = true;
       }
-      controls.pause();
-      await openMic();
+      // From here the screen shows recording: red stop button, meter, clock at zero.
+      phaseRef.current = 'starting';
+      setPhase('starting');
+      slowTimer = setTimeout(() => setSlowStart(true), SLOW_START_MS);
+      resumeFeedRef.current = false;
+      clockRef.current = { startedAt: 0, running: false, held: 0 };
+      allLevels.current = [];
+      recordingId.current = Crypto.randomUUID();
+      setLevels([]);
+      if (playingRef.current) {
+        controlsRef.current.pause();
+        await sleep(SETTLE_MS);
+      } else {
+        hush();
+        // Starting the recorder holds the JS thread for a moment: let the recording state paint first.
+        await nextFrame();
+      }
+      if (gone()) return;
+      if (!micRef.current.ready) {
+        await openMic();
+        if (gone()) return;
+      }
+      if (cue) earcon('record-start');
+      // The mic opened ahead of time can have been taken back since (voice commands, another
+      // sound ending): if the recorder didn't really start, open it again and start once more.
+      let started = false;
+      try {
+        recorder.record();
+        started = recorder.isRecording;
+      } catch {
+        started = false;
+      }
+      if (!started) {
+        micRef.current.ready = false;
+        await openMic();
+        if (gone()) return;
+        recorder.record();
+      }
+      clockRef.current = { startedAt: now(), running: true, held: 0 };
+      micRef.current.ready = false; // this file is used; the next take prepares a new one
+      track(params.replyTo ? 'reply_start' : 'record_start');
+      phaseRef.current = 'recording';
+      setPhase('recording');
     } catch {
       micRef.current.ready = false;
-      toast('Couldn’t open the microphone. Try again.', 'error');
-      phaseRef.current = 'idle';
-      setPhase('idle');
-      return;
+      if (aliveRef.current) {
+        toast('Couldn’t open the microphone. Try again.', 'error');
+        phaseRef.current = 'idle';
+        setPhase('idle');
+      }
+    } finally {
+      clearTimeout(slowTimer);
+      setSlowStart(false);
+      startBusyRef.current = false;
     }
-    if (phaseRef.current !== 'starting') return; // closed while the mic opened
-    allLevels.current = [];
-    recordingId.current = Crypto.randomUUID();
-    setLevels([]);
-    earcon('record-start');
-    track(params.replyTo ? 'reply_start' : 'record_start');
-    recorder.record();
-    micRef.current.ready = false; // this file is used; the next take prepares a new one
-    phaseRef.current = 'recording';
-    setPhase('recording');
-  }, [controls, recorder, openMic, toast, params.replyTo]);
+  }, [recorder, openMic, toast, params.replyTo]);
 
   const stop = useCallback(async () => {
     // The cap check, the button and "done" can all call stop at once: claim it before awaiting.
     if (phaseRef.current !== 'recording' || stoppingRef.current) return;
     stoppingRef.current = true;
     // The server rejects anything over the kind's cap, and the meter can overshoot it slightly.
-    const ms = Math.min(Math.round(recorder.currentTime * 1000 || rec.durationMillis), cap);
+    // The length of the audio itself, as the recorder counts it; the screen clock is the fallback.
+    const ms = Math.min(Math.round(recorder.currentTime * 1000 || readClock()), cap);
+    clockRef.current = { startedAt: 0, running: false, held: ms };
     try {
       await recorder.stop();
     } finally {
-      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => {});
+      await setAudioModeAsync(PLAYBACK_MODE).catch(() => {});
       stoppingRef.current = false;
     }
     earcon('listen-stop');
     if (ms < MIN_BLURB_MS) {
+      clockRef.current.held = 0;
       toast('That was a bit short — try again.', 'error');
       phaseRef.current = 'idle';
       setPhase('idle');
@@ -230,11 +325,47 @@ export default function Record() {
       await say('Got it. Say post it to share, or cancel.');
       voice.start();
     }
-  }, [recorder, rec.durationMillis, cap, toast, handsFree, voice]);
+  }, [recorder, readClock, cap, toast, handsFree, voice]);
+  const stopRef = useRef(stop);
+  stopRef.current = stop;
+
+  // While recording: the live meter → rolling bars, the cap, and the clock kept in step with the
+  // recorder. Nothing is polled while the screen is idle or in review.
+  useEffect(() => {
+    if (phase !== 'recording') return;
+    const read = () => {
+      let status;
+      try {
+        status = recorder.getStatus();
+      } catch {
+        return;
+      }
+      const level = meteringToLevel(status.metering);
+      allLevels.current.push(level);
+      setLevels((prev) => [...prev.slice(-(LIVE_BARS - 1)), level]);
+      const c = clockRef.current;
+      if (status.isRecording) {
+        const local = now() - c.startedAt;
+        if (!c.running || Math.abs(status.durationMillis - local) > 150) c.startedAt = now() - status.durationMillis;
+        c.running = true;
+      } else if (c.running && !stoppingRef.current) {
+        // Paused by the system (a call, Siri): hold the clock where the recorder is.
+        c.held = status.durationMillis > 0 ? status.durationMillis : now() - c.startedAt;
+        c.running = false;
+      }
+      // Nothing else should be heard (or recorded) over a take.
+      if (status.isRecording && playingRef.current) controlsRef.current.pause();
+      if (status.isRecording && status.durationMillis >= cap) stopRef.current();
+    };
+    read();
+    const timer = setInterval(read, METER_MS);
+    return () => clearInterval(timer);
+  }, [phase, recorder, cap]);
 
   const discard = useCallback(() => {
     preview.pause();
     setUri(null);
+    clockRef.current = { startedAt: 0, running: false, held: 0 };
     setPhase('idle');
     setLevels([]);
     if (handsFree) router.back();
@@ -302,7 +433,7 @@ export default function Record() {
         if (cmd.type === 'stop_recording') { stop(); return true; }
         if (cmd.type === 'post' && phaseRef.current === 'review') { post(); return true; }
         if (cmd.type === 'cancel') { phaseRef.current === 'idle' ? router.back() : discard(); return true; }
-        if (cmd.type === 'record' && phaseRef.current === 'idle') { start(); return true; }
+        if (cmd.type === 'record' && phaseRef.current === 'idle') { start(true); return true; }
         if (cmd.type === 'replay' && phaseRef.current === 'review') { preview.seekTo(0); preview.play(); return true; }
         return false;
       },
@@ -315,28 +446,34 @@ export default function Record() {
     if (params.autostart !== '1') return;
     (async () => {
       if (handsFree) await say(params.replyTo ? 'Recording your reply. Say done when you finish.' : 'Recording. Say done when you finish.');
-      start();
+      start(true);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => () => {
-    // Closed mid-recording: stop the mic and hand the audio session back to playback, otherwise the
-    // app stays in record mode (earpiece routing, mic indicator on). A stop() already in flight
-    // resets the mode itself.
-    if (phaseRef.current === 'recording' && !stoppingRef.current) {
-      phaseRef.current = 'idle';
-      recorder.stop()
-        .catch(() => {})
-        .finally(() => {
-          setAudioModeAsync(PLAYBACK_MODE).catch(() => {});
-        });
-    } else if (phaseRef.current === 'idle' || phaseRef.current === 'starting') {
-      // Opened ahead of time (or mid-open) and never used: back to playback mode.
-      phaseRef.current = 'idle';
-      const mic = micRef.current;
-      if (mic.ready || mic.busy) void Promise.resolve(mic.busy).catch(() => {}).finally(() => { setAudioModeAsync(PLAYBACK_MODE).catch(() => {}); });
-    }
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+      // Back to playback mode, then the feed picks up again if it was only paused for a recording
+      // that never happened.
+      const restore = () => setAudioModeAsync(PLAYBACK_MODE).catch(() => {}).then(() => {
+        if (resumeFeedRef.current) controlsRef.current.play();
+      });
+      // Closed mid-recording: stop the mic and hand the audio session back to playback, otherwise the
+      // app stays in record mode (earpiece routing, mic indicator on). A stop() already in flight
+      // resets the mode itself.
+      if (phaseRef.current === 'recording' && !stoppingRef.current) {
+        phaseRef.current = 'idle';
+        recorder.stop().catch(() => {}).finally(restore);
+      } else if (phaseRef.current === 'idle' || phaseRef.current === 'starting') {
+        // Opened ahead of time (or mid-open) and never used: back to playback mode.
+        phaseRef.current = 'idle';
+        const mic = micRef.current;
+        if (mic.ready || mic.busy) void Promise.resolve(mic.busy).catch(() => {}).then(restore);
+        else if (resumeFeedRef.current) controlsRef.current.play();
+      }
+    };
   }, [recorder]);
 
   /** After posting: start fresh. */
@@ -352,14 +489,17 @@ export default function Record() {
 
   const recording = phase === 'recording';
   const starting = phase === 'starting';
-  const elapsed = recording ? rec.durationMillis : starting ? 0 : durationMs;
+  /** Tapped: everything on screen is in its recording state from this frame on. */
+  const live = recording || starting;
+  /** The one case that reads differently: the mic is taking a while to open. */
+  const opening = starting && slowStart;
   const level = recording ? (levels[levels.length - 1] ?? 0) : 0;
   const reviewing = phase === 'review' || phase === 'posting';
   const postingNow = phase === 'posting';
 
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Aurora topic={topic ?? parent.data?.topic ?? null} active={recording} />
+      <Aurora topic={topic ?? parent.data?.topic ?? null} active={live} />
       <ScreenHeader title={params.replyTo ? `Reply to @${parent.data?.author.handle ?? '…'}` : undefined} backIcon="close" />
       <ScrollView
         contentContainerStyle={[styles.scroll, !reviewing && styles.scrollCenter, { paddingBottom: insets.bottom + 24 }]}
@@ -488,21 +628,19 @@ export default function Record() {
           </Animated.View>
         ) : (
           <Glass style={[styles.card, styles.stage]} intensity={40}>
-            <Text style={styles.eyebrow}>{recording ? '● Recording' : starting ? 'Starting…' : params.replyTo ? 'Reply with your voice' : 'Record a pod'}</Text>
-            <Text style={[styles.h1, styles.center]}>{recording ? 'Go on, say it.' : starting ? 'Opening the mic…' : 'Say what’s on your mind.'}</Text>
-            <RecordButton recording={recording} starting={starting} level={level} onPress={recording ? stop : start} />
-            {recording && <LiveBars levels={levels} />}
-            <Text style={styles.clock} accessibilityLabel={`Recorded ${Math.round(elapsed / 1000)} seconds of ${formatDuration(cap)}`}>
-              {formatDuration(elapsed)}<Text style={styles.clockCap}> / {formatDuration(cap)}</Text>
-            </Text>
+            <Text style={styles.eyebrow}>{opening ? 'Starting…' : live ? '● Recording' : params.replyTo ? 'Reply with your voice' : 'Record a pod'}</Text>
+            <Text style={[styles.h1, styles.center]}>{opening ? 'Opening the mic…' : live ? 'Go on, say it.' : 'Say what’s on your mind.'}</Text>
+            <RecordButton live={live} busy={starting} level={level} onPress={() => { if (recording) stop(); else start(); }} />
+            {live && <LiveBars levels={levels} />}
+            <RecordClock live={live} read={readClock} cap={cap} />
             <Text style={[styles.muted, styles.center, styles.hint]}>
-              {recording
-                ? 'Tap to stop. You’ll hear it back before it posts.'
-                : starting
-                  ? 'Start talking when the clock moves.'
-                : params.replyTo
-                  ? 'Tap the mic and talk. Up to a minute.'
-                  : `Tap the mic and talk. A quick thought or a full take, up to ${MAX_BLURB_MINUTES} minutes.`}
+              {opening
+                ? 'Start talking when the clock moves.'
+                : live
+                  ? 'Tap to stop. You’ll hear it back before it posts.'
+                  : params.replyTo
+                    ? 'Tap the mic and talk. Up to a minute.'
+                    : `Tap the mic and talk. A quick thought or a full take, up to ${MAX_BLURB_MINUTES} minutes.`}
             </Text>
             {!!inputName && (
               <View style={styles.inputChip}>
@@ -562,22 +700,48 @@ function LiveBars({ levels }: { levels: number[] }) {
   );
 }
 
-/** The website's big round button: the gradient mic, red with a stop square while recording, its glow following your voice. */
-function RecordButton({ recording, starting, level, onPress }: { recording: boolean; starting: boolean; level: number; onPress: () => void }) {
+/**
+ * The clock. While live it reads the recording clock on every frame and redraws on each tenth of
+ * a second, so it is seen moving from the first moment rather than a second in.
+ */
+function RecordClock({ live, read, cap }: { live: boolean; read: () => number; cap: number }) {
+  const [ms, setMs] = useState(read);
+  useEffect(() => {
+    setMs(read());
+    if (!live) return;
+    let frame = 0;
+    const tick = () => {
+      const t = read();
+      setMs((prev) => (Math.floor(prev / 100) === Math.floor(t / 100) ? prev : t));
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [live, read]);
+  return (
+    <Text style={styles.clock} accessibilityLabel={`Recorded ${Math.floor(ms / 1000)} seconds of ${formatDuration(cap)}`}>
+      {formatDuration(ms)}
+      {live && <Text style={styles.clockTenth}>.{Math.floor((ms % 1000) / 100)}</Text>}
+      <Text style={styles.clockCap}> / {formatDuration(cap)}</Text>
+    </Text>
+  );
+}
+
+/**
+ * The website's big round button: the gradient mic, red with a stop square while recording, its
+ * glow following your voice. `busy`: recording is still starting, so a second tap does nothing yet.
+ */
+function RecordButton({ live, busy, level, onPress }: { live: boolean; busy: boolean; level: number; onPress: () => void }) {
   const lvl = useSharedValue(0);
   useEffect(() => {
     lvl.value = withTiming(level, { duration: 80 });
   }, [level, lvl]);
   const halo = useAnimatedStyle(() => ({ transform: [{ scale: 1 + lvl.value * 0.4 }] }));
   return (
-    <Pressable onPress={onPress} disabled={starting} accessibilityRole="button" accessibilityLabel={recording ? 'Stop recording' : starting ? 'Starting to record' : 'Start recording'} accessibilityState={{ busy: starting }} style={styles.recWrap}>
-      <Animated.View style={[styles.recHalo, { backgroundColor: recording || starting ? 'rgba(255,77,94,0.22)' : 'rgba(17,232,249,0.18)' }, halo]} />
-      {starting ? (
-        <Animated.View entering={FadeIn.duration(100)} style={[styles.recBtn, styles.recLive, styles.recStarting]}>
-          <ActivityIndicator color="#fff" />
-        </Animated.View>
-      ) : recording ? (
-        <Animated.View entering={FadeIn} style={[styles.recBtn, styles.recLive]}>
+    <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityLabel={live ? 'Stop recording' : 'Start recording'} accessibilityState={{ busy }} style={styles.recWrap}>
+      <Animated.View style={[styles.recHalo, { backgroundColor: live ? 'rgba(255,77,94,0.22)' : 'rgba(17,232,249,0.18)' }, halo]} />
+      {live ? (
+        <Animated.View entering={FadeIn.duration(90)} style={[styles.recBtn, styles.recLive]}>
           <View style={styles.recStop} />
         </Animated.View>
       ) : (
@@ -610,10 +774,10 @@ const styles = StyleSheet.create({
     shadowColor: '#0094F2', shadowOpacity: 0.45, shadowRadius: 30, shadowOffset: { width: 0, height: 18 }, elevation: 12,
   },
   recLive: { backgroundColor: LIVE_RED, shadowColor: LIVE_RED },
-  recStarting: { opacity: 0.85 },
   recStop: { width: 34, height: 34, borderRadius: 8, backgroundColor: '#fff' },
   bars: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 40 },
   clock: { color: colors.text, fontFamily: fonts.extrabold, fontSize: 28, letterSpacing: -0.56, fontVariant: ['tabular-nums'] },
+  clockTenth: { color: colors.textSecondary },
   clockCap: { color: colors.textTertiary, fontFamily: fonts.semibold, fontSize: 16, letterSpacing: 0 },
   inputChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(61,220,151,0.12)' },
   inputText: { color: colors.success, fontFamily: fonts.semibold, fontSize: 12 },
