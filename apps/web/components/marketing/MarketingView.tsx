@@ -228,11 +228,18 @@ export function MarketingView({ page }: { page: MarketingPage }) {
 
           {page.sources?.length ? (
             <section className="m-block m-sources">
-              <h2>Where the facts come from</h2>
-              <p>
-                What we say about other products comes from their own listings and sites{page.checked ? `, last checked on ${page.checked}` : ''}. Apps change, so if something here is out of date, tell us at{' '}
-                <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> and we’ll fix it.
-              </p>
+              <h2>{page.cites === 'research' ? 'Where the research comes from' : 'Where the facts come from'}</h2>
+              {page.cites === 'research' ? (
+                <p>
+                  These are the studies and surveys this page describes{page.checked ? `, last read on ${page.checked}` : ''}. We’ve said what each one found as plainly as we can, and where it’s small or narrow. If we’ve got one wrong, tell us at{' '}
+                  <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> and we’ll fix it.
+                </p>
+              ) : (
+                <p>
+                  What we say about other products comes from their own listings and sites{page.checked ? `, last checked on ${page.checked}` : ''}. Apps change, so if something here is out of date, tell us at{' '}
+                  <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> and we’ll fix it.
+                </p>
+              )}
               <ul>
                 {page.sources.map(([label, url]) => <li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{label}</a></li>)}
               </ul>

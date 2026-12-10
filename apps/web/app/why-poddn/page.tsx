@@ -33,7 +33,7 @@ export default function WhyPoddn() {
             <div>
               <span className="eyebrow">{HUB_NAME}</span>
               <h1>Every kind of parent. <em>One place to talk it out.</em></h1>
-              <p className="lead">Moms, dads, grandparents, step-parents, single parents, foster and adoptive parents, guardians. Find your page, see how {BRAND.name} compares, or read our roundups of where parents talk.</p>
+              <p className="lead">Moms, dads, grandparents, step-parents, single parents, foster and adoptive parents, guardians. Find your page, see how {BRAND.name} compares, read our roundups of where parents talk, or find out why a voice does what text can’t.</p>
               <MarketingCtas />
             </div>
           </div>

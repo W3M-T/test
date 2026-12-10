@@ -241,6 +241,10 @@ export default function Home() {
               <Link href="/what-is-poddn" className="pill">What is {BRAND.name}?</Link>
               {pagesIn('best').map((p) => <Link key={p.path} href={p.path} className="pill">{p.nav}</Link>)}
             </nav>
+            <nav className="l-compare l-guides" aria-label="On the human voice">
+              <span>On the human voice:</span>
+              {pagesIn('voice').map((p) => <Link key={p.path} href={p.path} className="pill">{p.nav}</Link>)}
+            </nav>
           </div>
         </section>
 
