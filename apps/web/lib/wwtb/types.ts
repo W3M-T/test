@@ -20,6 +20,8 @@ export interface Topic {
   member_name: string;
   member_hue: number | null;
   title: string;
+  /** The heading was made from the context or link (nobody typed one); the AI headline replaces it. */
+  title_auto?: boolean;
   description: string;
   link: string | null;
   summary: string | null;

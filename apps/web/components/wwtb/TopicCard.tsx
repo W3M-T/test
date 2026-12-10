@@ -61,7 +61,7 @@ export function SummaryBox({ topic, now, onRetry }: { topic: Topic; now: Date; o
   const view = summaryView(topic, now);
   const { busy, error, run } = useRun();
   const note =
-    view === 'pending' ? 'Summarizing…' : view === 'ready' && topic.summary_note === 'description_only' && topic.link ? 'from description only' : null;
+    view === 'pending' ? 'Summarizing…' : view === 'ready' && topic.summary_note === 'description_only' && topic.link ? 'link couldn’t be read' : null;
   return (
     <div className="ai" style={view === 'unavailable' ? { gap: 10 } : undefined}>
       <div className="top">
@@ -317,9 +317,11 @@ export function TopicCard({
         ) : null}
       </div>
       <h3 className="tt">{topic.title}</h3>
-      <p className="ds" style={{ whiteSpace: 'pre-line' }}>
-        {topic.description}
-      </p>
+      {topic.description && !(topic.title_auto && topic.description === topic.title) ? (
+        <p className="ds" style={{ whiteSpace: 'pre-line' }}>
+          {topic.description}
+        </p>
+      ) : null}
       <TopicLink link={topic.link} />
       <Thumbs topic={topic} viewerMemberId={viewerMemberId} canVote={mode === 'open' && canAct} nameOf={nameOf} actions={actions} />
       <SummaryBox topic={topic} now={now} onRetry={mode !== 'archived' && canAct && actions ? () => actions.retry(topic) : undefined} />

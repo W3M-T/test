@@ -111,7 +111,7 @@ begin
   -- Links: http(s) only.
   assert pg_temp.raises(format($q$select wwtb.add_topic(pg_temp.uid('jayce'), %s, 'x', 'y', 'javascript:alert(1)', '2026-12-10 12:00-06')$q$, w), 'http:// or https://'), 'javascript: refused';
   assert pg_temp.raises(format($q$select wwtb.add_topic(pg_temp.uid('jayce'), %s, 'x', 'y', 'https://user:pw@example.com/', '2026-12-10 12:00-06')$q$, w), 'http:// or https://'), 'credentials refused';
-  assert pg_temp.raises(format($q$select wwtb.add_topic(pg_temp.uid('jayce'), %s, '', 'y', null, '2026-12-10 12:00-06')$q$, w), 'Add a title');
+  assert pg_temp.raises(format($q$select wwtb.add_topic(pg_temp.uid('jayce'), %s, '', '  ', null, '2026-12-10 12:00-06')$q$, w), 'Add some context or a link');
   assert pg_temp.raises(format($q$select wwtb.add_topic(pg_temp.uid('jayce'), %s, repeat('x', 121), 'y', null, '2026-12-10 12:00-06')$q$, w), '120 characters');
   assert pg_temp.raises(format($q$select wwtb.add_topic(pg_temp.uid('jayce'), %s, 'x', repeat('y', 501), null, '2026-12-10 12:00-06')$q$, w), '500 characters');
   -- Plain text is stored as typed.

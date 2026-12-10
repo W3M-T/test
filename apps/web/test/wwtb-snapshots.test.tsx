@@ -45,7 +45,7 @@ describe.skipIf(!dir)('WWTB snapshots', () => {
     page('board-open', shell(open, 'board', <BoardView board={open} base="" filter={{ kind: 'all' }} actions={actions} />, true));
     const locked = boardFixture('locked');
     page('board-locked', shell(locked, 'board', <BoardView board={locked} base="" filter={{ kind: 'all' }} actions={actions} />, true));
-    page('add-topic', shell(open, 'board', <TopicForm mode="new" base="" cutoffText="Friday 11:59 PM" heading="Add a topic" subline="Closes Friday 11:59 PM · 1 of 20 used" initial={{ title: 'Is the group chat replacing the dinner party?', description: 'Friends now plan, argue and gossip in group chats. Does anything real get lost when the table disappears?', link: '' }} onSave={async () => {}} />));
+    page('add-topic', shell(open, 'board', <TopicForm mode="new" base="" cutoffText="Friday 11:59 PM" heading="Add a topic" subline="Closes Friday 11:59 PM · 1 of 20 used" initial={{ description: 'Is the group chat replacing the dinner party? Friends now plan, argue and gossip in group chats. Does anything real get lost when the table disappears?', link: '' }} onSave={async () => {}} />));
     const full = { ...locked, topics: locked.topics.map((t, i) => ({ ...t, position: [3, null, 4, 5, 1, null, 2][i] ?? null })) };
     page('rundown', shell(full, 'rundown', <div className="narrow" style={{ maxWidth: 760 }}><RundownView week={full.week} picks={picksOf(full.topics)} now={new Date(full.now)} changeHref="/" onMove={async () => {}} /></div>));
     page('past', shell(open, 'past', <PastListView weeks={pastWeeksFixture()} base="" />));

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { fmtCutoff } from '@/lib/wwtb/time';
 import type { Board, Topic } from '@/lib/wwtb/types';
-import { DESCRIPTION_MAX, linkError, MAX_TOPICS_PER_PERSON, TITLE_MAX } from '@/lib/wwtb/util';
+import { DESCRIPTION_MAX, linkError, MAX_TOPICS_PER_PERSON } from '@/lib/wwtb/util';
 import { Loading } from './Board';
 import { errorText, href, useWwtb } from './context';
 import { ArrowLeft } from './icons';
@@ -19,14 +19,17 @@ export interface TopicFormProps {
   heading: string;
   subline: string;
   notice?: string | null;
-  initial?: { title: string; description: string; link: string };
+  initial?: { description: string; link: string };
   /** Saves; throws with the database's message when refused. */
-  onSave?: (v: { title: string; description: string; link: string }) => Promise<void>;
+  onSave?: (v: { description: string; link: string }) => Promise<void>;
 }
 
-/** Add / edit a topic. A refused save keeps everything typed; a new topic's draft survives a reload. */
+/**
+ * Add / edit a topic: some context, a link, or both. Nobody types a title: the heading is made from
+ * the context or link, then replaced by a short AI headline. A refused save keeps everything typed;
+ * a new topic's draft survives a reload.
+ */
 export function TopicForm({ mode, base, cutoffText, heading, subline, notice, initial, onSave }: TopicFormProps) {
-  const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [link, setLink] = useState(initial?.link ?? '');
   const [error, setError] = useState<string | null>(null);
@@ -38,10 +41,11 @@ export function TopicForm({ mode, base, cutoffText, heading, subline, notice, in
     try {
       const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null') as { title?: string; description?: string; link?: string } | null;
       if (d) {
-        // Restoring from sessionStorage (an external store) once after mount.
+        // Restoring from sessionStorage (an external store) once after mount. An older draft's
+        // title joins the context so nothing typed is lost.
+        const ctx = [d.title, d.description].filter((x) => x && x.trim()).join('\n');
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setTitle(d.title ?? '');
-        setDescription(d.description ?? '');
+        setDescription(ctx.slice(0, DESCRIPTION_MAX));
         setLink(d.link ?? '');
       }
     } catch {
@@ -51,22 +55,26 @@ export function TopicForm({ mode, base, cutoffText, heading, subline, notice, in
   useEffect(() => {
     if (mode !== 'new') return;
     try {
-      if (title || description || link) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ title, description, link }));
+      if (description || link) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ description, link }));
       else sessionStorage.removeItem(DRAFT_KEY);
     } catch {
       // storage blocked
     }
-  }, [mode, title, description, link]);
+  }, [mode, description, link]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const le = linkError(link);
     setLinkErr(le);
     if (le || !onSave) return;
+    if (!description.trim() && !link.trim()) {
+      setError('Add some context or a link.');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await onSave({ title, description, link });
+      await onSave({ description, link });
     } catch (err) {
       setError(errorText(err));
       setBusy(false);
@@ -97,21 +105,23 @@ export function TopicForm({ mode, base, cutoffText, heading, subline, notice, in
         <div className="gl" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div className="fld">
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
-              <label htmlFor="title">Title</label>
-              <span className="t3" style={{ fontSize: 12, fontWeight: 600 }} aria-live="polite">
-                {title.length} / {TITLE_MAX}
-              </span>
-            </div>
-            <textarea id="title" name="title" className="in ta" rows={2} style={{ minHeight: 84 }} required maxLength={TITLE_MAX} value={title} onChange={(e) => setTitle(e.target.value.replace(/\n/g, ' '))} />
-          </div>
-          <div className="fld">
-            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
-              <label htmlFor="desc">Short description</label>
+              <label htmlFor="desc">
+                Context <span className="t3" style={{ fontWeight: 500 }}>(optional)</span>
+              </label>
               <span className="t3" style={{ fontSize: 12, fontWeight: 600 }} aria-live="polite">
                 {description.length} / {DESCRIPTION_MAX}
               </span>
             </div>
-            <textarea id="desc" name="description" className="in ta" rows={5} required maxLength={DESCRIPTION_MAX} value={description} onChange={(e) => setDescription(e.target.value)} />
+            <textarea
+              id="desc"
+              name="description"
+              className="in ta"
+              rows={5}
+              maxLength={DESCRIPTION_MAX}
+              placeholder="What’s the story, and why should we talk about it?"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
           </div>
           <div className="fld">
             <label htmlFor="link">
@@ -133,7 +143,7 @@ export function TopicForm({ mode, base, cutoffText, heading, subline, notice, in
             />
             {linkErr ? <span className="fe">{linkErr}</span> : null}
             <span id="link-help" className="t3" style={{ fontSize: 13 }}>
-              One link. It shows as the site name, and the AI summary reads the page.
+              One link. It shows as the site name, and the AI summary reads the page. Add context, a link, or both.
             </span>
           </div>
         </div>
@@ -141,8 +151,8 @@ export function TopicForm({ mode, base, cutoffText, heading, subline, notice, in
           <b style={{ fontSize: 14 }}>What happens next</b>
           <span>
             {mode === 'new'
-              ? `An AI summary is written from your title, description and link. Everyone on the team sees both. You can edit or withdraw until ${cutoffText}.`
-              : `Saving writes a new AI summary and marks the topic as edited. You can edit or withdraw until ${cutoffText}.`}
+              ? `AI writes a short headline and summary from your context and link. You can edit or withdraw until ${cutoffText}.`
+              : `Saving writes a new headline and summary and marks the topic as edited. You can edit or withdraw until ${cutoffText}.`}
           </span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -223,7 +233,7 @@ export function NewTopicScreen() {
               : null
       }
       onSave={async (v) => {
-        await api.addTopic(weekId, v.title, v.description, v.link);
+        await api.addTopic(weekId, '', v.description, v.link);
         router.push(`${href(base, '/')}?added=1`);
       }}
     />,
@@ -262,9 +272,13 @@ export function EditTopicScreen({ topicId }: { topicId: number }) {
       heading="Edit topic"
       subline={open ? `Closes ${cutoff}` : `Submissions closed ${cutoff}.`}
       notice={open ? null : 'Submissions are closed, so this topic can no longer be edited.'}
-      initial={{ title: topic.title, description: topic.description, link: topic.link ?? '' }}
+      initial={{
+        // A typed title from before becomes the context's first line, so the heading carries over.
+        description: (topic.title_auto || !topic.title ? topic.description : [topic.title, topic.description].filter(Boolean).join('\n')).slice(0, DESCRIPTION_MAX),
+        link: topic.link ?? '',
+      }}
       onSave={async (v) => {
-        await api.editTopic(topic.id, v.title, v.description, v.link);
+        await api.editTopic(topic.id, '', v.description, v.link);
         router.push(href(base, '/'));
       }}
     />,
