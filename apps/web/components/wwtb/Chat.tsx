@@ -15,6 +15,7 @@ import {
   withoutHidden,
 } from '@/lib/wwtb/chat';
 import { PhotoError, removePhotos, signedUrls, uploadPhoto } from '@/lib/wwtb/chat-photos';
+import { embedFor, type Embed } from '@/lib/wwtb/embeds';
 import type { ChatImage, ChatMessage, ChatPage, ChatRead } from '@/lib/wwtb/types';
 import { Avatar } from './bits';
 import { cachedValue, rememberValue } from '@/lib/wwtb/cache';
@@ -62,6 +63,62 @@ function RichText({ text }: { text: string }) {
     </>
   );
 }
+
+// ------------------------------------------------------------------ embeds
+/** The first link in a message that can play here (lib/wwtb/embeds.ts). */
+function firstEmbed(text: string): { href: string; embed: Embed } | null {
+  for (const t of linkify(text)) {
+    if (t.kind !== 'link') continue;
+    const embed = embedFor(t.href);
+    if (embed) return { href: t.href, embed };
+  }
+  return null;
+}
+
+/**
+ * A video, song or podcast plays right in the chat. Until it's tapped it's only a card (nothing
+ * loads from YouTube, Spotify and the rest); a picture link shows the picture.
+ */
+export function LinkEmbed({ href, embed, title }: { href: string; embed: Embed; title: string | null }) {
+  const [on, setOn] = useState(false);
+  if (embed.provider === 'Image') {
+    return (
+      <a className="cem-img" href={href} target="_blank" rel="noopener noreferrer nofollow ugc">
+        <img src={embed.src} alt={title ?? 'Picture from a link'} loading="lazy" referrerPolicy="no-referrer" />
+      </a>
+    );
+  }
+  const style = 'ratio' in embed.shape ? { aspectRatio: String(embed.shape.ratio) } : { height: embed.shape.height };
+  const tall = 'ratio' in embed.shape && embed.shape.ratio < 1;
+  if (!on) {
+    return (
+      <button type="button" className="cem cem-off" onClick={() => setOn(true)}
+        aria-label={`Play ${embed.provider}${title ? `: ${title}` : ''} here`}>
+        <span className="cem-play" aria-hidden><IconPlay /></span>
+        <span className="cem-txt">
+          <span className="cls">{embed.provider}</span>
+          {title ? <b>{title}</b> : null}
+        </span>
+      </button>
+    );
+  }
+  return (
+    <div className={`cem${tall ? ' tall' : ''}`} style={style}>
+      <iframe
+        src={embed.src}
+        title={title ? `${embed.provider}: ${title}` : embed.provider}
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write"
+        allowFullScreen
+        referrerPolicy="strict-origin-when-cross-origin"
+        loading="lazy"
+      />
+    </div>
+  );
+}
+
+const IconPlay = () => (
+  <Svg size={22}><path d="M8 5v14l11-7z" fill="currentColor" stroke="none" /></Svg>
+);
 
 // ------------------------------------------------------------------ one message
 interface MessageProps {
@@ -212,7 +269,11 @@ function Message(p: MessageProps) {
                     <RichText text={m.body} />
                   </div>
                 ) : null}
-                {m.link?.status === 'ready' && (m.link.title || m.link.description) ? (
+                {(() => {
+                  const e = m.body ? firstEmbed(m.body) : null;
+                  return e ? <LinkEmbed href={e.href} embed={e.embed} title={m.link?.status === 'ready' && m.link.url === e.href ? m.link.title : null} /> : null;
+                })()}
+                {m.link?.status === 'ready' && (m.link.title || m.link.description) && !(m.body && firstEmbed(m.body)?.href === m.link.url) ? (
                   <a className="clp" href={m.link.url} target="_blank" rel="noopener noreferrer nofollow ugc">
                     {m.link.site ? <span className="cls">{m.link.site}</span> : null}
                     {m.link.title ? <b>{m.link.title}</b> : null}

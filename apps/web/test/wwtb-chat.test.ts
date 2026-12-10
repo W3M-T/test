@@ -90,8 +90,10 @@ describe('photos', () => {
     expect(photoBox(900, 1600, 300, 340)).toEqual({ width: 191, height: 340 });
     expect(photoBox(100, 50, 300, 340)).toEqual({ width: 100, height: 50 });
   });
-  it('the WWTB CSP lets chat photos load from Supabase Storage only', () => {
+  it('the WWTB CSP: chat photos from Supabase Storage, picture links over https, players only from known hosts', () => {
     const csp = wwtbCsp('n', 'https://abc.supabase.co');
-    expect(csp).toContain("img-src 'self' data: blob: https://abc.supabase.co;");
+    expect(csp).toContain("img-src 'self' data: blob: https: https://abc.supabase.co;");
+    expect(csp).toContain('frame-src https://accounts.google.com/gsi/ https://www.youtube-nocookie.com https://player.vimeo.com');
+    expect(csp).not.toMatch(/frame-src[^;]*\shttps:(\s|;)/);
   });
 });
