@@ -8,6 +8,17 @@
  */
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 
+/**
+ * Bump this when the look of a card changes, then update the `og-layout` line at the top of every
+ * `opengraph-image.tsx` to match (test/og.test.ts checks they agree).
+ *
+ * Why: Next puts a hash of each `opengraph-image.tsx` file on its image URL, and Facebook, WhatsApp
+ * and the rest cache a share image by its URL. A change made only in `lib/og` leaves those hashes,
+ * and so the URLs, as they were, and the apps keep showing the old picture. Editing the line in
+ * each file changes its hash, which is what makes them fetch the new one.
+ */
+export const OG_LAYOUT_VERSION = 2;
+
 /** Width of the centred column. The square crop is 630 wide; this leaves a margin inside it. */
 export const OG_SAFE_WIDTH = 560;
 
