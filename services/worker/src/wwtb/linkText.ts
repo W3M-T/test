@@ -119,7 +119,7 @@ export function nodeTransport(resolve?: LookupFn): Transport {
           signal,
           headers: {
             'user-agent': 'WWTB-LinkReader/1.0 (+summary of a shared link)',
-            accept: 'text/html,application/xhtml+xml,text/plain;q=0.9',
+            accept: 'text/html,application/xhtml+xml,application/json;q=0.9,text/plain;q=0.9',
             'accept-encoding': 'identity',
           },
         },
@@ -154,7 +154,7 @@ export function nodeTransport(resolve?: LookupFn): Transport {
 
 function isTextType(ct: string): boolean {
   const t = ct.split(';')[0]!.trim().toLowerCase();
-  return t === 'text/html' || t === 'text/plain' || t === 'application/xhtml+xml';
+  return t === 'text/html' || t === 'text/plain' || t === 'application/xhtml+xml' || t === 'application/json' || t === 'text/json';
 }
 
 /** Throws unless url is http(s) and, if it names an IP literal, that IP is public. */
