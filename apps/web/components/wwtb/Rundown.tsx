@@ -130,7 +130,7 @@ export function RundownView({
                 <p style={{ fontSize: 15.5, lineHeight: 1.5, color: 'rgba(255,255,255,.88)', whiteSpace: 'pre-line' }}>{ready ? t.summary : t.description}</p>
                 {!ready ? (
                   <span className="t3" style={{ fontSize: 13 }}>
-                    AI summary unavailable; showing the description.
+                    {t.description ? 'AI summary unavailable; showing the context.' : 'AI summary unavailable.'}
                   </span>
                 ) : null}
                 <TopicLink link={t.link} />

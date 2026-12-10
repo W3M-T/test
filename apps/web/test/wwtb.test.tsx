@@ -255,7 +255,7 @@ describe('WWTB screens', () => {
     expect(html).toContain('href="/new"');
     expect(html).toContain('Summarizing…');
     expect(html).toContain('Summary unavailable.');
-    expect(html).toContain('from description only');
+    expect(html).toContain('link couldn’t be read');
     expect(html).toContain('href="/edit/4"');
     expect(html).toContain('rel="noopener noreferrer nofollow"');
     expect(html).not.toContain('Select</button>');
@@ -339,7 +339,12 @@ describe('WWTB screens', () => {
     expect(renderToStaticMarkup(<RundownView week={b.week} picks={picksOf(b.topics)} now={new Date(b.now)} onMove={async () => {}} />)).toContain('Move up');
     expect(renderToStaticMarkup(<PastListView weeks={pastWeeksFixture()} base="" />)).toContain('12 topics · 5 selected');
     expect(renderToStaticMarkup(<PastWeekView data={pastWeekFixture()} base="" />)).toContain('All topics');
-    expect(renderToStaticMarkup(<TopicForm mode="new" base="" cutoffText="Friday 11:59 PM" heading="Add a topic" subline="x" />)).toContain('One link.');
+    const form = renderToStaticMarkup(<TopicForm mode="new" base="" cutoffText="Friday 11:59 PM" heading="Add a topic" subline="x" />);
+    expect(form).toContain('One link.');
+    // Only context and a link, both optional: no title box and nothing required.
+    expect(form).toContain('>Context <');
+    expect(form).not.toContain('id="title"');
+    expect(form).not.toContain('required');
     const admin = renderToStaticMarkup(<AdminView roster={rosterFixture()} board={b} events={eventsFixture()} base="" />);
     expect(admin).toContain('[account needed]');
     expect(admin).toContain('Link account');
@@ -349,5 +354,20 @@ describe('WWTB screens', () => {
     expect(admin).not.toContain('There are no separate codes');
     expect(admin).toContain('is this Jay Henry?');
     expect(admin).toContain('Selected “A defense of the group project” as 3');
+  });
+});
+
+describe('WWTB topics without a typed title', () => {
+  it('hides the context when it is just the automatic heading, and shows a link-only topic', () => {
+    const b = boardFixture('open');
+    const t0 = b.topics[0]!;
+    b.topics = [
+      { ...t0, id: 901, title: 'Short note', title_auto: true, description: 'Short note' },
+      { ...t0, id: 902, title: 'example.com', title_auto: true, description: '', link: 'https://example.com/a' },
+    ];
+    const html = renderToStaticMarkup(<BoardView board={b} base="" filter={{ kind: 'all' }} />);
+    expect(html.match(/Short note/g)).toHaveLength(1); // the heading only, not repeated as a paragraph
+    expect(html).toContain('example.com');
+    expect(html).not.toMatch(/<p class="ds"[^>]*><\/p>/);
   });
 });

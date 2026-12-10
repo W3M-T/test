@@ -6,7 +6,8 @@
  * Failures retry through the normal job queue (max_attempts 4: the first try plus three retries).
  * On the last attempt the topic is marked failed, so the card shows "Summary unavailable" with a
  * Retry button. A link that can't be read never fails the job: the summary is written from the
- * title and description and marked "from description only".
+ * title and description and marked "from description only". When nobody typed a title, a short
+ * AI headline is written too; if that part fails, the topic keeps the heading made from its context.
  */
 import { type Budget, PRICES, unlimitedBudget } from '../ai/budget';
 import { errorMessage, type Logger, silentLogger } from '../log';
@@ -32,7 +33,7 @@ export async function wwtbSummaryJob(job: JobRow, deps: WwtbSummaryDeps): Promis
   if (!Number.isInteger(topicId) || !Number.isInteger(version)) throw new Error('wwtb_summary job without topic_id/version');
 
   try {
-    const input = await deps.store.rpc<{ title: string; description: string; link: string | null } | null>('wwtb_summary_input', {
+    const input = await deps.store.rpc<{ title: string; description: string; link: string | null; title_auto?: boolean } | null>('wwtb_summary_input', {
       p_topic: topicId, p_version: version,
     });
     if (!input) return 'stale';
@@ -50,9 +51,23 @@ export async function wwtbSummaryJob(job: JobRow, deps: WwtbSummaryDeps): Promis
         log.info('wwtb link not readable; summarizing the description', { topic: topicId, error: errorMessage(err) });
       }
     }
-    const summary = await deps.summarizer.summarize({ title: input.title, description: input.description, pageText });
+    const titleAuto = input.title_auto === true;
+    const data = { title: input.title, description: input.description, link: input.link, pageText, titleAuto };
+    const summary = await deps.summarizer.summarize(data);
     await budget.record('openai', 'wwtb_summary', 1, PRICES.enrichPerCall);
-    await deps.store.rpc('wwtb_summary_done', { p_topic: topicId, p_version: version, p_summary: summary, p_description_only: descriptionOnly });
+    let headline = '';
+    if (titleAuto && deps.summarizer.headline) {
+      try {
+        headline = await deps.summarizer.headline(data);
+        await budget.record('openai', 'wwtb_headline', 1, PRICES.enrichPerCall);
+      } catch (err) {
+        log.info('wwtb headline failed; keeping the automatic heading', { topic: topicId, error: errorMessage(err) });
+      }
+    }
+    await deps.store.rpc('wwtb_summary_done', {
+      p_topic: topicId, p_version: version, p_summary: summary, p_description_only: descriptionOnly,
+      ...(headline ? { p_title: headline } : {}),
+    });
     return 'ready';
   } catch (err) {
     if (job.attempts >= job.max_attempts) {

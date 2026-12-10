@@ -74,7 +74,8 @@ export function rundownText(week: Week, picks: Topic[], now: Date): string {
     lines.push(`${t.position}. ${t.title}`);
     lines.push(`   Submitted by ${t.member_name}`);
     const summary = summaryView(t, now) === 'ready' ? t.summary : null;
-    lines.push(`   ${summary ? `AI summary: ${summary}` : t.description.replace(/\s+/g, ' ')}`);
+    const text = summary ? `AI summary: ${summary}` : t.description.replace(/\s+/g, ' ');
+    if (text) lines.push(`   ${text}`);
     if (t.link) lines.push(`   ${t.link}`);
     lines.push('');
   }
