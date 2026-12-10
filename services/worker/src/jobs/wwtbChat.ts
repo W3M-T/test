@@ -50,10 +50,18 @@ export async function wwtbChatLinkJob(job: JobRow, deps: WwtbChatLinkDeps): Prom
     await deps.store.rpc('wwtb_worker_chat_link_failed', { p_message: messageId, p_url: url });
     return 'failed';
   }
-  await deps.store.rpc('wwtb_worker_chat_link_done', {
-    p_message: messageId, p_url: url, p_title: preview.title, p_description: preview.description, p_site: preview.site,
-    ...(preview.image ? { p_image: preview.image } : {}),
-  });
+  const done = { p_message: messageId, p_url: url, p_title: preview.title, p_description: preview.description, p_site: preview.site };
+  if (preview.image) {
+    try {
+      await deps.store.rpc('wwtb_worker_chat_link_done', { ...done, p_image: preview.image });
+    } catch (err) {
+      // A database without the thumbnail column (20261219000001) still gets the title and channel.
+      log.info('wwtb chat link thumbnail not saved', { message: messageId, error: errorMessage(err) });
+      await deps.store.rpc('wwtb_worker_chat_link_done', done);
+    }
+  } else {
+    await deps.store.rpc('wwtb_worker_chat_link_done', done);
+  }
   return 'ready';
 }
 

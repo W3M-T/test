@@ -76,6 +76,21 @@ describe('link previews', () => {
     });
   });
 
+  it('a database without the thumbnail column still gets the title', async () => {
+    const calls: Record<string, unknown>[] = [];
+    const s = {
+      async rpc<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
+        if (name === 'wwtb_worker_chat_link_input') return true as T;
+        calls.push(args);
+        if ('p_image' in args) throw new Error('Could not find the function public.wwtb_worker_chat_link_done(p_image, ...)');
+        return true as T;
+      },
+    };
+    const fetch = async (link: string) => ({ url: new URL(link), contentType: 'application/json', body: JSON.stringify({ title: 'T', author_name: 'A', thumbnail_url: 'https://i.ytimg.com/x.jpg' }) });
+    expect(await wwtbChatLinkJob(job('wwtb_chat_link', { message_id: 1, url: 'https://youtu.be/dQw4w9WgXcQ' }), { store: s, fetch })).toBe('ready');
+    expect(calls.at(-1)).toEqual({ p_message: 1, p_url: 'https://youtu.be/dQw4w9WgXcQ', p_title: 'T', p_description: 'A', p_site: 'YouTube' });
+  });
+
   it('oEmbed failing falls back to reading the page', async () => {
     const s = store({ wwtb_worker_chat_link_input: true });
     const fetch = async (link: string) => {
