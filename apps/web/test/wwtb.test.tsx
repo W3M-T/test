@@ -16,6 +16,7 @@ import { PastListView, PastWeekView, RundownView } from '@/components/wwtb/Rundo
 import { TopicForm } from '@/components/wwtb/TopicForm';
 import { config, proxy } from '@/proxy';
 import { createWwtbApi } from '@/lib/wwtb/api';
+import { EMBED_ORIGINS } from '@/lib/wwtb/embeds';
 import { isWwtbHost, wwtbBase, wwtbCsp, wwtbPathsAllowedOn, wwtbRewritePath } from '@/lib/wwtb/host';
 import { fmtCutoff, fmtDayTime, fmtTimeLeft, fmtWeekdayTime, parseLocalDateTime } from '@/lib/wwtb/time';
 import { byVotes, linkError, MAX_TOPICS_PER_PERSON, picksOf, rundownText, safeHref, siteName, summaryView, topFive } from '@/lib/wwtb/util';
@@ -108,11 +109,11 @@ describe('WWTB host routing', () => {
     expect(wwtbMeta.referrer).toBe('strict-origin-when-cross-origin');
   });
 
-  it('CSP has no unsafe-inline scripts and only talks to Supabase (and Google sign-in)', () => {
+  it('CSP has no unsafe-inline scripts, only talks to Supabase (and Google sign-in) and frames only sign-in and chat players', () => {
     const csp = wwtbCsp('abc', 'https://x.supabase.co');
     expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
     expect(csp).toMatch(/connect-src 'self' https:\/\/x\.supabase\.co wss:\/\/x\.supabase\.co https:\/\/accounts\.google\.com\/gsi\/;/);
-    expect(csp).toContain('frame-src https://accounts.google.com/gsi/;');
+    expect(csp).toContain(`frame-src https://accounts.google.com/gsi/ ${EMBED_ORIGINS.join(' ')};`);
     expect(csp).not.toMatch(/googletagmanager|google-analytics|fonts\.googleapis/);
   });
 });
