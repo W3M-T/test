@@ -6,7 +6,7 @@ Next.js 16 (App Router, Turbopack) deployed on **Vercel**.
 | --- | --- |
 | `/` | Landing page with a live, playable glass card |
 | `/listen` | Web + Meta Quest listener: vertical snap feed, keyboard, Gamepad API, voice commands, narrator. `?mode=trending`, `?topic=science`, `?b=<blurb id>` |
-| `/b/[id]` | Share page: player, transcript, voice replies, comments, OG image (`/b/[id]/opengraph-image`) and `og:audio` |
+| `/b/[id]` | Share page: player, transcript, voice replies, comments, OG image (`/b/[id]/opengraph-image`) and `og:audio`. Share cards keep everything in a centred column so a square crop (Facebook on phones, WhatsApp) cuts nothing off: `lib/og/layout.ts` |
 | `/u/[handle]` (`/@handle`) | Profile |
 | `/signup` | Create an account: email + username (live availability) + password → 6-digit code from **our** email (Resend) → profile setup (display name, date of birth, topics) |
 | `/login` | Log in with email **or** username + password. `?next=` returns you to a same-site path |
