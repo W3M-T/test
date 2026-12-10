@@ -1,18 +1,20 @@
 /**
- * Marketing pages: who Poddn is for (every kind of parent), how it compares, roundups, and why
- * voice. Content lives here (and in marketing-guides.ts) as data so the pages, sitemap, llms.txt,
- * JSON-LD and OG images all read one source.
+ * Marketing pages: who Poddn is for (every kind of parent), how it compares, roundups, essays on
+ * the human voice, and why voice. Content lives here (and in marketing-guides.ts and
+ * marketing-voice.ts) as data so the pages, sitemap, llms.txt, JSON-LD and OG images all read one
+ * source.
  * Facts must match the product: pod lengths (formats.ts), categories and parent tags (topics.ts),
  * follower count not ranked (ranking.ts), age and anonymous rules (safety.ts).
  * Facts about other products must come from their own listing or site, be listed in `sources`,
  * and carry the date they were checked (`checked`). Never state what you could not confirm.
  */
 import { GUIDE_PAGES } from './marketing-guides';
+import { VOICE_PAGES } from './marketing-voice';
 
 export type PhotoKey =
   | 'night' | 'stroller' | 'porch' | 'pickup' | 'stairs' | 'bench' | 'backyard'
   | 'laundromat' | 'couch' | 'homework' | 'stove' | 'playground' | 'kitchen';
-export type Group = 'for' | 'vs' | 'best' | 'why';
+export type Group = 'for' | 'vs' | 'best' | 'voice' | 'why';
 
 /**
  * One entry in a roundup (`picks`). `good` and `weak` are both required: a roundup that only
@@ -71,10 +73,12 @@ export interface MarketingPage {
   /** Roundups say who wrote them and that Poddn is one of the entries. */
   byline?: string;
   disclosure?: string;
-  /** The day facts about other products were last checked against `sources`. */
+  /** The day the facts were last checked against `sources`. */
   checked?: string;
-  /** Where the facts about other products come from. */
+  /** Where the facts come from: other products' own listings and sites, unless `cites` says otherwise. */
   sources?: [label: string, url: string][];
+  /** `sources` are published studies and surveys, not product listings. */
+  cites?: 'research';
   /** First published (defaults to `updated`). */
   published?: string;
   updated: string;
@@ -706,17 +710,18 @@ const CORE_PAGES: MarketingPage[] = [
 ];
 
 /** Every page, in hub and footer order within its group. */
-export const MARKETING_PAGES: MarketingPage[] = [...CORE_PAGES, ...GUIDE_PAGES];
+export const MARKETING_PAGES: MarketingPage[] = [...CORE_PAGES, ...GUIDE_PAGES, ...VOICE_PAGES];
 
 export const HUB_PATH = '/why-poddn';
 
 /** Hub, llms.txt and footer order. */
-export const GROUPS: Group[] = ['for', 'vs', 'best', 'why'];
+export const GROUPS: Group[] = ['for', 'vs', 'best', 'voice', 'why'];
 
 export const GROUP_LABELS: Record<Group, string> = {
   for: 'For every kind of parent',
   vs: 'Poddn vs. everything else',
   best: 'Honest roundups',
+  voice: 'The human voice',
   why: 'Why voice',
 };
 
@@ -734,8 +739,8 @@ export function pagesIn(group: Group): MarketingPage[] {
   return MARKETING_PAGES.filter((p) => p.group === group);
 }
 
-/** Slugs for a `/vs/[slug]`, `/for/[slug]` or `/best/[slug]` route. */
-export function slugsIn(group: 'vs' | 'for' | 'best'): { slug: string }[] {
+/** Slugs for a `/vs/[slug]`, `/for/[slug]`, `/best/[slug]` or `/voice/[slug]` route. */
+export function slugsIn(group: 'vs' | 'for' | 'best' | 'voice'): { slug: string }[] {
   return pagesIn(group).map((p) => ({ slug: p.path.split('/').pop()! }));
 }
 
@@ -777,7 +782,7 @@ export function inlineLinks(p: MarketingPage): string[] {
 /** Plain-text rendering of a page (llms-full.txt). Rich text stays as Markdown. */
 export function pageAsText(p: MarketingPage): string {
   const out: string[] = [`# ${p.h1.join(' ')}`, '', p.lead, '', `In short: ${p.answer}`, ''];
-  if (p.byline) out.push(`By ${p.byline}.${p.disclosure ? ` ${p.disclosure}` : ''}${p.checked ? ` Facts about other products checked ${p.checked}.` : ''}`, '');
+  if (p.byline) out.push(`By ${p.byline}.${p.disclosure ? ` ${p.disclosure}` : ''}${p.checked ? ` ${p.cites === 'research' ? 'Studies and surveys' : 'Facts about other products'} checked ${p.checked}.` : ''}`, '');
   for (const b of p.blocks) {
     if (b.type === 'compare') {
       out.push(`## ${b.title}`, '', `| | Poddn | ${b.them} |`, '| --- | --- | --- |', ...b.rows.map((r) => `| ${r.join(' | ')} |`), '');

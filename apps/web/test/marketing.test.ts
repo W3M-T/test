@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ANON_DAILY_LIMIT, ANON_MIN_ACCOUNT_DAYS, ANON_MIN_AGE, getTag, MAX_BLURB_MINUTES, MIN_AGE, MIN_BLURB_MS, TAGS, TOPICS } from '@poddn/core';
 import { describe, expect, it } from 'vitest';
@@ -70,7 +70,7 @@ describe('copy that links and emphasises', () => {
   });
   it('links every new kind of page from somewhere in the copy', () => {
     const linked = new Set(MARKETING_PAGES.flatMap((p) => [...inlineLinks(p), ...p.related]));
-    for (const p of [...pagesIn('best'), marketingPageOrThrow('/what-is-poddn'), marketingPageOrThrow('/vs/peanut'), marketingPageOrThrow('/vs/reddit')]) {
+    for (const p of [...pagesIn('best'), ...pagesIn('voice'), marketingPageOrThrow('/what-is-poddn'), marketingPageOrThrow('/vs/peanut'), marketingPageOrThrow('/vs/reddit')]) {
       expect(linked.has(p.path), p.path).toBe(true);
     }
   });
@@ -159,6 +159,48 @@ describe('facts about Poddn', () => {
   });
   it('never claim tests, reviews or user numbers we don’t have', () => {
     expect(all).not.toMatch(/we(?:’ve| have)? tested (?:all|each|every|them|these)|hands-on|our users say|\d[\d,.]* (?:million )?(?:parents|users|members) (?:use|on|trust) Poddn|rated \d|stars?\b/i);
+  });
+});
+
+describe('essays on the human voice', () => {
+  const essays = pagesIn('voice');
+  const text = (p: (typeof essays)[number]) => `${p.title} ${p.description} ${pageAsText(p)}`;
+
+  it('exist, with a route for each', () => {
+    expect(essays.length).toBeGreaterThanOrEqual(3);
+    expect(slugsIn('voice').map((s) => s.slug)).toEqual(essays.map((p) => p.path.replace('/voice/', '')));
+    for (const file of ['page.tsx', 'opengraph-image.tsx']) expect(existsSync(join(__dirname, '..', 'app', 'voice', '[slug]', file)), file).toBe(true);
+  });
+  it('say who wrote them, that we have a stake, and which studies they rest on', () => {
+    for (const p of essays) {
+      expect(p.byline, p.path).toBeTruthy();
+      expect(p.disclosure, p.path).toMatch(/We make Poddn/);
+      expect(p.cites, p.path).toBe('research');
+      expect(p.checked, p.path).toMatch(/^[A-Z][a-z]+ \d{1,2}, \d{4}$/);
+      expect(p.sources?.length, p.path).toBeGreaterThanOrEqual(2);
+      expect(p.published, p.path).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(pageAsText(p), p.path).toContain(`Studies and surveys checked ${p.checked}.`);
+    }
+  });
+  it('are about the voice, and make no promise about who or what is on Poddn', () => {
+    // We can't promise there will never be a bot or a synthetic voice, so the copy never says so.
+    const promises = /\bbots?\b|\bAI\b|artificial intelligence|chatbot|dead internet|synthetic|deepfake|100% (?:human|real)|(?:humans?|people|parents)[- ]only|only (?:real|actual) (?:humans|people|parents)|(?:verified|guaranteed|certified|proven)(?: to be)? (?:human|real)|every (?:voice|pod|parent|person) (?:here |on Poddn )?is (?:real|human|a real)|never (?:a |any )?(?:fake|robot|machine)/i;
+    for (const p of MARKETING_PAGES) expect(`${p.title} ${p.description} ${pageAsText(p)}`.match(promises)?.[0], p.path).toBeUndefined();
+  });
+  it('never present a study as being about Poddn', () => {
+    for (const p of essays) expect(text(p)).not.toMatch(/(?:study|studies|trial|survey|research|experiments?) (?:of|on|about|with) Poddn|Poddn (?:users|parents|members) (?:are|feel|report|say)/i);
+    expect(text(marketingPageOrThrow('/voice/why-a-human-voice-matters'))).toContain('None of these studies is about Poddn');
+    expect(text(marketingPageOrThrow('/voice/hearing-real-parents'))).toContain('Poddn is not that program');
+  });
+  it('describe recording the way the recorder works', () => {
+    const p = text(marketingPageOrThrow('/voice/recorded-in-real-time'));
+    expect(p).toContain(`from ${MIN_BLURB_MS / 1000} seconds to ${MAX_BLURB_MINUTES} minutes`);
+    expect(p).toContain(`up to ${MAX_BLURB_MINUTES} minutes`);
+    // "No upload button" and "nothing to edit it with": true only while neither recorder takes a file.
+    const web = ['components/record/Recorder.tsx', 'components/conversation/ReplyDock.tsx', 'lib/use-recorder.ts'].map((f) => readFileSync(join(__dirname, '..', f), 'utf8')).join('\n');
+    expect(web).not.toMatch(/type="file"|showOpenFilePicker|\.files\b/);
+    const phone = readFileSync(join(__dirname, '..', '..', 'mobile', 'app', 'record.tsx'), 'utf8');
+    expect(phone).not.toMatch(/document-picker|DocumentPicker|image-picker|getDocumentAsync/);
   });
 });
 
