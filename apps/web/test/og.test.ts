@@ -1,6 +1,8 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MARKETING_PAGES } from '@/lib/marketing';
-import { OG_SAFE_WIDTH, OG_SIZE, headlineSize, ogBackground, podTitleBalanced, podTitleSize, sampleBars } from '@/lib/og/layout';
+import { OG_LAYOUT_VERSION, OG_SAFE_WIDTH, OG_SIZE, headlineSize, ogBackground, podTitleBalanced, podTitleSize, sampleBars } from '@/lib/og/layout';
 
 /** Rough line count: the card font averages a little under half its size per character. */
 const linesAt = (text: string, fontSize: number, width: number) => Math.ceil((text.length * fontSize * 0.47) / width);
@@ -55,5 +57,15 @@ describe('share card layout', () => {
     expect(bg).toContain('circle at 50% 0%');
     expect(bg).toContain('circle at 0% 100%');
     expect(bg).toContain('circle at 100% 100%');
+  });
+
+  it('marks every share-image route with the current layout version, so its URL changes when the look does', () => {
+    const appDir = join(__dirname, '..', 'app');
+    const routes = (readdirSync(appDir, { recursive: true }) as string[]).filter((f) => /(^|[\\/])opengraph-image\.tsx$/.test(f));
+    expect(routes.length).toBeGreaterThanOrEqual(10);
+    for (const f of routes) {
+      const first = readFileSync(join(appDir, f), 'utf8').split('\n')[0];
+      expect(first, f).toMatch(new RegExp(`^// og-layout: ${OG_LAYOUT_VERSION}\\b`));
+    }
   });
 });

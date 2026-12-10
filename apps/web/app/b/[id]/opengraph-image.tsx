@@ -1,3 +1,4 @@
+// og-layout: 2 (keep in step with OG_LAYOUT_VERSION in lib/og/layout.ts, which explains why)
 import { BRAND, brandHue, formatDuration, getTopic, nameOf } from '@poddn/core';
 import { OG_SIZE } from '@/lib/og/layout';
 import { podOg } from '@/lib/og/pod';
