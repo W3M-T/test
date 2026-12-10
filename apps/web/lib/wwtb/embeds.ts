@@ -2,9 +2,10 @@
  * Links in the WWTB chat that can play right in the conversation: videos, songs, podcasts and
  * pictures. Pure (no React, no network), tested in test/wwtb-embeds.test.ts.
  *
- * Players load only after a tap (Chat.tsx shows a card until then), so nothing from YouTube,
- * Spotify and the rest loads just because someone posted a link. Every player origin here must
- * also be in frame-src in wwtbCsp (lib/wwtb/host.ts): EMBED_ORIGINS is the list both use.
+ * A video shows as its thumbnail with a play button and plays in place when tapped (the player
+ * itself loads only then). Song and podcast players (Spotify, SoundCloud, Apple Podcasts) are
+ * small and show their own artwork and title, so they load as they scroll into view. Every player
+ * origin here must also be in frame-src in wwtbCsp (lib/wwtb/host.ts): EMBED_ORIGINS is the list both use.
  */
 
 export type EmbedProvider =
@@ -16,6 +17,10 @@ export interface Embed {
   src: string;
   /** Width ÷ height for players that scale with the message, or a fixed height in px. */
   shape: { ratio: number } | { height: number };
+  /** A thumbnail known from the link itself (YouTube); otherwise the preview's image is used. */
+  thumb?: string;
+  /** Audio players: shown right away instead of behind a tap. */
+  inline?: boolean;
 }
 
 export const EMBED_ORIGINS = [
@@ -53,7 +58,12 @@ function youtube(u: URL, host: string): Embed | null {
   const start = seconds(u.searchParams.get('t') ?? u.searchParams.get('start'));
   const q = new URLSearchParams({ autoplay: '1', rel: '0', playsinline: '1' });
   if (start) q.set('start', String(start));
-  return { provider: 'YouTube', src: `https://www.youtube-nocookie.com/embed/${id}?${q}`, shape: { ratio: tall ? 9 / 16 : 16 / 9 } };
+  return {
+    provider: 'YouTube',
+    src: `https://www.youtube-nocookie.com/embed/${id}?${q}`,
+    shape: { ratio: tall ? 9 / 16 : 16 / 9 },
+    thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+  };
 }
 
 /** The player for a link, or null when it's an ordinary page. */
@@ -84,17 +94,17 @@ export function embedFor(href: string): Embed | null {
     const [kind, id] = p;
     if (kind && id && ID.test(id) && ['track', 'episode', 'album', 'playlist', 'show', 'artist'].includes(kind)) {
       const single = kind === 'track' || kind === 'episode';
-      return { provider: 'Spotify', src: `https://open.spotify.com/embed/${kind}/${id}`, shape: { height: single ? 152 : 352 } };
+      return { provider: 'Spotify', src: `https://open.spotify.com/embed/${kind}/${id}`, shape: { height: single ? 152 : 352 }, inline: true };
     }
   }
   if ((host === 'soundcloud.com' || host === 'm.soundcloud.com') && parts.length >= 2) {
     const track = `https://soundcloud.com/${parts.join('/')}`;
-    const q = new URLSearchParams({ url: track, auto_play: 'true', visual: 'false', show_comments: 'false' });
-    return { provider: 'SoundCloud', src: `https://w.soundcloud.com/player/?${q}`, shape: { height: parts.length === 2 ? 166 : 352 } };
+    const q = new URLSearchParams({ url: track, auto_play: 'false', visual: 'false', show_comments: 'false' });
+    return { provider: 'SoundCloud', src: `https://w.soundcloud.com/player/?${q}`, shape: { height: parts.length === 2 ? 166 : 352 }, inline: true };
   }
   if (host === 'podcasts.apple.com' && parts.some((x) => /^id\d+$/.test(x))) {
     const episode = u.searchParams.has('i');
-    return { provider: 'Apple Podcasts', src: `https://embed.podcasts.apple.com${u.pathname}${u.search}`, shape: { height: episode ? 175 : 450 } };
+    return { provider: 'Apple Podcasts', src: `https://embed.podcasts.apple.com${u.pathname}${u.search}`, shape: { height: episode ? 175 : 450 }, inline: true };
   }
   if (host === 'tiktok.com' || host === 'm.tiktok.com') {
     const i = parts.indexOf('video');

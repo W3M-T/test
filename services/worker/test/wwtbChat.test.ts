@@ -7,6 +7,7 @@ import {
   CHAT_SUMMARY_INSTRUCTIONS, type ChatSummarizer, type ChatSummaryInput, chatSummaryInput, cleanChatSummary, createOpenAIChatSummarizer, parsePreview,
 } from '../src/wwtb/chat';
 import { fetchPage, type Transport } from '../src/wwtb/linkText';
+import { oembedEndpoint, parseOEmbed } from '../src/wwtb/oembed';
 
 function job(type: string, payload: Record<string, unknown>, attempts = 1, max = 3): JobRow {
   return { id: 1, type, blurb_id: null, payload, status: 'running', attempts, max_attempts: max };
@@ -57,6 +58,43 @@ describe('link previews', () => {
       name: 'wwtb_worker_chat_link_done',
       args: { p_message: 5, p_url: 'https://example.com/a', p_title: 'Big & Bold Story', p_description: 'What happened, and why it matters', p_site: 'Example News' },
     });
+  });
+
+  it('video links: asks YouTube oEmbed for the title, channel and thumbnail', async () => {
+    const s = store({ wwtb_worker_chat_link_input: true });
+    const asked: string[] = [];
+    const fetch = async (link: string) => {
+      asked.push(link);
+      return { url: new URL(link), contentType: 'application/json', body: JSON.stringify({ title: 'Toddler sleep tips', author_name: 'Kids Channel', provider_name: 'YouTube', thumbnail_url: 'https://i.ytimg.com/vi/V76gmOQr3NY/hqdefault.jpg' }) };
+    };
+    const url = 'https://youtube.com/shorts/V76gmOQr3NY?is=feLX9EMEgRZspH3D';
+    expect(await wwtbChatLinkJob(job('wwtb_chat_link', { message_id: 12, url }), { store: s, fetch })).toBe('ready');
+    expect(asked).toEqual(['https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DV76gmOQr3NY']);
+    expect(s.calls.at(-1)).toEqual({
+      name: 'wwtb_worker_chat_link_done',
+      args: { p_message: 12, p_url: url, p_title: 'Toddler sleep tips', p_description: 'Kids Channel', p_site: 'YouTube', p_image: 'https://i.ytimg.com/vi/V76gmOQr3NY/hqdefault.jpg' },
+    });
+  });
+
+  it('oEmbed failing falls back to reading the page', async () => {
+    const s = store({ wwtb_worker_chat_link_input: true });
+    const fetch = async (link: string) => {
+      if (link.includes('oembed')) throw new Error('HTTP 401');
+      return { url: new URL(link), contentType: 'text/html', body: PAGE };
+    };
+    expect(await wwtbChatLinkJob(job('wwtb_chat_link', { message_id: 5, url: 'https://youtu.be/dQw4w9WgXcQ' }), { store: s, fetch })).toBe('ready');
+    expect(s.calls.at(-1)?.args.p_title).toBe('Big & Bold Story');
+  });
+
+  it('oEmbed endpoints and parsing', () => {
+    expect(oembedEndpoint('https://example.com/a')).toBeNull();
+    expect(oembedEndpoint('https://vimeo.com/123')?.site).toBe('Vimeo');
+    expect(oembedEndpoint('https://open.spotify.com/track/abc')?.endpoint).toMatch(/^https:\/\/open\.spotify\.com\/oembed\?url=/);
+    expect(oembedEndpoint('https://www.tiktok.com/@a/video/1')?.site).toBe('TikTok');
+    expect(parseOEmbed('{"title":"T","thumbnail_url":"http://insecure/x.jpg"}', 'X')).toEqual({ title: 'T', description: '', site: 'X', image: null });
+    expect(parseOEmbed('{"thumbnail_url":"javascript:alert(1)"}', 'X')).toBeNull();
+    expect(parseOEmbed('not json', 'X')).toBeNull();
+    expect(parseOEmbed(JSON.stringify({ title: 'x'.repeat(400) }), 'X')?.title.length).toBe(200);
   });
 
   it('ends quietly when the message changed', async () => {

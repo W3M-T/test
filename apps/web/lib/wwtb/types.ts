@@ -114,7 +114,7 @@ export interface ChatMessage {
   images: ChatImage[];
   reply: { id: number; member_name: string; body: string; images: number; deleted: boolean } | null;
   topic: { id: number; title: string; week_id: number } | null;
-  link: { url: string; title: string | null; description: string | null; site: string | null; status: 'pending' | 'ready' | 'failed' | null } | null;
+  link: { url: string; title: string | null; description: string | null; site: string | null; image?: string | null; status: 'pending' | 'ready' | 'failed' | null } | null;
   ai: { status: 'pending' | 'ready' | 'failed' | null; count: number | null; requested_by: string | null } | null;
   reactions: ChatReaction[];
   created_at: string;

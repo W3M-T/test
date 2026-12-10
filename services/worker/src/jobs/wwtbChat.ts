@@ -5,6 +5,8 @@
  *   Queued by the database when a message with a link is sent or edited. The page is read through
  *   the same guarded fetch as topic summaries (public addresses only, 5 s, 200 KB). A page that
  *   can't be read marks the preview failed: the message just shows the plain link. No AI, no budget.
+ *   Video and audio sites (YouTube, Vimeo, Spotify, ...) are asked through their oEmbed endpoint
+ *   first, which gives the real title, channel and thumbnail.
  *
  * 'wwtb_chat_summary': an AI catch-up of the chat, asked for with "Catch me up". Uses the daily AI
  *   budget. On the last attempt the summary is marked failed so the room shows "Summary unavailable".
@@ -14,6 +16,7 @@ import { errorMessage, type Logger, silentLogger } from '../log';
 import type { BlurbStore, JobRow } from '../supabase';
 import { type ChatSummarizer, type ChatSummaryInput, parsePreview } from '../wwtb/chat';
 import { fetchPage, type FetchedPage } from '../wwtb/linkText';
+import { fetchOEmbed } from '../wwtb/oembed';
 
 export interface WwtbChatLinkDeps {
   store: Pick<BlurbStore, 'rpc'>;
@@ -30,21 +33,26 @@ export async function wwtbChatLinkJob(job: JobRow, deps: WwtbChatLinkDeps): Prom
 
   const current = await deps.store.rpc<boolean>('wwtb_worker_chat_link_input', { p_message: messageId, p_url: url });
   if (!current) return 'stale';
-  let preview: { title: string; description: string; site: string } | null = null;
-  try {
-    const page = await (deps.fetch ?? fetchPage)(url);
-    preview = page.contentType.includes('html')
-      ? parsePreview(page.body, page.url)
-      : { title: '', description: '', site: page.url.hostname.replace(/^www\./i, '') };
-  } catch (err) {
-    log.info('wwtb chat link not readable', { message: messageId, error: errorMessage(err) });
+  let preview: { title: string; description: string; site: string; image: string | null } | null = null;
+  const fetcher = deps.fetch ?? fetchPage;
+  preview = await fetchOEmbed(url, fetcher);
+  if (!preview) {
+    try {
+      const page = await fetcher(url);
+      preview = page.contentType.includes('html')
+        ? { ...parsePreview(page.body, page.url), image: null }
+        : { title: '', description: '', site: page.url.hostname.replace(/^www\./i, ''), image: null };
+    } catch (err) {
+      log.info('wwtb chat link not readable', { message: messageId, error: errorMessage(err) });
+    }
   }
-  if (!preview || (!preview.title && !preview.description)) {
+  if (!preview || (!preview.title && !preview.description && !preview.image)) {
     await deps.store.rpc('wwtb_worker_chat_link_failed', { p_message: messageId, p_url: url });
     return 'failed';
   }
   await deps.store.rpc('wwtb_worker_chat_link_done', {
     p_message: messageId, p_url: url, p_title: preview.title, p_description: preview.description, p_site: preview.site,
+    ...(preview.image ? { p_image: preview.image } : {}),
   });
   return 'ready';
 }

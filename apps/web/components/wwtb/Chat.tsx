@@ -75,12 +75,23 @@ function firstEmbed(text: string): { href: string; embed: Embed } | null {
   return null;
 }
 
+export interface LinkInfo {
+  title: string | null;
+  /** The channel, artist or page description. */
+  description: string | null;
+  site: string | null;
+  image: string | null;
+}
+
 /**
- * A video, song or podcast plays right in the chat. Until it's tapped it's only a card (nothing
- * loads from YouTube, Spotify and the rest); a picture link shows the picture.
+ * A shared video, song or podcast, the way chat apps show one: the site and channel, the title
+ * (a link to the original), then the video itself. A video shows its thumbnail with a play button
+ * and plays right here when tapped; the player loads only then. Song and podcast players show as
+ * they are. A picture link shows the picture.
  */
-export function LinkEmbed({ href, embed, title }: { href: string; embed: Embed; title: string | null }) {
+export function LinkEmbed({ href, embed, info }: { href: string; embed: Embed; info: LinkInfo | null }) {
   const [on, setOn] = useState(false);
+  const title = info?.title ?? null;
   if (embed.provider === 'Image') {
     return (
       <a className="cem-img" href={href} target="_blank" rel="noopener noreferrer nofollow ugc">
@@ -88,30 +99,41 @@ export function LinkEmbed({ href, embed, title }: { href: string; embed: Embed; 
       </a>
     );
   }
-  const style = 'ratio' in embed.shape ? { aspectRatio: String(embed.shape.ratio) } : { height: embed.shape.height };
-  const tall = 'ratio' in embed.shape && embed.shape.ratio < 1;
-  if (!on) {
-    return (
-      <button type="button" className="cem cem-off" onClick={() => setOn(true)}
-        aria-label={`Play ${embed.provider}${title ? `: ${title}` : ''} here`}>
-        <span className="cem-play" aria-hidden><IconPlay /></span>
-        <span className="cem-txt">
-          <span className="cls">{embed.provider}</span>
-          {title ? <b>{title}</b> : null}
-        </span>
-      </button>
-    );
-  }
+  const ratio = 'ratio' in embed.shape ? embed.shape.ratio : null;
+  const tall = ratio !== null ? ratio < 1 : !embed.inline;
+  const site = info?.site || embed.provider;
+  const byline = info?.description && info.description !== title ? info.description : null;
+  const thumb = info?.image || embed.thumb || null;
+  const live = embed.inline || on;
+  // Before it plays, a video's box keeps its own shape (9:16 for Shorts, TikTok and Reels).
+  const boxStyle = live
+    ? ratio !== null ? { aspectRatio: String(ratio) } : { height: (embed.shape as { height: number }).height }
+    : { aspectRatio: String(ratio ?? 9 / 16) };
   return (
-    <div className={`cem${tall ? ' tall' : ''}`} style={style}>
-      <iframe
-        src={embed.src}
-        title={title ? `${embed.provider}: ${title}` : embed.provider}
-        allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write"
-        allowFullScreen
-        referrerPolicy="strict-origin-when-cross-origin"
-        loading="lazy"
-      />
+    <div className={`cem${tall ? ' tall' : ''}`}>
+      <div className="cem-head">
+        <span className="cls">{byline ? `${site} · ${byline}` : site}</span>
+        {title ? (
+          <a className="cem-t" href={href} target="_blank" rel="noopener noreferrer nofollow ugc">{title}</a>
+        ) : null}
+      </div>
+      <div className="cem-box" style={boxStyle}>
+        {live ? (
+          <iframe
+            src={embed.src}
+            title={title ? `${embed.provider}: ${title}` : embed.provider}
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            loading="lazy"
+          />
+        ) : (
+          <button type="button" className="cem-cover" onClick={() => setOn(true)} aria-label={`Play ${title ? `“${title}”` : `the ${embed.provider} video`} here`}>
+            {thumb ? <img src={thumb} alt="" loading="lazy" referrerPolicy="no-referrer" /> : null}
+            <span className="cem-play" aria-hidden><IconPlay /></span>
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -167,6 +189,7 @@ function Message(p: MessageProps) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (!p.selected) setConfirming(false); }, [p.selected]);
+  const embedded = useMemo(() => (m.body && !m.deleted ? firstEmbed(m.body) : null), [m.body, m.deleted]);
 
   if (m.kind === 'system') {
     return (
@@ -264,16 +287,21 @@ function Message(p: MessageProps) {
                   </div>
                 ) : null}
                 <Photos images={m.images} urls={p.urls} onPhoto={p.onPhoto} />
-                {m.body ? (
+                {m.body && !(embedded && m.body.trim() === embedded.href) ? (
                   <div className="ctx">
                     <RichText text={m.body} />
                   </div>
                 ) : null}
-                {(() => {
-                  const e = m.body ? firstEmbed(m.body) : null;
-                  return e ? <LinkEmbed href={e.href} embed={e.embed} title={m.link?.status === 'ready' && m.link.url === e.href ? m.link.title : null} /> : null;
-                })()}
-                {m.link?.status === 'ready' && (m.link.title || m.link.description) && !(m.body && firstEmbed(m.body)?.href === m.link.url) ? (
+                {embedded ? (
+                  <LinkEmbed
+                    href={embedded.href}
+                    embed={embedded.embed}
+                    info={m.link?.status === 'ready' && m.link.url === embedded.href
+                      ? { title: m.link.title, description: m.link.description, site: m.link.site, image: m.link.image ?? null }
+                      : null}
+                  />
+                ) : null}
+                {m.link?.status === 'ready' && (m.link.title || m.link.description) && !(embedded && embedded.href === m.link.url) ? (
                   <a className="clp" href={m.link.url} target="_blank" rel="noopener noreferrer nofollow ugc">
                     {m.link.site ? <span className="cls">{m.link.site}</span> : null}
                     {m.link.title ? <b>{m.link.title}</b> : null}
