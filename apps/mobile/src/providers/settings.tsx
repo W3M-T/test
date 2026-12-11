@@ -1,11 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { DEFAULT_CAPTION_SIZE, DEFAULT_SETTINGS, parseCaptionSize, parseSoundPref, type CaptionSize, type SoundPref, type UserSettings } from '@poddn/core';
+import { DEFAULT_CAPTION_SIZE, DEFAULT_SETTINGS, parseCaptionSize, type CaptionSize, type SoundPref, type UserSettings } from '@poddn/core';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { setEarconsEnabled } from '@/lib/feedback';
 
 const KEY = 'poddn.settings.v1';
-/** Sound on or off in the feed, as last chosen on this device. Absent until someone chooses. */
-const SOUND_KEY = 'poddn.sound.v1';
 const CAPTIONS_KEY = 'poddn.captions.v1';
 
 interface SettingsContextValue {
@@ -13,8 +11,9 @@ interface SettingsContextValue {
   update: (patch: Partial<UserSettings>) => void;
   ready: boolean;
   /**
-   * Whether this person last had the sound on or off in the feed, kept on this device. Null until
-   * they choose: the feed starts silent, with big captions, on first launch.
+   * Sound on or off in the feed for this launch. Null until they choose: every launch starts silent,
+   * with big captions, so opening the app never talks out loud by surprise. Coming back to the app
+   * while it's still running keeps whatever they chose. (The website remembers it across visits.)
    */
   sound: SoundPref | null;
   setSound: (pref: SoundPref) => void;
@@ -32,11 +31,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [captionSize, setCaptionSizeState] = useState<CaptionSize>(DEFAULT_CAPTION_SIZE);
 
   useEffect(() => {
-    AsyncStorage.multiGet([KEY, SOUND_KEY, CAPTIONS_KEY])
+    AsyncStorage.multiGet([KEY, CAPTIONS_KEY])
       .then((rows) => {
         const got = new Map(rows);
         const raw = got.get(KEY);
-        setSoundState(parseSoundPref(got.get(SOUND_KEY)));
         setCaptionSizeState(parseCaptionSize(got.get(CAPTIONS_KEY)));
         if (raw) setSettings({ ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<UserSettings>) });
       })
@@ -58,7 +56,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const setSound = useCallback((pref: SoundPref) => {
     setSoundState(pref);
-    AsyncStorage.setItem(SOUND_KEY, pref).catch(() => {});
   }, []);
 
   const setCaptionSize = useCallback((size: CaptionSize) => {
