@@ -34,7 +34,7 @@ export const GUIDE_PAGES: MarketingPage[] = [
     eyebrow: 'Poddn vs. Peanut',
     h1: ['Peanut finds you a mom friend.', 'Poddn finds you a voice.'],
     lead: 'They sound similar and they’re after different things. One is for meeting people. The other is for being heard. Plenty of parents will want both.',
-    photo: { key: 'bench', alt: 'A grandfather on a park bench talking on his phone and smiling, a small child on a scooter in the distance' },
+    photo: { key: 'bench', alt: 'A grandfather on a park bench recording a voice note with a smile, a small child on a scooter in the distance' },
     answer:
       'Peanut and Poddn solve different problems. Peanut is an app for women that helps moms meet other moms nearby, with swipe-to-match, groups and chat, mostly in text. Poddn is a voice-only network for every kind of parent, dads and grandparents included, where people post short recordings called pods and reply out loud. Choose Peanut to make local mom friends, choose Poddn to talk and listen hands-free, and use both if you want both.',
     blocks: [
@@ -166,7 +166,7 @@ export const GUIDE_PAGES: MarketingPage[] = [
     eyebrow: 'Roundup · Parent communities',
     h1: ['Seven places parents actually talk.', 'And which one you need tonight.'],
     lead: 'There’s no best parenting app. There’s the one that fits what you need right now: a friend down the street, an answer at 3am, or somebody to just hear you out.',
-    photo: { key: 'porch', alt: 'A grandmother on a porch swing at golden hour with earbuds in, smiling at what she hears', position: 'center 30%' },
+    photo: { key: 'porch', alt: 'A grandmother on a porch swing at golden hour, smiling as she records a voice note', position: 'center 30%' },
     answer:
       'The best app for talking to other parents depends on what you need. For meeting mom friends nearby, Peanut. For a searchable answer to almost any parenting question, Reddit. For your own town and school, Facebook groups. For pregnancy and a baby’s first year, What to Expect. For a dads-only space, Pattr. For blunt advice from UK parents, Mumsnet. For saying it out loud and hearing real voices back, with no camera and every kind of parent welcome, Poddn.',
     blocks: [
@@ -504,7 +504,7 @@ export const GUIDE_PAGES: MarketingPage[] = [
     eyebrow: 'What is Poddn?',
     h1: ['Poddn, explained', 'in five things.'],
     lead: 'Poddn is a place where parents talk, out loud, to other parents. No camera, no essay to type, no followers to chase. Here’s what that means in practice.',
-    photo: { key: 'kitchen', alt: 'A woman at a kitchen counter at night laughing as she records a voice note' },
+    photo: { key: 'kitchen', alt: 'A mom at a kitchen counter at night laughing as she records a voice note' },
     answer:
       'Poddn is a voice-only social network for parents. People post short voice recordings called pods, from 3 seconds to 3 minutes, in five categories: Venting, Tips, Wins, Questions and Funny. There is no camera, only @usernames are shown, follower count is not used in ranking, and pods play hands-free on earbuds, smart glasses, Alexa and Meta Quest. It is free, for ages 16 and up, and made by Pensy Group LLC in Tulsa, Oklahoma.',
     blocks: [

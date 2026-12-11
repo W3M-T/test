@@ -156,7 +156,7 @@ const CORE_PAGES: MarketingPage[] = [
     eyebrow: 'For dads',
     h1: ['Dads talk too.', 'Usually in the car.'],
     lead: 'The worry you didn’t say at dinner, the thing that finally worked, the game-day pride. Say it to other dads, in your own voice.',
-    photo: { key: 'stairs', alt: 'A dad sitting on the stairs of a quiet house at night, speaking softly into his phone, a nightlight glowing down the hall' },
+    photo: { key: 'stairs', alt: 'A dad sitting on the stairs of a quiet house at night, speaking softly into his phone to record a voice note, a nightlight glowing down the hall' },
     tags: ['dads'],
     answer:
       'Poddn is a voice network for parents where dads post short voice notes called pods, up to 3 minutes. Dads vent, trade tips, share wins and ask questions without typing a long post or being on camera, and other dads reply with their own voices.',
@@ -201,7 +201,7 @@ const CORE_PAGES: MarketingPage[] = [
     eyebrow: 'For grandparents',
     h1: ['You raised a family.', 'Now they’re asking you.'],
     lead: 'Grandparents have seen every phase twice. Share what you know, hear what parents are going through now, and talk with other grandparents.',
-    photo: { key: 'bench', alt: 'A grandfather on a park bench talking on his phone and smiling, a small child on a scooter in the distance' },
+    photo: { key: 'bench', alt: 'A grandfather on a park bench recording a voice note with a smile, a small child on a scooter in the distance' },
     tags: ['grandparents'],
     answer:
       'Poddn is a voice network for every kind of parent, grandparents included. Grandparents post short voice notes called pods, up to 3 minutes, with no typing and no camera. Use #Grandparents to share advice, stories and questions, and to hear from other grandparents.',
@@ -246,7 +246,7 @@ const CORE_PAGES: MarketingPage[] = [
     eyebrow: 'For step-parents',
     h1: ['Blended families are complicated.', 'Talk to people who get it.'],
     lead: 'Finding your place, two households, holidays on a schedule. Step-parents and blended families talk it through here.',
-    photo: { key: 'backyard', alt: 'A man on the back steps at dusk recording a voice note while two kids kick a ball on the lawn behind him' },
+    photo: { key: 'backyard', alt: 'A dad on the back steps at dusk recording a voice note while two kids kick a ball on the lawn behind him' },
     tags: ['stepparents'],
     answer:
       'Poddn is a voice network for every kind of parent, including step-parents and blended families. You post short voice notes called pods, up to 3 minutes, and hear from other step-parents through #Step-parents. Adults can post anonymously for the conversations that are hard to have with your name on them.',
@@ -291,7 +291,7 @@ const CORE_PAGES: MarketingPage[] = [
     eyebrow: 'For single parents',
     h1: ['Parenting solo.', 'Not alone.'],
     lead: 'When there’s no one to tag in, there are still people to talk to. Record a pod on the way to work and hear from parents doing it solo too.',
-    photo: { key: 'laundromat', alt: 'A woman folding small children’s clothes at a laundromat in the evening, earbuds in, half-smiling at what she hears' },
+    photo: { key: 'laundromat', alt: 'A mom folding small children’s clothes at a laundromat in the evening, pausing to record a voice note, her little girl beside her' },
     tags: ['singleparents'],
     answer:
       'Poddn is a voice network for every kind of parent. Single parents post short voice notes called pods, up to 3 minutes, and find each other through #Single parents. It fits the gaps in a busy day: record in a minute, then listen hands-free while you cook, drive or do the laundry.',
@@ -336,7 +336,7 @@ const CORE_PAGES: MarketingPage[] = [
     eyebrow: 'For foster and adoptive parents',
     h1: ['Families are made', 'in lots of ways.'],
     lead: 'Foster parents and adoptive families share what the paperwork never covers, and find people who understand the journey.',
-    photo: { key: 'couch', alt: 'Two men on a couch in the evening, one recording a voice note while the other listens and smiles, children’s drawings on the wall behind them' },
+    photo: { key: 'couch', alt: 'Two dads on a couch in the evening, one recording a voice note while the other listens and smiles, their child peeking over the cushions' },
     tags: ['foster', 'adoption'],
     answer:
       'Poddn is a voice network for every kind of parent, including foster and adoptive families. Parents post short voice notes called pods, up to 3 minutes, and find each other through #Foster and #Adoption. There is no camera, so there’s never a child’s photo to worry about, which matters for kids in care.',
@@ -381,7 +381,7 @@ const CORE_PAGES: MarketingPage[] = [
     eyebrow: 'For guardians and kinship carers',
     h1: ['You stepped up.', 'You’re not the only one.'],
     lead: 'Grandparents raising grandkids, aunts and uncles raising nieces and nephews, legal guardians of every kind. Find each other here.',
-    photo: { key: 'homework', alt: 'A woman in her sixties at a kitchen table covered in school worksheets and a backpack, on her phone with a warm smile' },
+    photo: { key: 'homework', alt: 'A grandmother at a kitchen table covered in school worksheets and a backpack, recording a voice note with a warm smile' },
     tags: ['guardians'],
     answer:
       'Poddn is a voice network for every kind of parent, including guardians and kinship carers: grandparents, aunts, uncles, older siblings and family friends raising children. Post short voice notes called pods, up to 3 minutes, and find others in the same spot through #Guardians.',
@@ -588,7 +588,7 @@ const CORE_PAGES: MarketingPage[] = [
     eyebrow: 'Poddn vs. TikTok',
     h1: ['TikTok wants your kids on camera.', 'Poddn just wants your voice.'],
     lead: 'Say the real stuff about parenting without filming your family. No camera, no ring light, no kids on screen.',
-    photo: { key: 'playground', alt: 'A mom on a playground bench with a coffee, speaking into her phone as a voice note, not filming' },
+    photo: { key: 'playground', alt: 'A mom in a hijab on a playground bench with a coffee, speaking into her phone as a voice note, not filming' },
     answer:
       'Poddn is a voice-only alternative to TikTok for parents. Instead of videos, parents post pods: short voice notes up to 3 minutes. There is no camera anywhere in the app, so children never appear on screen, and the feed rewards what you say, not how it looks.',
     blocks: [
@@ -758,7 +758,7 @@ const CORE_PAGES: MarketingPage[] = [
     eyebrow: 'Hands full, ears free',
     h1: ['Hands full.', 'Ears free.'],
     lead: 'Parenting doesn’t leave a hand for scrolling. Poddn plays parents’ voices back to back while you cook, drive, feed and fold.',
-    photo: { key: 'stove', alt: 'A mom stirring a pot on the stove, one earbud in, laughing at what she hears' },
+    photo: { key: 'stove', alt: 'A mom stirring a pot on the stove, talking into her phone to record a voice note' },
     answer:
       'Poddn is screen-free social for parents. Its feed is short voice posts called pods that play back to back like radio, so you can listen on earbuds, smart glasses, Alexa or Meta Quest without looking at a screen, and skip, like or reply by voice.',
     blocks: [
@@ -802,7 +802,7 @@ const CORE_PAGES: MarketingPage[] = [
     eyebrow: 'Voice notes, unlocked',
     h1: ['Your best parenting voice notes', 'are stuck in the family chat.'],
     lead: 'You already send voice notes about the kids every day. The good ones could help a parent you’ve never met.',
-    photo: { key: 'kitchen', alt: 'A woman at a kitchen counter at night laughing as she records a voice note' },
+    photo: { key: 'kitchen', alt: 'A mom at a kitchen counter at night laughing as she records a voice note' },
     answer:
       'Poddn is a network of public voice notes for parents. You record a pod the same way you’d send a voice message, and instead of disappearing into a group chat, it’s captioned, cleaned up and played to parents who care about the topic.',
     blocks: [
