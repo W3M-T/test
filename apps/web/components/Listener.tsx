@@ -579,7 +579,9 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
   const act = useCallback((action: Action, index: number) => {
     const b = itemsRef.current[index];
     if (!b) return;
-    if (action === 'reply' || action === 'comments') { openConvo(b, action === 'reply' ? 'voice' : 'comments', null); return; }
+    // Reply starts recording straight away, like the app and the R key; the speech bubble opens the conversation.
+    if (action === 'reply') { openConvo(b, 'voice', 'key'); return; }
+    if (action === 'comments') { openConvo(b, 'comments', null); return; }
     if (!started && b.status === 'ready') setStarted(true);
     switch (action) {
       case 'toggle':
