@@ -171,7 +171,7 @@ export default function Home() {
 
         <section className="l-sec">
           <div className="container l-split">
-            <Photo src={PHOTOS.stove} alt="A mom stirring a pot on the stove, one earbud in, laughing at what she hears" sizes="(max-width: 960px) 100vw, 560px" />
+            <Photo src={PHOTOS.stove} alt="A mom stirring a pot on the stove, talking into her phone to record a voice note" sizes="(max-width: 960px) 100vw, 560px" />
             <div>
               <span className="eyebrow">Hands full, ears free</span>
               <h2>Parenting doesn’t leave <em>a hand free.</em></h2>
@@ -266,7 +266,7 @@ export default function Home() {
                 <Link href="/listen" className="btn btn-glass">Start listening</Link>
               </div>
             </div>
-            <Photo src={PHOTOS.porch} alt="A grandmother on a porch swing at golden hour with earbuds in, smiling at what she hears" sizes="(max-width: 860px) 100vw, 520px" position="center 30%" />
+            <Photo src={PHOTOS.porch} alt="A grandmother on a porch swing at golden hour, smiling as she records a voice note" sizes="(max-width: 860px) 100vw, 520px" position="center 30%" />
           </div>
         </div>
       </main>

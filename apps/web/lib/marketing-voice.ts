@@ -43,7 +43,7 @@ export const VOICE_PAGES: MarketingPage[] = [
     eyebrow: 'The human voice',
     h1: ['You can read a sentence.', 'You can only hear a person.'],
     lead: 'Type “I’m fine” and nobody knows whether you are. Say it out loud and everybody does. Here’s what researchers have found about what a voice carries that text leaves behind.',
-    photo: { key: 'laundromat', alt: 'A woman folding small children’s clothes at a laundromat in the evening, earbuds in, half-smiling at what she hears' },
+    photo: { key: 'laundromat', alt: 'A mom folding small children’s clothes at a laundromat in the evening, pausing to record a voice note, her little girl beside her' },
     answer:
       'A human voice carries what text leaves out: tone, pace, pauses, a laugh, a catch in the throat. In experiments, people who talked felt more connected than people who typed, and it was no more awkward. Listeners read emotions more accurately when they only listened than when they could watch as well, and they judged people they disagreed with as more thoughtful when they heard them than when they read them. Poddn is built on this: parents post short voice recordings called pods, and other parents answer out loud.',
     blocks: [
@@ -133,7 +133,7 @@ export const VOICE_PAGES: MarketingPage[] = [
     eyebrow: 'Hearing real parents',
     h1: ['Advice is everywhere.', 'Another parent’s voice isn’t.'],
     lead: 'You can find ten tips for any parenting problem in ten seconds. What’s harder to find is somebody saying, out loud, “mine did that too.”',
-    photo: { key: 'stove', alt: 'A mom stirring a pot on the stove, one earbud in, laughing at what she hears' },
+    photo: { key: 'stove', alt: 'A mom stirring a pot on the stove, talking into her phone to record a voice note' },
     answer:
       'Most parents aren’t short of information. They’re short of company. In a 2024 survey by The Ohio State University Wexner Medical Center, 66% of parents said the demands of parenthood sometimes or frequently feel isolating and lonely, and 79% said they would value a way to connect with other parents. Hearing another parent describe the night you just had does something a list of tips can’t: it tells you it isn’t just you. Poddn is a voice network where parents say it out loud and hear each other.',
     blocks: [
@@ -232,7 +232,7 @@ export const VOICE_PAGES: MarketingPage[] = [
     eyebrow: 'Recorded in real time',
     h1: ['Press record. Talk.', 'That’s the whole studio.'],
     lead: 'A pod is made the way you’d say something to a friend: once, out loud, as it comes. There’s nothing to edit it with, and that’s on purpose.',
-    photo: { key: 'backyard', alt: 'A man on the back steps at dusk recording a voice note while two kids kick a ball on the lawn behind him' },
+    photo: { key: 'backyard', alt: 'A dad on the back steps at dusk recording a voice note while two kids kick a ball on the lawn behind him' },
     answer:
       'A pod on Poddn is recorded in real time. You tap the mic, talk for anything from 3 seconds to 3 minutes, and tap to stop. You hear it back, then post it or record it again. There are no tools for cutting or splicing, no voice effects and no upload button. Poddn only levels the volume, trims the silence at the start and end, and adds captions. The point is that what other parents hear is a person talking, with the pauses and the laugh left in.',
     blocks: [
