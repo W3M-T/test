@@ -4,6 +4,7 @@ import { Plus_Jakarta_Sans } from 'next/font/google';
 import type { CSSProperties, ReactNode } from 'react';
 import { JsonLd } from '@/components/JsonLd';
 import { AppOpen } from '@/components/AppOpen';
+import { VisitBeacon } from '@/components/VisitBeacon';
 import { publicEnv } from '@/lib/env';
 import { OG_BASE, organizationJsonLd, SITE_DESCRIPTION, siteVerification, TWITTER_BASE } from '@/lib/seo';
 import './globals.css';
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <JsonLd data={organizationJsonLd()} />
         {children}
         <AppOpen />
+        <VisitBeacon />
       </body>
     </html>
   );
