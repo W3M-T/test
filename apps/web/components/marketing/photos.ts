@@ -4,7 +4,6 @@ import type { PhotoKey } from '@/lib/marketing';
 import backyard from '@/public/pages/backyard.jpg';
 import barbershop from '@/public/pages/barbershop.jpg';
 import bench from '@/public/pages/bench.jpg';
-import cookout from '@/public/pages/cookout.jpg';
 import couch from '@/public/pages/couch.jpg';
 import homework from '@/public/pages/homework.jpg';
 import kitchen from '@/public/pages/kitchen.jpg';
@@ -15,9 +14,10 @@ import playground from '@/public/pages/playground.jpg';
 import porch from '@/public/pages/porch.jpg';
 import scrubs from '@/public/pages/scrubs.jpg';
 import stairs from '@/public/pages/stairs.jpg';
+import stoop from '@/public/pages/stoop.jpg';
 import stove from '@/public/pages/stove.jpg';
 import stroller from '@/public/pages/stroller.jpg';
 
 export const PHOTOS: Record<PhotoKey, StaticImageData> = {
-  backyard, barbershop, bench, cookout, couch, homework, kitchen, laundromat, night, pickup, playground, porch, scrubs, stairs, stove, stroller,
+  backyard, barbershop, bench, couch, homework, kitchen, laundromat, night, pickup, playground, porch, scrubs, stairs, stoop, stove, stroller,
 };

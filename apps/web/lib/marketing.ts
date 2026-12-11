@@ -14,7 +14,7 @@ import { VOICE_PAGES } from './marketing-voice';
 export type PhotoKey =
   | 'night' | 'stroller' | 'porch' | 'pickup' | 'stairs' | 'bench' | 'backyard'
   | 'laundromat' | 'couch' | 'homework' | 'stove' | 'playground' | 'kitchen'
-  | 'cookout' | 'barbershop' | 'scrubs';
+  | 'stoop' | 'barbershop' | 'scrubs';
 export type Group = 'for' | 'vs' | 'best' | 'voice' | 'why';
 
 /**
@@ -426,7 +426,7 @@ const CORE_PAGES: MarketingPage[] = [
     eyebrow: 'For Black parents',
     h1: ['Raised by a village.', 'Raising one too.'],
     lead: 'Moms, dads, grandmas, granddads, aunties and the cousin who always shows up. Poddn is a voice-first place to talk it out, pass it on and hear back from parents who get it.',
-    photo: { key: 'cookout', alt: 'A Black family at a backyard table under string lights, a mom laughing as she records a voice note while her mother, an auntie and a dad listen' },
+    photo: { key: 'stoop', alt: 'A Black mom sitting on her front steps at dusk under the porch light, recording a voice note with a soft smile, a child’s bike by the railing' },
     answer:
       'Poddn is a voice-first parenting network made with Black families in mind. Parents, grandparents and the whole village post short voice notes called pods, up to 3 minutes: vents, tips, wins, questions and the funny stuff. There is no camera, so kids never end up on screen, and only your @username is shown. Other parents reply with their own voice.',
     blocks: [
