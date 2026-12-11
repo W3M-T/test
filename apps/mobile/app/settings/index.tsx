@@ -47,7 +47,7 @@ export default function Settings() {
 
         <SettingsSection title="Listening">
           <SettingsToggle first title="Autoplay" sub="Start playing when you open the feed" value={settings.autoplay} onChange={(v) => update({ autoplay: v })} />
-          <SettingsRow title="Captions" sub="The big words on each pod. The feed starts with sound off until you tap for sound" stack>
+          <SettingsRow title="Captions" sub="The big words on each pod. Each time you open the app, the feed starts with sound off until you tap for sound" stack>
             <View style={styles.rates} accessibilityRole="radiogroup" accessibilityLabel="Caption size">
               {CAPTION_SIZES.map((size) => {
                 const on = captionSize === size;
