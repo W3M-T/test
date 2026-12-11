@@ -7,5 +7,5 @@ export const contentType = 'image/png';
 export const alt = `${BRAND.name}: ${BRAND.tagline}`;
 
 export default function Image() {
-  return brandOg({ eyebrow: 'For every kind of parent', lines: ['Talk it out with', 'parents who get it.'] });
+  return brandOg({ eyebrow: 'The voice-first parenting network', lines: ['It takes a village.', 'Here’s yours.'] });
 }

@@ -13,7 +13,8 @@ import { VOICE_PAGES } from './marketing-voice';
 
 export type PhotoKey =
   | 'night' | 'stroller' | 'porch' | 'pickup' | 'stairs' | 'bench' | 'backyard'
-  | 'laundromat' | 'couch' | 'homework' | 'stove' | 'playground' | 'kitchen';
+  | 'laundromat' | 'couch' | 'homework' | 'stove' | 'playground' | 'kitchen'
+  | 'cookout' | 'barbershop' | 'scrubs';
 export type Group = 'for' | 'vs' | 'best' | 'voice' | 'why';
 
 /**
@@ -87,6 +88,8 @@ export interface MarketingPage {
 /** When the parent pages first went live, and when they last changed. */
 export const PARENTS_LAUNCH = '2026-12-06';
 const UPDATED = PARENTS_LAUNCH;
+/** The pages for Black parents, moms and dads. */
+const BLACK_FAMILIES = '2026-12-11';
 /** Pages that gained an honest “when the other one is better” section. */
 const REVISED = '2026-12-09';
 
@@ -140,7 +143,7 @@ const CORE_PAGES: MarketingPage[] = [
       ANON,
       FREE,
     ],
-    related: ['/for/dads', '/for/single-parents', '/vs/peanut'],
+    related: ['/for/dads', '/for/black-moms', '/for/single-parents', '/vs/peanut'],
     updated: UPDATED,
   },
   {
@@ -185,7 +188,7 @@ const CORE_PAGES: MarketingPage[] = [
       ['Do I need to show my face?', 'No. There is no camera in Poddn. Only your @username is shown.'],
       FREE,
     ],
-    related: ['/for/moms', '/for/step-parents', '/best/apps-for-parents-to-talk'],
+    related: ['/for/moms', '/for/black-dads', '/for/step-parents', '/best/apps-for-parents-to-talk'],
     updated: UPDATED,
   },
   {
@@ -412,6 +415,166 @@ const CORE_PAGES: MarketingPage[] = [
     ],
     related: ['/for/grandparents', '/for/foster-and-adoptive-parents', '/for/single-parents'],
     updated: UPDATED,
+  },
+  {
+    path: '/for/black-parents',
+    group: 'for',
+    nav: 'Black parents',
+    title: 'Poddn for Black Parents: It Takes a Village',
+    description: 'A voice-first parenting network made with Black families in mind. Moms, dads, grandmas and aunties share short voice pods. No camera, ever.',
+    keywords: ['Black parenting community', 'app for Black parents', 'Black parents support group', 'Black families', 'it takes a village parenting', 'Black parenting advice'],
+    eyebrow: 'For Black parents',
+    h1: ['Raised by a village.', 'Raising one too.'],
+    lead: 'Moms, dads, grandmas, granddads, aunties and the cousin who always shows up. Poddn is a voice-first place to talk it out, pass it on and hear back from parents who get it.',
+    photo: { key: 'cookout', alt: 'A Black family at a backyard table under string lights, a mom laughing as she records a voice note while her mother, an auntie and a dad listen' },
+    answer:
+      'Poddn is a voice-first parenting network made with Black families in mind. Parents, grandparents and the whole village post short voice notes called pods, up to 3 minutes: vents, tips, wins, questions and the funny stuff. There is no camera, so kids never end up on screen, and only your @username is shown. Other parents reply with their own voice.',
+    blocks: [
+      {
+        type: 'points',
+        title: 'What the village posts',
+        items: [
+          ['The vent.', 'The school called again. The day that took everything you had. Say it out loud and let it go.'],
+          ['The tip.', 'Each one, teach one. Wash day with a tender-headed four-year-old, the bedtime that finally stuck, how you’re handling the big conversations.'],
+          ['The win.', 'Honor roll, first steps, the first time they stood up for themselves. Somebody should hear about it.'],
+          ['The question.', 'Is this normal? Ask, and parents answer in their own voices.'],
+        ],
+      },
+      {
+        type: 'points',
+        title: 'Why voice fits',
+        items: [
+          ['It’s how we’ve always passed it on.', 'Front porches, kitchen tables, the Sunday call with Grandma. Advice has always travelled by voice. Poddn just makes the circle bigger.'],
+          ['Call and response.', 'Post a pod and parents answer with their own voice, not just a thumbs-up.'],
+          ['Your kids stay off camera.', 'There’s no camera anywhere in Poddn. Nothing to film, nothing to blur, no kids’ faces online.'],
+          ['No influencer energy.', 'Follower count isn’t in the ranking, so your first pod can find its people.'],
+        ],
+      },
+      {
+        type: 'prose',
+        title: 'The whole village is welcome.',
+        paras: [
+          'Grandmothers raising grandkids. Aunties who raised half the block. Dads doing it solo. Godparents, play cousins, step-parents, foster parents. If you help raise a child, you’re family here.',
+          'Find your corner: [Black moms](/for/black-moms), [Black dads](/for/black-dads), [grandparents](/for/grandparents) and [guardians and kinship carers](/for/guardians).',
+        ],
+      },
+      { type: 'line', text: 'Pull up a chair.', em: 'Your village is talking.' },
+    ],
+    faq: [
+      ['Is Poddn only for Black parents?', 'No. Poddn is for every kind of parent, and everybody is welcome. It’s made with Black families in mind, from the photos to the way the village shows up for each other.'],
+      ['Do I have to show my face or my kids?', 'Never. There’s no camera in Poddn. Only your @username is shown, and you never need to say your kids’ names.'],
+      ['Can grandparents, aunties and uncles join?', 'Yes. Grandparents, aunties, uncles, godparents and anyone else helping raise a child are welcome.'],
+      ANON,
+      FREE,
+    ],
+    related: ['/for/black-moms', '/for/black-dads', '/for/grandparents'],
+    updated: BLACK_FAMILIES,
+  },
+  {
+    path: '/for/black-moms',
+    group: 'for',
+    nav: 'Black moms',
+    title: 'Poddn for Black Moms: Say It to Moms Who Get It',
+    description: 'The double shift, wash day, the pickup line and the win nobody noticed. Say it to moms who get it, in short voice notes. No camera, ever.',
+    keywords: ['Black moms community', 'app for Black moms', 'Black moms support group', 'Black motherhood', 'Black mom advice'],
+    eyebrow: 'For Black moms',
+    h1: ['You hold everybody up.', 'Who holds you?'],
+    lead: 'The double shift, wash day, the pickup line and the win nobody at home noticed. Press record and say it to moms who get it, then hear them answer back.',
+    photo: { key: 'scrubs', alt: 'A Black mom in nurse’s scrubs on her lunch break in her parked car, recording a voice note, a child’s drawing on the dashboard' },
+    tags: ['moms'],
+    answer:
+      'Poddn is a voice-first parenting network, made with Black families in mind, where moms post short voice notes called pods, up to 3 minutes: vents, tips, wins and questions. There is no camera, so kids never end up on screen, and only your @username is shown. Other moms reply with their own voice.',
+    blocks: [
+      {
+        type: 'points',
+        title: 'What moms post',
+        items: [
+          ['The vent.', 'Thirty seconds in the car between work and pickup, and it’s out of your head.'],
+          ['The tip.', 'Wash-day routines, the lunchbox that finally comes home empty, how you got the baby to sleep past five.'],
+          ['The win.', 'They read the whole page by themselves. Somebody should hear about it.'],
+          ['The question.', 'Is this normal? Ask, and moms answer in their own voices.'],
+        ],
+      },
+      {
+        type: 'points',
+        title: 'For the strong one who needs a minute',
+        items: [
+          ['Hands busy, still heard.', 'Record on your lunch break, listen while you cook. No typing with a baby on your hip.'],
+          ['Your kids stay off camera.', 'There’s no camera anywhere in Poddn. Nothing to film, nothing to blur.'],
+          ['Anonymous when it’s heavy.', 'Some things you’d rather not put your name on. Adults 18+ can post up to 3 anonymous pods a day once their account is 3 days old.'],
+        ],
+      },
+      {
+        type: 'prose',
+        title: 'You don’t have to carry it alone.',
+        paras: [
+          'Strong is a lot to be every day. Poddn is somewhere to put some of it down: say what you’d say to your sister or your best friend, and hear from moms who’ve been there.',
+          'Bring the whole village: [Black dads](/for/black-dads), [grandparents](/for/grandparents) and [single parents](/for/single-parents) are here too.',
+        ],
+      },
+      { type: 'line', text: 'Somebody’s been there.', em: 'Ask her.' },
+    ],
+    faq: [
+      ['Is Poddn only for Black moms?', 'No. Poddn is for every kind of parent, and everybody is welcome. It’s made with Black families in mind. Use #Moms to find and share mom pods.'],
+      ['Do I have to show my face or my kids?', 'Never. There’s no camera in Poddn. Only your @username is shown, and you never need to say your kids’ names.'],
+      ANON,
+      FREE,
+    ],
+    related: ['/for/black-parents', '/for/black-dads', '/for/single-parents'],
+    updated: BLACK_FAMILIES,
+  },
+  {
+    path: '/for/black-dads',
+    group: 'for',
+    nav: 'Black dads',
+    title: 'Poddn for Black Dads: Where Dads Actually Talk',
+    description: 'The worry you didn’t say at dinner, the barbershop talk, the game-day pride. Black dads talk it out in short voice notes on Poddn. No camera, ever.',
+    keywords: ['Black dads community', 'app for Black dads', 'Black fathers support group', 'Black fatherhood', 'Black dad advice'],
+    eyebrow: 'For Black dads',
+    h1: ['Present. Proud.', 'And finally heard.'],
+    lead: 'The worry you didn’t say at dinner, the thing that finally worked, the pride when they get it. Say it to other dads, in your own voice.',
+    photo: { key: 'barbershop', alt: 'A Black dad in a barbershop waiting chair recording a voice note while his son gets a haircut behind him' },
+    tags: ['dads'],
+    answer:
+      'Poddn is a voice-first parenting network, made with Black families in mind, where dads post short voice notes called pods, up to 3 minutes. Dads vent, trade tips, share wins and ask questions without typing a long post or being on camera, and other dads reply with their own voices.',
+    blocks: [
+      {
+        type: 'points',
+        title: 'What dads post',
+        items: [
+          ['The vent.', 'Said it in the car instead of at dinner. Now it’s out.'],
+          ['The tip.', 'Each one, teach one: the homework fight that finally stopped, the first fade at home, how you talk to your kids about the world.'],
+          ['The win.', 'Made every game this season. Somebody should hear about it.'],
+          ['The question.', 'Is this normal? Ask, and dads answer in their own voices.'],
+        ],
+      },
+      {
+        type: 'prose',
+        title: 'The barbershop, in your pocket.',
+        paras: [
+          'Some of the best fatherhood advice ever given was said in a barber’s chair, on a sideline or in a driveway with the engine still running. Not typed. Said.',
+          'Poddn keeps it that way: no camera, no long posts, just dads talking. Listen while you drive, answer with your own voice, and find [the whole village](/for/black-parents) when you need it.',
+        ],
+      },
+      {
+        type: 'points',
+        title: 'Why dads stick around',
+        items: [
+          ['Hands on the wheel, ears open.', 'Pods play back to back like radio, so you can listen on the commute.'],
+          ['Your kids stay off camera.', 'There’s no camera anywhere in Poddn. Only your @username is shown.'],
+          ['No following needed.', 'Follower count isn’t in the ranking. Your first pod can land.'],
+        ],
+      },
+      { type: 'line', text: 'Say it like you’d say it.', em: 'Out loud.' },
+    ],
+    faq: [
+      ['Is Poddn only for Black dads?', 'No. Poddn is for every kind of parent, and everybody is welcome. It’s made with Black families in mind. Use #Dads to find and share dad pods.'],
+      ['Do I have to be on camera?', 'Never. There’s no camera in Poddn. Only your @username is shown, and you never need to say your kids’ names.'],
+      ANON,
+      FREE,
+    ],
+    related: ['/for/black-parents', '/for/black-moms', '/for/dads'],
+    updated: BLACK_FAMILIES,
   },
 
   // ------------------------------------------------------------------ comparisons

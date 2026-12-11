@@ -44,6 +44,14 @@ describe('every kind of parent', () => {
     const ages = ['newborns', 'toddlers', 'teens'];
     expect(parentTags.filter((t) => !ages.includes(t) && !covered.has(t))).toEqual([]);
   });
+  it('has pages for Black parents, moms and dads, linked from the homepage', () => {
+    const home = readFileSync(join(__dirname, '..', 'app', 'page.tsx'), 'utf8');
+    for (const path of ['/for/black-parents', '/for/black-moms', '/for/black-dads']) {
+      const p = marketingPageOrThrow(path);
+      expect(p.group, path).toBe('for');
+      expect(home, path).toContain(`'${path}'`);
+    }
+  });
   it('names grandparents, step-parents, foster and adoptive parents and guardians', () => {
     const navs = pagesIn('for').map((p) => p.nav).join(' | ');
     for (const who of ['Moms', 'Dads', 'Grandparents', 'Step-parents', 'Single parents', 'Foster & adoptive', 'Guardians']) expect(navs).toContain(who);

@@ -11,7 +11,7 @@ import { Aurora } from '@/components/Visuals';
 import { HUB_PATH, marketingPageOrThrow, pagesIn } from '@/lib/marketing';
 import { homeJsonLd, OG_BASE, SITE_DESCRIPTION, TWITTER_BASE } from '@/lib/seo';
 
-const HOME_TITLE = `${BRAND.name}: The Voice Network for Every Kind of Parent`;
+const HOME_TITLE = `${BRAND.name}: The Voice-First Parenting Network. It Takes a Village.`;
 
 export const metadata: Metadata = {
   title: { absolute: HOME_TITLE },
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 
 /** Illustrative pods for the hero (labelled as examples on the page; not real posts). */
 const EXAMPLE_PODS = [
-  { topic: 'venting', who: 'A mom of two', duration: '0:42', title: 'Bedtime took two hours tonight. Please tell me it gets better.' },
+  { topic: 'wins', who: 'An auntie', duration: '0:31', title: 'Took my nephew to his first day of school. He didn’t even look back.' },
   { topic: 'wins', who: 'A grandpa', duration: '0:28', title: 'My grandson read me a whole book over the phone tonight.' },
 ] as const;
 const BARS = [0.3, 0.55, 0.85, 0.45, 0.7, 1, 0.5, 0.8, 0.35, 0.6, 0.95, 0.45, 0.7, 0.4, 0.85, 0.55, 0.3, 0.65, 0.9, 0.5, 0.75, 0.35, 0.6, 0.8, 0.45, 0.7, 0.3, 0.55];
@@ -32,18 +32,21 @@ const BARS = [0.3, 0.55, 0.85, 0.45, 0.7, 1, 0.5, 0.8, 0.35, 0.6, 0.95, 0.45, 0.
 const PARENTS: { path: string; label: string; line: string }[] = [
   { path: '/for/moms', label: 'Moms', line: 'From the pickup line to the 2am feed.' },
   { path: '/for/dads', label: 'Dads', line: 'The stuff that doesn’t get said at dinner.' },
-  { path: '/for/grandparents', label: 'Grandparents', line: 'Every phase, seen twice.' },
+  { path: '/for/grandparents', label: 'Grandparents', line: 'Raising the next generation, again.' },
   { path: '/for/step-parents', label: 'Step-parents', line: 'Blended families, real talk.' },
   { path: '/for/single-parents', label: 'Single parents', line: 'Solo, not alone.' },
   { path: '/for/foster-and-adoptive-parents', label: 'Foster & adoptive parents', line: 'Families made in lots of ways.' },
-  { path: '/for/guardians', label: 'Guardians & kinship carers', line: 'You stepped up. So did they.' },
+  { path: '/for/guardians', label: 'Guardians & kinship carers', line: 'Grandmas, aunties, big cousins. You stepped up.' },
 ];
+
+/** The pages written for Black families, linked under the parents grid. */
+const BLACK_FAMILY_PAGES = ['/for/black-parents', '/for/black-moms', '/for/black-dads'];
 
 const STAGES = [['newborns', 'Newborns'], ['toddlers', 'Toddlers'], ['teens', 'Teens']] as const;
 
 const CATEGORY_EXAMPLES: Record<string, string> = {
   venting: 'The car seat. The meltdown. The group chat that left you on read.',
-  tips: 'The trick that finally got them to eat something green.',
+  tips: 'Each one, teach one. The trick that finally got them to eat something green.',
   wins: 'First night in their own bed. Somebody should hear about it.',
   questions: 'Is it normal that she still won’t nap? Ask, and parents answer.',
   funny: 'What the four-year-old told the pastor. You had to be there. Now everyone is.',
@@ -52,7 +55,7 @@ const CATEGORY_EXAMPLES: Record<string, string> = {
 const BEATS = [
   ['Press record.', 'No camera. No script. No edit. Your phone’s mic is plenty.'],
   ['Say it.', `Vent, share a tip, celebrate a win, ask a question or tell the funny one. A few seconds to ${MAX_BLURB_MINUTES} minutes.`],
-  ['Hear back.', 'Parents reply with their own voice. Share any pod as a captioned video.'],
+  ['Hear back.', 'Parents answer with their own voice. Call and response, the way we’ve always done it. Share any pod as a captioned video.'],
 ] as const;
 
 const BUTS = [
@@ -91,16 +94,16 @@ export default function Home() {
           <Aurora hue={brandHue} />
           <div className="container hero-grid">
             <div>
-              <span className="eyebrow">For every kind of parent</span>
-              <h1>Talk it out with <em>parents who get&nbsp;it.</em></h1>
+              <span className="eyebrow">The voice-first parenting network</span>
+              <h1>It takes a village. <em>Here’s&nbsp;yours.</em></h1>
               <p className="lead">
-                Moms, dads, grandparents, step-parents, foster and adoptive parents, guardians. Press record, say what’s on your mind, and hear from people raising kids too.
+                Moms, dads, grandmas, granddads, aunties, uncles: everybody raising our kids. Press record, say what’s on your heart, and hear back from parents who’ve been there.
               </p>
               <div className="ctas">
-                <Link href="/signup" className="btn btn-primary">Join free <ArrowRightIcon size={18} /></Link>
+                <Link href="/signup" className="btn btn-primary">Join the village <ArrowRightIcon size={18} /></Link>
                 <Link href="/listen" className="btn btn-glass">Start listening</Link>
               </div>
-              <p className="l-promise">No camera, ever. Your kids never end up on screen.</p>
+              <p className="l-promise">No camera, ever. Your kids stay off screen.</p>
             </div>
             <div className="l-hero-visual">
               <Photo src={PHOTOS.night} alt="A tired mom sitting on the kitchen floor at night, smiling as she records a voice note on her phone" sizes="(max-width: 960px) 100vw, 520px" preload />
@@ -114,9 +117,9 @@ export default function Home() {
 
         <section className="l-sec" id="parents">
           <div className="container">
-            <span className="eyebrow">Everyone raising kids</span>
-            <h2>Every kind of parent. <em>Welcome.</em></h2>
-            <p className="sub">However you got here, you belong. Find the parents in the same spot as you.</p>
+            <span className="eyebrow">The whole village</span>
+            <h2>Everybody who helps raise a child. <em>Welcome.</em></h2>
+            <p className="sub">Every kind of parent belongs here, however you got here. Find the parents in the same spot as you.</p>
             <div className="l-parents">
               {PARENTS.map((p) => {
                 const page = marketingPageOrThrow(p.path);
@@ -132,7 +135,7 @@ export default function Home() {
               <Link href="/signup" className="l-parent you">
                 <span className="txt">
                   <b>And you</b>
-                  <span>Aunties, uncles, godparents, co-parents, parents-to-be: anyone helping raise a kid.</span>
+                  <span>Aunties, uncles, godparents, play cousins: if you help raise a child, you’re family here.</span>
                   <span className="go">Join free <ArrowRightIcon size={16} /></span>
                 </span>
               </Link>
@@ -140,6 +143,10 @@ export default function Home() {
             <nav className="l-compare" aria-label="Pods by kids’ age">
               <span>Or by age:</span>
               {STAGES.map(([slug, name]) => <Link key={slug} href={`/listen?tag=${slug}`} className="pill">#{name}</Link>)}
+            </nav>
+            <nav className="l-compare" aria-label="For Black families">
+              <span>Made with Black families in mind:</span>
+              {BLACK_FAMILY_PAGES.map((path) => <Link key={path} href={path} className="pill">{marketingPageOrThrow(path).nav}</Link>)}
             </nav>
           </div>
         </section>
@@ -252,7 +259,7 @@ export default function Home() {
           <div className="l-cta">
             <div className="copy">
               <span className="eyebrow">Your turn</span>
-              <h2>Your village <em>is talking.</em></h2>
+              <h2>Pull up a chair. <em>Your village is talking.</em></h2>
               <p className="sub">Join free. Pick a username, and that’s all anyone sees.</p>
               <div className="ctas">
                 <Link href="/signup" className="btn btn-primary">Join free <ArrowRightIcon size={18} /></Link>

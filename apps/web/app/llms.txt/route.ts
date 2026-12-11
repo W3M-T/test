@@ -18,7 +18,7 @@ export function GET() {
     `> ${SITE_DESCRIPTION}`,
     '',
     'Key facts:',
-    `- ${BRAND.name} is for every kind of parent: moms, dads, grandparents, step-parents, single parents, foster and adoptive parents, guardians and kinship carers.`,
+    `- ${BRAND.name} is a voice-first parenting network for every kind of parent: moms, dads, grandparents, step-parents, single parents, foster and adoptive parents, guardians and kinship carers. It is made with Black families in mind, around the idea that it takes a village, and everybody is welcome.`,
     `- A post on ${BRAND.name} is called a pod: a short voice recording. Lengths: ${lengths}.`,
     `- Every pod goes in one category: ${TOPICS.map((t) => t.name).join(', ')}. Parent tags: ${TAGS.filter((t) => t.parent).map((t) => `#${t.name}`).join(', ')}.`,
     '- No camera anywhere, so children never appear on screen. People are shown by @username only.',
