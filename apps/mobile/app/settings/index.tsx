@@ -4,6 +4,7 @@
  */
 import { BRAND, CAPTION_SIZES, SUPPORT_EMAIL, type CaptionSize } from '@poddn/core';
 import { useQuery } from '@tanstack/react-query';
+import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -13,6 +14,7 @@ import { getApi } from '@/lib/api';
 import { config } from '@/lib/config';
 import { downloadMyData } from '@/lib/export-data';
 import { LEGAL_PAGES, openLegal } from '@/lib/legal';
+import { runningVersion } from '@/lib/live-updates';
 import { PLAYBACK_RATES, usePlayerControls } from '@/providers/player';
 import { useSession } from '@/providers/session';
 import { useSettings } from '@/providers/settings';
@@ -134,6 +136,7 @@ export default function Settings() {
         <Faint style={styles.footer}>
           {BRAND.name} · {mode === 'demo' ? 'Demo mode (no backend configured)' : 'Connected'} · {config.webUrl.replace(/^https?:\/\//, '')}
         </Faint>
+        <Faint style={styles.footer}>{runningVersion(Constants.expoConfig?.version)}</Faint>
       </View>
     </AccountScreen>
   );

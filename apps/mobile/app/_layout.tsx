@@ -21,7 +21,7 @@ import { SettingsProvider } from '@/providers/settings';
 import { ToastProvider } from '@/providers/toast';
 import { VoiceProvider } from '@/providers/voice';
 import { initMonitoring, wrapRoot } from '@/lib/monitoring';
-import { useLiveUpdates } from '@/lib/live-updates';
+import { startupUpdate, useLiveUpdates } from '@/lib/live-updates';
 import { colors } from '@/theme';
 
 export { ErrorBoundary } from '@/components/error-boundary';
@@ -115,9 +115,16 @@ function RootLayout() {
     PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold,
   });
 
+  // A cold start first looks for a newer update and, if it arrives within a few seconds, reloads
+  // into it behind the splash screen (lib/live-updates), so nobody starts on old code.
+  const [updateChecked, setUpdateChecked] = useState(false);
   useEffect(() => {
-    if (fontsLoaded || fontError) SplashScreen.hideAsync().catch(() => {});
-  }, [fontsLoaded, fontError]);
+    void startupUpdate().finally(() => setUpdateChecked(true));
+  }, []);
+
+  useEffect(() => {
+    if (updateChecked && (fontsLoaded || fontError)) SplashScreen.hideAsync().catch(() => {});
+  }, [updateChecked, fontsLoaded, fontError]);
 
   useEffect(() => {
     track('app_open', { platform: Platform.OS });
