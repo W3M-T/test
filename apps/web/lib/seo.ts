@@ -6,7 +6,7 @@ import { HUB_PATH, picksOf, plainText, type MarketingPage } from '@/lib/marketin
 
 /** One-sentence definition used for the homepage, JSON-LD and llms.txt. */
 export const SITE_DESCRIPTION =
-  'Poddn is a voice network for every kind of parent. Moms, dads, grandparents, step-parents, foster parents and guardians share short pods. No camera, ever.';
+  'Poddn is a voice-first parenting network: the village, in your pocket. Moms, dads, grandparents and aunties share short voice pods. No camera, ever.';
 
 /** Who Poddn is for (schema.org audience). */
 export const AUDIENCE = 'Parents of every kind: moms, dads, grandparents, step-parents, single parents, foster and adoptive parents, guardians and kinship carers';
