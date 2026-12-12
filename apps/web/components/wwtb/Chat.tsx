@@ -888,7 +888,7 @@ export function ChatScreen() {
   const members = page?.members ?? [];
 
   return (
-    <Shell base={base} name={me.name} hue={me.hue} email={me.email} isAdmin={me.isAdmin} active="chat" onSignOut={signOut} fill>
+    <Shell base={base} name={me.name} hue={me.hue} email={me.email} isAdmin={me.isAdmin} active="chat" onSignOut={signOut} fill bare>
       <div className="chat">
         {/* No title row: the Chat tab already says where you are, and the room goes to the messages. */}
         <h1 className="sr-only">Team chat</h1>

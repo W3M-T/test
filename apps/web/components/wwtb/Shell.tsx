@@ -18,6 +18,11 @@ export interface ShellProps {
   wide?: boolean;
   /** Exactly one screen tall, for the chat (its list scrolls, the composer stays put). */
   fill?: boolean;
+  /**
+   * No header (logo, account menu): just the section tabs, so the chat gets the room. Settings and
+   * Sign out are in the header on every other section.
+   */
+  bare?: boolean;
   onSignOut?: () => void;
   children: ReactNode;
 }
@@ -77,8 +82,20 @@ function Tabs({ base, active, admin, unread = 0, className, style }: { base: str
  * Header, section tabs and page background. On phones the tabs sit under the header (Board,
  * Chat, Rundown, Past; the admin finds Admin in the account menu); on laptops they sit in the header.
  */
-export function Shell({ base, name, hue, email, isAdmin, active, wide, fill, onSignOut, children }: ShellProps) {
+export function Shell({ base, name, hue, email, isAdmin, active, wide, fill, bare, onSignOut, children }: ShellProps) {
   const unread = useChatUnread(active);
+  if (bare) {
+    return (
+      <div className={`pd${wide ? ' wide' : ''}${fill ? ' fill' : ''}`}>
+        <div className="bare-tabs">
+          {/* Phones keep the four sections (as under the header); laptops also get Admin. */}
+          <div className="only-phone"><Tabs base={base} active={active} admin={false} unread={unread} className="tph" /></div>
+          <div className="only-wide"><Tabs base={base} active={active} admin={isAdmin} unread={unread} className="dk" style={{ width: 'fit-content' }} /></div>
+        </div>
+        <main style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>{children}</main>
+      </div>
+    );
+  }
   return (
     <div className={`pd${wide ? ' wide' : ''}${fill ? ' fill' : ''}`}>
       <header className="hd app-hd">
