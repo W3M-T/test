@@ -890,22 +890,13 @@ export function ChatScreen() {
   return (
     <Shell base={base} name={me.name} hue={me.hue} email={me.email} isAdmin={me.isAdmin} active="chat" onSignOut={signOut} fill>
       <div className="chat">
-        <div className="chd">
-          <div style={{ minWidth: 0 }}>
-            <h1 className="cht">Team chat</h1>
-            <div className="chs">
-              <span className="cstack" aria-hidden="true">
-                {members.slice(0, 6).map((m) => <Avatar key={m.id} name={m.name} hue={m.hue} size={22} />)}
-              </span>
-              <span className="t3">{members.map((m) => m.name).join(', ')}</span>
-            </div>
-          </div>
-          {canPost ? (
-            <button type="button" className="btn bg sm" onClick={() => void summarize()} disabled={summarizing || messages.length === 0}>
-              <IconSparkle /> <span className="cfull">Catch me up</span><span className="cshort">Catch up</span>
-            </button>
-          ) : null}
-        </div>
+        {/* No title row: the Chat tab already says where you are, and the room goes to the messages. */}
+        <h1 className="sr-only">Team chat</h1>
+        {canPost && messages.length > 0 ? (
+          <button type="button" className="ccatch" onClick={() => void summarize()} disabled={summarizing}>
+            <IconSparkle /> Catch up
+          </button>
+        ) : null}
 
         <div className="clist" ref={list} onScroll={onScroll} aria-live="polite" aria-relevant="additions">
           {page === null ? (
