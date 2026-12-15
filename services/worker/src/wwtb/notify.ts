@@ -87,6 +87,85 @@ export function createWebPushSender(vapid: VapidConfig, send: SendNotification =
   };
 }
 
+// ------------------------------------------------------------------ the Poddn app (Expo push)
+/** A team member's phones with the Poddn app signed in (public.push_tokens). */
+export interface AppTarget {
+  member_id: number;
+  tokens: string[];
+  unread?: number;
+}
+
+export interface AppSendResult {
+  ok: number;
+  failed: number;
+  /** Tokens Expo says are no longer registered (the app was removed, or signed out). */
+  gone: string[];
+}
+
+export interface AppSender {
+  send(targets: AppTarget[], message: PushMessage): Promise<AppSendResult>;
+}
+
+const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
+const EXPO_TOKEN = /^Expo(nent)?PushToken\[[A-Za-z0-9_-]{1,200}\]$/;
+
+/**
+ * The phone notification. `data.wwtb` is the WWTB page to open inside the app (the app's push
+ * handler routes it to its WWTB screen); the app icon's badge is left to Poddn's own count.
+ */
+export function appMessages(targets: AppTarget[], message: PushMessage) {
+  const chat = message.tag.startsWith('wwtb-chat');
+  return targets.flatMap((t) =>
+    [...new Set(t.tokens ?? [])].filter((to) => EXPO_TOKEN.test(to)).map((to) => ({
+      to,
+      title: message.title.slice(0, 120),
+      body: message.body.slice(0, 400),
+      sound: 'default' as const,
+      priority: chat ? ('high' as const) : ('default' as const),
+      ttl: chat ? 6 * 3600 : 24 * 3600,
+      data: { wwtb: message.url, tag: message.tag },
+    })),
+  );
+}
+
+export function createExpoAppSender(accessToken: string | null, fetchImpl: typeof fetch = fetch): AppSender {
+  return {
+    async send(targets, message) {
+      const all = appMessages(targets, message);
+      const result: AppSendResult = { ok: 0, failed: 0, gone: [] };
+      for (let i = 0; i < all.length; i += 100) {
+        const chunk = all.slice(i, i + 100);
+        try {
+          const res = await fetchImpl(EXPO_PUSH_URL, {
+            method: 'POST',
+            headers: {
+              accept: 'application/json',
+              'content-type': 'application/json',
+              ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
+            },
+            body: JSON.stringify(chunk),
+            signal: AbortSignal.timeout(15_000),
+          });
+          if (!res.ok) {
+            result.failed += chunk.length;
+            continue;
+          }
+          const body = (await res.json()) as { data?: { status: string; details?: { error?: string } }[] };
+          chunk.forEach((m, j) => {
+            const d = body.data?.[j];
+            if (d?.status === 'ok') result.ok += 1;
+            else if (d?.details?.error === 'DeviceNotRegistered') result.gone.push(m.to);
+            else result.failed += 1;
+          });
+        } catch {
+          result.failed += chunk.length;
+        }
+      }
+      return result;
+    },
+  };
+}
+
 // ------------------------------------------------------------------ email
 export interface OutgoingEmail {
   to: string;

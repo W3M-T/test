@@ -115,7 +115,7 @@ const config: ExpoConfig = {
     [
       'expo-image-picker',
       {
-        photosPermission: 'Poddn uses your photo library so you can choose a profile picture.',
+        photosPermission: 'Poddn uses your photo library so you can choose a profile picture and share photos in your team chat.',
         cameraPermission: false,
         microphonePermission: false,
       },

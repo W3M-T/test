@@ -10,12 +10,12 @@
  * (POST /api/auth/wwtb-join). People who already have a Poddn account sign in and enter the code.
  */
 import type { SupabaseClient, User } from '@supabase/supabase-js';
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GoogleButton } from '@/components/auth/GoogleButton';
 import { SignInPanel } from '@/components/SignInPanel';
 import { postJson } from '@/lib/auth-client';
-import { browserSupabase } from '@/lib/client-data';
 import { createWwtbApi, type WwtbApi } from '@/lib/wwtb/api';
+import { appUser, closeApp, isEmbedded, wwtbSupabase } from '@/lib/wwtb/embedded';
 import { errorText, WwtbContext, type WwtbCtx } from './context';
 
 const CODE_KEY = 'wwtb-team-code';
@@ -343,16 +343,17 @@ export function CodeForm({ who, initial = '', error: initialError = null, confir
         </button>
       </form>
       <button type="button" className="btn bg bw" onClick={onSignOut}>
-        Use a different account
+        {isEmbedded() ? 'Back to Poddn' : 'Use a different account'}
       </button>
     </>
   );
 }
 
 export function WwtbGate({ base, children }: { base: string; children: ReactNode }) {
-  const sb = browserSupabase();
+  const sb = wwtbSupabase();
   const api = useMemo(() => (sb ? createWwtbApi(sb) : null), [sb]);
-  const [phase, setPhase] = useState<'auth' | 'join' | 'checking' | 'denied' | 'ready' | 'error'>('auth');
+  // 'boot' until mounted: inside the Poddn app there is no sign-in card at all (see embedded.ts).
+  const [phase, setPhase] = useState<'boot' | 'auth' | 'join' | 'checking' | 'denied' | 'ready' | 'error'>('boot');
   const [ctx, setCtx] = useState<WwtbCtx | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [code, setCode] = useState('');
@@ -379,6 +380,8 @@ export function WwtbGate({ base, children }: { base: string; children: ReactNode
   }, [fromLink, sb]);
 
   const signOut = useCallback(() => {
+    // Inside the Poddn app, signing out is the app's job: this just goes back to Poddn.
+    if (isEmbedded()) return closeApp();
     // A team code is personal: don't leave it in the browser for the next person to sign in.
     storeCode(null);
     void sb?.auth.signOut().then(() => window.location.assign(base || '/'));
@@ -436,6 +439,25 @@ export function WwtbGate({ base, children }: { base: string; children: ReactNode
     [api, enter],
   );
   const onSignedIn = useCallback((u: User) => afterSignIn(u, false), [afterSignIn]);
+
+  // Mounted: in the Poddn app, go straight in with the app's account; on the web, show sign-in.
+  const booted = useRef(false);
+  useEffect(() => {
+    if (booted.current) return;
+    booted.current = true;
+    if (!isEmbedded()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPhase((p) => (p === 'boot' ? 'auth' : p));
+      return;
+    }
+    const u = appUser();
+    if (!u || !api) {
+      setError('Open WWTB again from the Poddn app.');
+      setPhase('error');
+      return;
+    }
+    afterSignIn({ id: u.id, email: u.email ?? undefined } as User, false);
+  }, [api, afterSignIn]);
   const onJoined = useCallback((u: User) => afterSignIn(u, true), [afterSignIn]);
 
   const redeem = useCallback(
@@ -457,6 +479,7 @@ export function WwtbGate({ base, children }: { base: string; children: ReactNode
   );
 
   if (phase === 'ready' && ctx) return <WwtbContext.Provider value={ctx}>{children}</WwtbContext.Provider>;
+  if (phase === 'boot') return <div className="pd center" aria-busy="true" />;
   if (phase === 'auth') return <SignInCard sb={sb} onSignedIn={onSignedIn} code={code} onCreate={() => setPhase('join')} />;
   if (phase === 'join') return <JoinForm key={code} sb={sb} initialCode={code} onJoined={onJoined} onBack={() => setPhase('auth')} />;
   return (

@@ -6,20 +6,17 @@ import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUnread } from '@/hooks/use-unread';
 import { getApi } from '@/lib/api';
-import { config } from '@/lib/config';
 import { useSession } from '@/providers/session';
-import { useToast } from '@/providers/toast';
 import { accentGradient, colors, fonts } from '@/theme';
 
 export function AccountMenu() {
   const { profile, signOut } = useSession();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const toast = useToast();
   const unread = useUnread();
   const [open, setOpen] = useState(false);
   const wwtb = useQuery({ queryKey: ['wwtb-member', profile?.id], queryFn: () => getApi().isWwtbMember(), enabled: !!profile, staleTime: 10 * 60_000 });
@@ -43,7 +40,7 @@ export function AccountMenu() {
     { label: 'Hands-free mode', onPress: () => go('/hands-free') },
     { label: 'Settings', onPress: () => go('/settings') },
     ...(wwtb.data === true
-      ? [{ label: 'WWTB dashboard', onPress: () => { setOpen(false); void Linking.openURL(config.wwtbUrl).catch(() => toast('Couldn’t open WWTB.', 'error')); } }]
+      ? [{ label: 'WWTB dashboard', onPress: () => go('/wwtb') }]
       : []),
     { label: 'Log out', onPress: () => { setOpen(false); void signOut(); } },
   ];

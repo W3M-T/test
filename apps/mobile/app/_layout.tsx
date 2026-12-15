@@ -153,6 +153,7 @@ function RootLayout() {
                         <Stack.Screen name="record" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
                         <Stack.Screen name="hands-free" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
                         <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
+                        <Stack.Screen name="wwtb" options={{ contentStyle: { backgroundColor: '#050505' } }} />
                         <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
                         <Stack.Screen
                           name="report"

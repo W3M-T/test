@@ -31,7 +31,7 @@ import { startScoring } from './scoring';
 import { initErrorReporter } from './sentry';
 import { createBlurbStore, createJobQueue, createServiceClient } from './supabase';
 import { createOpenAIChatSummarizer } from './wwtb/chat';
-import { checkRelay, createRelayMailer, createResendMailer, createWebPushSender, relayToken } from './wwtb/notify';
+import { checkRelay, createExpoAppSender, createRelayMailer, createResendMailer, createWebPushSender, relayToken } from './wwtb/notify';
 import { createOpenAISummarizer } from './wwtb/summarize';
 
 async function main() {
@@ -64,6 +64,8 @@ async function main() {
   const pushSender = config.vapidPublicKey && config.vapidPrivateKey
     ? createWebPushSender({ publicKey: config.vapidPublicKey, privateKey: config.vapidPrivateKey, subject: config.vapidSubject })
     : null;
+  // WWTB on team members' phones, through the Poddn app: the same Expo push as Poddn's own (PUSH_ENABLED).
+  const wwtbApps = config.pushEnabled ? createExpoAppSender(config.expoAccessToken) : null;
   // WWTB email: the worker's own Resend key if it has one, else the web app's relay (which has the site's key).
   const mailer = config.resendApiKey
     ? createResendMailer(config.resendApiKey, config.wwtbEmailFrom, `${config.wwtbUrl}/settings`)
@@ -105,7 +107,7 @@ async function main() {
     wwtb_summary: (job) => wwtbSummaryJob(job, { store, summarizer, budget, log: log.child({ component: 'wwtb' }) }),
     wwtb_chat_link: (job) => wwtbChatLinkJob(job, { store, log: log.child({ component: 'wwtb' }) }),
     wwtb_chat_summary: (job) => wwtbChatSummaryJob(job, { store, summarizer: chatSummarizer, budget }),
-    wwtb_notify: (job) => wwtbNotifyJob(job, { store, sender: pushSender, log: wwtbLog }),
+    wwtb_notify: (job) => wwtbNotifyJob(job, { store, sender: pushSender, apps: wwtbApps, log: wwtbLog }),
     wwtb_email_chat: (job) => wwtbEmailChatJob(job, { store, mailer, site: config.wwtbUrl, log: wwtbLog }),
     wwtb_email_board: (job) => wwtbEmailBoardJob(job, { store, mailer, site: config.wwtbUrl, log: wwtbLog }),
   });
