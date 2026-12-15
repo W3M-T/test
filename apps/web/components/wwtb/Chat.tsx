@@ -9,7 +9,6 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { browserSupabase } from '@/lib/client-data';
 import {
   buildRows, deletedText, EMOJI, isEmojiOnly, lastId, linkify, listNames, MAX_BODY, MAX_PHOTOS, mergeMessages, photoBox, QUICK_REACTIONS, seenBy, snippet, timeLabel,
   withoutHidden,
@@ -20,6 +19,7 @@ import type { ChatImage, ChatMessage, ChatPage, ChatRead } from '@/lib/wwtb/type
 import { Avatar } from './bits';
 import { cachedValue, rememberValue } from '@/lib/wwtb/cache';
 import { cacheKey, errorText, useWwtb } from './context';
+import { isEmbedded, pickPhotosFromApp, wwtbSupabase } from '@/lib/wwtb/embedded';
 import { Shell } from './Shell';
 
 const POLL_MS = 4000;
@@ -538,7 +538,11 @@ function Composer({
       <div className="cbar">
         <button type="button" className="cic" aria-label="Emoji" aria-expanded={emojiOpen} disabled={disabled} onClick={() => setEmojiOpen((o) => !o)}><IconSmile /></button>
         {!editing ? (
-          <button type="button" className="cic" aria-label="Add photos" disabled={disabled || photos.length >= MAX_PHOTOS || !sb} onClick={() => fileInput.current?.click()}><IconPhoto /></button>
+          <button type="button" className="cic" aria-label="Add photos" disabled={disabled || photos.length >= MAX_PHOTOS || !sb} onClick={() => {
+            // In the Poddn app the app picks from the photo library (no camera prompt); elsewhere, the file picker.
+            if (isEmbedded()) void pickPhotosFromApp().then((files) => { if (files.length) void addFiles(files); });
+            else fileInput.current?.click();
+          }}><IconPhoto /></button>
         ) : null}
         <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => { void addFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
         <label className="sr" htmlFor="wwtb-chat-input">Message</label>
@@ -600,7 +604,7 @@ interface ChatSnapshot {
 
 export function ChatScreen() {
   const { api, me, base, signOut } = useWwtb();
-  const sb = useMemo(() => browserSupabase(), []);
+  const sb = useMemo(() => wwtbSupabase(), []);
   // Back on the chat: show what was here a moment ago while the first load refreshes it.
   const snapKey = cacheKey(me, 'chat');
   const [snap] = useState(() => cachedValue<ChatSnapshot>(snapKey));

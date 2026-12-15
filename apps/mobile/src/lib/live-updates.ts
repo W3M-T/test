@@ -76,7 +76,8 @@ export function startupUpdate(): Promise<void> {
 export function safeToReload(s: { pending: boolean; cameToForeground: boolean; playing: boolean; narrating: boolean; pathname: string }): boolean {
   if (!s.pending || !s.cameToForeground) return false;
   if (s.playing || s.narrating) return false;
-  return !s.pathname.startsWith('/record');
+  // Not mid-recording, and not inside WWTB (a reload would drop a half-typed chat message).
+  return !s.pathname.startsWith('/record') && !s.pathname.startsWith('/wwtb');
 }
 
 /** What the app is running, for Settings: the store build's own code, or an update and its date. */

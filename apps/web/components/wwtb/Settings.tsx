@@ -10,6 +10,7 @@ import {
   usedInstallPrompt, WWTB_VAPID_PUBLIC_KEY, workerRegistration,
 } from '@/lib/wwtb/pwa';
 import type { NotifyPrefs, NotifySettings, PushDevice } from '@/lib/wwtb/types';
+import { isEmbedded } from '@/lib/wwtb/embedded';
 import { errorText, useWwtb } from './context';
 import { Shell } from './Shell';
 
@@ -122,6 +123,7 @@ function PushSection({ settings, onChange, onPrefs }: { settings: Extract<Notify
   useEffect(() => {
     let live = true;
     (async () => {
+      if (isEmbedded()) { if (live) setState('unsupported'); return; }
       if (!pushSupported()) {
         const ios = platformOf(navigator.userAgent, navigator.maxTouchPoints) === 'ios';
         if (live) setState(ios && !isStandalone() ? 'needs-install' : 'unsupported');
@@ -218,9 +220,22 @@ function PushSection({ settings, onChange, onPrefs }: { settings: Extract<Notify
 
   const on = state === 'on' && known;
   const prefs = settings.prefs;
+  const embedded = isEmbedded();
+  const phones = settings.app_devices ?? 0;
+  const canTest = settings.devices.length > 0 || (prefs.push_app && phones > 0);
   return (
     <Section id="push-h" eyebrow="Notifications" title="Push notifications">
-      <div className="srow">
+      <Toggle
+        label="Poddn app"
+        hint={phones > 0
+          ? `On your phone, through the Poddn app${phones > 1 ? ` (${phones} phones)` : ''}.`
+          : embedded
+            ? 'Allow notifications for Poddn in your phone’s settings, then come back.'
+            : 'Get the Poddn app on your phone, sign in, and allow notifications.'}
+        on={prefs.push_app}
+        onChange={(v) => onPrefs({ push_app: v })}
+      />
+      {embedded ? null : <div className="srow">
         <span className="stx">
           <b>This device</b>
           <span className="t3">
@@ -237,7 +252,7 @@ function PushSection({ settings, onChange, onPrefs }: { settings: Extract<Notify
         ) : on ? (
           <button type="button" className="btn bg sm" disabled={busy} onClick={() => void turnOff()}>Turn off</button>
         ) : null}
-      </div>
+      </div>}
 
       {flash ? <div className={`nt ${flash.ok ? 'ok' : 'err'}`} role={flash.ok ? 'status' : 'alert'}>{flash.text}</div> : null}
 
@@ -250,10 +265,14 @@ function PushSection({ settings, onChange, onPrefs }: { settings: Extract<Notify
       />
       <Toggle label="Board updates" hint="A new board opens, topics are added, the week closes or moves." on={prefs.push_board} onChange={(v) => onPrefs({ push_board: v })} />
 
-      {settings.devices.length > 0 ? (
+      {canTest && (embedded || settings.devices.length === 0) ? (
+        <button type="button" className="btn bq sm" style={{ height: 36, padding: 0, alignSelf: 'flex-start' }} disabled={busy} onClick={() => void test()}>Send a test</button>
+      ) : null}
+
+      {!embedded && settings.devices.length > 0 ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-            <b style={{ fontSize: 15 }}>Your devices</b>
+            <b style={{ fontSize: 15 }}>Your browsers</b>
             <button type="button" className="btn bq sm" style={{ height: 36, padding: 0 }} disabled={busy} onClick={() => void test()}>Send a test</button>
           </div>
           <ul className="sdev">
@@ -311,7 +330,7 @@ export function SettingsScreen() {
           <h1 className="h1">Settings</h1>
         </div>
 
-        <InstallSection />
+        {isEmbedded() ? null : <InstallSection />}
 
         {saveError ? <div className="nt err" role="alert">{saveError}</div> : null}
 

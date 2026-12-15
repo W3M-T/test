@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { wwtbEmailBoardJob, wwtbEmailChatJob, wwtbNotifyJob } from '../src/jobs/wwtbNotify';
 import type { JobRow } from '../src/supabase';
 import {
-  boardEmails, chatDigestEmail, checkRelay, createRelayMailer, createResendMailer, relayToken, createWebPushSender, isPushEndpoint, type OutgoingEmail, type PushOutcome, type PushSender, pushPayload,
+  appMessages, boardEmails, chatDigestEmail, checkRelay, createExpoAppSender, createRelayMailer, createResendMailer, relayToken, createWebPushSender, isPushEndpoint, type OutgoingEmail, type PushOutcome, type PushSender, pushPayload,
 } from '../src/wwtb/notify';
 
 function job(type: string, payload: Record<string, unknown>): JobRow {
@@ -211,5 +211,45 @@ describe('emails', () => {
     expect(await wwtbEmailBoardJob(job('wwtb_email_board', { message_id: 3, kind: 'week_opened' }), { store: s, mailer: null, site: 'x' })).toBe('off');
     expect(await wwtbEmailChatJob(job('wwtb_email_chat', { member_id: 4 }), { store: s, mailer: null, site: 'x' })).toBe('off');
     await expect(wwtbEmailChatJob(job('wwtb_email_chat', {}), { store: s, mailer, site: 'x' })).rejects.toThrow('member_id');
+  });
+});
+
+describe('wwtb_notify to the Poddn app', () => {
+  const input = {
+    title: 'Fay', body: 'Anyone seen it?', url: '/chat', tag: 'wwtb-chat',
+    subs: [],
+    apps: [{ member_id: 2, tokens: ['ExponentPushToken[aaa]', 'ExponentPushToken[bbb]', 'not-a-token'], unread: 4 }, { member_id: 3, tokens: ['ExponentPushToken[ccc]'] }],
+  };
+
+  it('builds one notification per phone, opening the WWTB page in the app', () => {
+    const m = appMessages(input.apps, input);
+    expect(m.map((x) => x.to)).toEqual(['ExponentPushToken[aaa]', 'ExponentPushToken[bbb]', 'ExponentPushToken[ccc]']);
+    expect(m[0]).toMatchObject({ title: 'Fay', body: 'Anyone seen it?', sound: 'default', priority: 'high', data: { wwtb: '/chat', tag: 'wwtb-chat' } });
+    expect(appMessages(input.apps, { ...input, tag: 'wwtb-board-9', url: '/' })[0]).toMatchObject({ priority: 'default', data: { wwtb: '/' } });
+  });
+
+  it('posts to Expo, and drops phones that are gone', async () => {
+    const posted: { url: string; body: unknown[]; auth: string | null }[] = [];
+    const fakeFetch = (async (url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      posted.push({ url, body, auth: (init.headers as Record<string, string>).authorization ?? null });
+      return new Response(JSON.stringify({ data: [{ status: 'ok' }, { status: 'error', details: { error: 'DeviceNotRegistered' } }, { status: 'error', details: { error: 'MessageRateExceeded' } }] }));
+    }) as unknown as typeof fetch;
+    const s = store({ wwtb_worker_notify_input: input });
+    const out = await wwtbNotifyJob(job('wwtb_notify', { message_id: 5 }), { store: s, sender: null, apps: createExpoAppSender('tok', fakeFetch) });
+    expect(out).toEqual({ ok: 1, gone: 1, failed: 1 });
+    expect(posted[0]!.url).toBe('https://exp.host/--/api/v2/push/send');
+    expect(posted[0]!.auth).toBe('Bearer tok');
+    expect(posted[0]!.body).toHaveLength(3);
+    expect(s.calls.map((c) => c.name)).toEqual(['wwtb_worker_notify_input', 'wwtb_worker_app_push_gone']);
+    expect(s.calls[1]!.args).toEqual({ p_tokens: ['ExponentPushToken[bbb]'] });
+  });
+
+  it('browsers and phones together; phones only when app push is off for the worker', async () => {
+    const both = { ...input, subs: [SUB(1, 'https://fcm.googleapis.com/a')] };
+    const web: PushSender = { async send() { return 'ok'; } };
+    const apps = { async send() { return { ok: 3, failed: 0, gone: [] }; } };
+    expect(await wwtbNotifyJob(job('wwtb_notify', { message_id: 5 }), { store: store({ wwtb_worker_notify_input: both }), sender: web, apps })).toEqual({ ok: 4, gone: 0, failed: 0 });
+    expect(await wwtbNotifyJob(job('wwtb_notify', { message_id: 5 }), { store: store({ wwtb_worker_notify_input: input }), sender: web, apps: null })).toBe('off');
   });
 });

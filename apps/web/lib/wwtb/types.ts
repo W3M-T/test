@@ -153,6 +153,8 @@ export interface NotifyPrefs {
   push_board: boolean;
   email_chat: boolean;
   email_board: boolean;
+  /** Notifications on the phone, through the Poddn app (on by default). */
+  push_app: boolean;
 }
 
 export interface PushDevice {
@@ -165,4 +167,4 @@ export interface PushDevice {
 
 export type NotifySettings =
   | { member: false }
-  | { member: true; email: string | null; prefs: NotifyPrefs; devices: PushDevice[] };
+  | { member: true; email: string | null; prefs: NotifyPrefs; devices: PushDevice[]; app_devices?: number };

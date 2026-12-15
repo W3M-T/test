@@ -57,6 +57,8 @@ if (Platform.OS !== 'web') {
 /** Where a tapped notification should take the user. */
 export function routeForNotification(data: Record<string, unknown> | undefined): string | null {
   if (!data) return null;
+  // WWTB (team members): the board page, inside the app.
+  if (typeof data.wwtb === 'string' && data.wwtb.startsWith('/')) return `/wwtb?path=${encodeURIComponent(data.wwtb)}`;
   if (typeof data.blurb_id === 'string') return `/blurb/${data.blurb_id}?autoplay=1`;
   if (typeof data.handle === 'string') return `/u/${data.handle}`;
   if (typeof data.url === 'string' && data.url.startsWith('/')) return data.url;

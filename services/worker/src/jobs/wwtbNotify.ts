@@ -1,8 +1,8 @@
 /**
  * WWTB notification jobs, queued by the database (see 20261210000001_wwtb_delete_notify.sql).
  *
- * 'wwtb_notify': a push for a new chat message or board update (or a test from Settings). The
- *   database picks the devices from each person's settings and leaves out the author and anyone
+ * 'wwtb_notify': a push for a new chat message or board update (or a test from Settings), to
+ *   browsers and to team members' phones with the Poddn app. The database picks the devices from each person's settings and leaves out the author and anyone
  *   with the chat open. Devices the push service says are gone are removed.
  * 'wwtb_email_chat': the missed-chat digest for one person, 15 minutes after a message they
  *   haven't read, at most once every 3 hours.
@@ -15,32 +15,55 @@ import type { Logger } from '../log';
 import { silentLogger } from '../log';
 import type { BlurbStore, JobRow } from '../supabase';
 import {
-  type BoardEmailInput, boardEmails, type ChatDigestInput, chatDigestEmail, type Mailer, type PushMessage, type PushSender, type PushTarget,
+  type AppSender, type AppTarget, type BoardEmailInput, boardEmails, type ChatDigestInput, chatDigestEmail, type Mailer, type PushMessage, type PushSender, type PushTarget,
 } from '../wwtb/notify';
 
 export interface WwtbNotifyDeps {
   store: Pick<BlurbStore, 'rpc'>;
+  /** Browsers (Web Push). Null without VAPID keys. */
   sender: PushSender | null;
+  /** Team members' phones with the Poddn app (Expo push). Null when push is off for the worker. */
+  apps?: AppSender | null;
   log?: Logger;
 }
 
 interface NotifyInput extends PushMessage {
-  subs: PushTarget[];
+  subs?: PushTarget[];
+  apps?: AppTarget[];
 }
 
 export async function wwtbNotifyJob(job: JobRow, deps: WwtbNotifyDeps): Promise<{ ok: number; gone: number; failed: number } | 'stale' | 'off'> {
   const log = deps.log ?? silentLogger;
   const input = await deps.store.rpc<NotifyInput | null>('wwtb_worker_notify_input', { p_payload: job.payload ?? {} });
-  if (!input || !input.subs?.length) return 'stale';
-  if (!deps.sender) {
-    log.info('wwtb push skipped: VAPID keys not set', { job: job.id });
+  const subs = input?.subs ?? [];
+  const apps = input?.apps ?? [];
+  if (!input || (!subs.length && !apps.length)) return 'stale';
+  const sendWeb = subs.length > 0 && !!deps.sender;
+  const sendApps = apps.length > 0 && !!deps.apps;
+  if (!sendWeb && !sendApps) {
+    log.info('wwtb push skipped: no sender for these devices', { job: job.id, browsers: subs.length, phones: apps.length });
     return 'off';
   }
-  const sender = deps.sender;
-  const outcomes = await Promise.all(input.subs.map(async (s) => [s.id, await sender.send(s, input)] as const));
-  const ids = (o: string) => outcomes.filter(([, r]) => r === o).map(([id]) => id);
-  const result = { ok: ids('ok').length, gone: ids('gone').length, failed: ids('failed').length };
-  await deps.store.rpc('wwtb_worker_push_result', { p_ok: ids('ok'), p_gone: ids('gone'), p_failed: ids('failed') });
+  const result = { ok: 0, gone: 0, failed: 0 };
+
+  if (sendWeb) {
+    const sender = deps.sender!;
+    const outcomes = await Promise.all(subs.map(async (s) => [s.id, await sender.send(s, input)] as const));
+    const ids = (o: string) => outcomes.filter(([, r]) => r === o).map(([id]) => id);
+    result.ok += ids('ok').length;
+    result.gone += ids('gone').length;
+    result.failed += ids('failed').length;
+    await deps.store.rpc('wwtb_worker_push_result', { p_ok: ids('ok'), p_gone: ids('gone'), p_failed: ids('failed') });
+  }
+
+  if (sendApps) {
+    const r = await deps.apps!.send(apps, input);
+    result.ok += r.ok;
+    result.gone += r.gone.length;
+    result.failed += r.failed;
+    if (r.gone.length) await deps.store.rpc('wwtb_worker_app_push_gone', { p_tokens: r.gone });
+  }
+
   if (result.failed) log.warn('wwtb push: some devices failed', { job: job.id, ...result });
   return result;
 }

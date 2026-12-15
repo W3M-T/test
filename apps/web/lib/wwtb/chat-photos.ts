@@ -5,6 +5,7 @@
  * show them through short-lived signed links (cached until shortly before they expire).
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { appUser, isEmbedded } from './embedded';
 import type { ChatImage } from './types';
 
 export const CHAT_BUCKET = 'wwtb-chat';
@@ -70,10 +71,11 @@ export async function preparePhoto(file: File): Promise<{ blob: Blob; ext: 'jpg'
 
 /** Uploads a prepared photo into the sender's folder; resolves to what the message stores. */
 export async function uploadPhoto(sb: SupabaseClient, file: File): Promise<ChatImage> {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) throw new PhotoError('Sign in again to send photos.');
+  // Inside the Poddn app the client has no auth session of its own: the app's token says who this is.
+  const uid = isEmbedded() ? appUser()?.id : (await sb.auth.getSession()).data.session?.user.id;
+  if (!uid) throw new PhotoError('Sign in again to send photos.');
   const p = await preparePhoto(file);
-  const path = `${session.user.id}/${crypto.randomUUID()}.${p.ext}`;
+  const path = `${uid}/${crypto.randomUUID()}.${p.ext}`;
   const { error } = await sb.storage.from(CHAT_BUCKET).upload(path, p.blob, { contentType: p.type, upsert: false, cacheControl: '31536000' });
   if (error) throw new PhotoError('The photo didn’t upload. Check your connection and try again.');
   return { path, w: p.w, h: p.h };

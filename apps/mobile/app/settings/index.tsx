@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AccountScreen, Button, Faint, SettingsRow, SettingsSection, SettingsToggle } from '@/components/account-card';
 import { NotificationSections } from '@/components/settings/notification-sections';
 import { getApi } from '@/lib/api';
@@ -104,7 +104,7 @@ export default function Settings() {
         {wwtb.data === true && (
           <SettingsSection title="Team">
             <SettingsRow first title="WWTB dashboard" sub="Your team’s topic board, chat and rundown"
-              onPress={() => void Linking.openURL(config.wwtbUrl).catch(() => toast('Couldn’t open WWTB.', 'error'))} />
+              onPress={() => router.push('/wwtb')} />
           </SettingsSection>
         )}
 

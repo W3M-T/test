@@ -4,6 +4,7 @@ import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { Avatar } from './bits';
 import { href, WwtbContext } from './context';
 import { ChevronDown, Logo } from './icons';
+import { closeApp, isEmbedded } from '@/lib/wwtb/embedded';
 import { setBadge } from '@/lib/wwtb/pwa';
 
 export type Tab = 'board' | 'chat' | 'rundown' | 'past' | 'admin' | 'settings' | null;
@@ -78,16 +79,27 @@ function Tabs({ base, active, admin, unread = 0, className, style }: { base: str
   );
 }
 
+/** Inside the Poddn app: back to Poddn (the app's own screen behind WWTB). */
+function BackToPoddn() {
+  return (
+    <button type="button" className="wback" aria-label="Back to Poddn" onClick={closeApp}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+    </button>
+  );
+}
+
 /**
  * Header, section tabs and page background. On phones the tabs sit under the header (Board,
  * Chat, Rundown, Past; the admin finds Admin in the account menu); on laptops they sit in the header.
  */
 export function Shell({ base, name, hue, email, isAdmin, active, wide, fill, bare, onSignOut, children }: ShellProps) {
   const unread = useChatUnread(active);
+  const embedded = isEmbedded();
   if (bare) {
     return (
-      <div className={`pd${wide ? ' wide' : ''}${fill ? ' fill' : ''}`}>
+      <div className={`pd${wide ? ' wide' : ''}${fill ? ' fill' : ''}${embedded ? ' inapp' : ''}`}>
         <div className="bare-tabs">
+          {embedded ? <BackToPoddn /> : null}
           {/* Phones keep the four sections (as under the header); laptops also get Admin. */}
           <div className="only-phone"><Tabs base={base} active={active} admin={false} unread={unread} className="tph" /></div>
           <div className="only-wide"><Tabs base={base} active={active} admin={isAdmin} unread={unread} className="dk" style={{ width: 'fit-content' }} /></div>
@@ -97,9 +109,10 @@ export function Shell({ base, name, hue, email, isAdmin, active, wide, fill, bar
     );
   }
   return (
-    <div className={`pd${wide ? ' wide' : ''}${fill ? ' fill' : ''}`}>
+    <div className={`pd${wide ? ' wide' : ''}${fill ? ' fill' : ''}${embedded ? ' inapp' : ''}`}>
       <header className="hd app-hd">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 32, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: embedded ? 10 : 32, minWidth: 0 }}>
+          {embedded ? <BackToPoddn /> : null}
           <Link className="brand" href={href(base, '/')} aria-label="WWTB home">
             <Logo height={26} />
             WWTB
@@ -127,7 +140,7 @@ export function Shell({ base, name, hue, email, isAdmin, active, wide, fill, bar
               </Link>
             ) : null}
             <button type="button" className="btn bg sm bw" onClick={onSignOut}>
-              Sign out
+              {embedded ? 'Back to Poddn' : 'Sign out'}
             </button>
           </div>
         </details>
