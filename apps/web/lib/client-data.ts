@@ -8,6 +8,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BlurbCard, Comment, FeedRequest, ListenSource } from '@poddn/core';
 import { demoBlurb, demoComments, demoFeed, demoReplies } from './demo-feed';
 import { PENDING_COLUMNS, PENDING_STATUSES, visiblePending, type PendingPod } from './pending';
+import { moveSessionToSharedDomain, sessionCookieDomain } from './session-domain';
 import { publicBlurbs } from './visibility';
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
@@ -17,7 +18,12 @@ export const clientIsDemo = !URL_ || !KEY;
 let client: SupabaseClient | null = null;
 export function browserSupabase(): SupabaseClient | null {
   if (clientIsDemo) return null;
-  client ??= createBrowserClient(URL_, KEY);
+  if (!client) {
+    // One sign-in for poddn.com and wwtb.poddn.com (see session-domain.ts).
+    const domain = typeof window === 'undefined' ? undefined : sessionCookieDomain(window.location.hostname);
+    if (domain) moveSessionToSharedDomain(document, window.localStorage, domain, window.location.protocol === 'https:');
+    client = createBrowserClient(URL_, KEY, domain ? { cookieOptions: { domain } } : undefined);
+  }
   return client;
 }
 

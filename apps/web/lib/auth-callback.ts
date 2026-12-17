@@ -9,6 +9,7 @@ import { createServerClient } from '@supabase/ssr';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
 import { LINK_MESSAGES, safeNext } from './auth';
+import { sessionCookieDomain } from './session-domain';
 import { publicEnv } from './env';
 import { isWwtbHost } from './wwtb/host';
 
@@ -24,7 +25,10 @@ export type CallbackClientFactory = (req: NextRequest, res: NextResponse) => { a
 export const supabaseCallbackClient: CallbackClientFactory = (req, res) => {
   const { supabaseUrl, supabaseAnonKey } = publicEnv();
   if (!supabaseUrl || !supabaseAnonKey) return null;
+  // The same shared domain the browser uses, so a sign-in link works on both sites.
+  const domain = sessionCookieDomain(req.headers.get('x-forwarded-host') ?? req.headers.get('host'));
   return createServerClient(supabaseUrl, supabaseAnonKey, {
+    ...(domain ? { cookieOptions: { domain } } : {}),
     cookies: {
       getAll: () => req.cookies.getAll(),
       setAll: (list) => {
