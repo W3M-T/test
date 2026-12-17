@@ -178,6 +178,10 @@ export function createDemoApi(): PoddnApi {
     async signInWithIdToken() {
       throw new Error('Apple and Google sign-in need a live server. Use the email code in demo mode.');
     },
+    async signInWithPassword(email, password) {
+      if (!password) throw new Error('Enter your password.');
+      return this.verifyCode(email, '000000');
+    },
     async verifyCode(email, code) {
       await wait(400);
       if (!/^\d{6}$/.test(code)) throw new Error('Enter the 6-digit code (any 6 digits work in demo mode).');
