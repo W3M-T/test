@@ -25,7 +25,7 @@ export async function GET() {
       { src: `${base}/icons/maskable-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
-      { name: 'Team chat', short_name: 'Chat', url: `${base}/chat` },
+      { name: 'Board', short_name: 'Board', url: `${base}/board` },
       { name: 'Rundown', url: `${base}/rundown` },
     ],
   };

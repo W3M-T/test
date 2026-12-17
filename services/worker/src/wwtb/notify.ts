@@ -332,7 +332,8 @@ export interface BoardEmailInput {
 }
 
 export function boardEmails(input: BoardEmailInput, site: string): OutgoingEmail[] {
-  const url = `${site}${input.url === '/' ? '' : input.url}` || site;
+  // The chat is WWTB's home now; board news links to the board itself.
+  const url = `${site}${input.url === '/' ? '/board' : input.url}`;
   const settingsUrl = `${site}/settings`;
   const button = input.url === '/rundown' ? 'See the rundown' : 'Open the board';
   const text = `${input.body}\n\n${button}: ${url}\nChange your email settings: ${settingsUrl}`;

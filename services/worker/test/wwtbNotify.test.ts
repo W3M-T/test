@@ -132,7 +132,7 @@ describe('emails', () => {
       recipients: [{ email: 'a@x.com', name: 'A' }, { email: 'b@x.com', name: 'B' }] }, 'https://wwtb.poddn.com');
     expect(emails.map((e) => e.to)).toEqual(['a@x.com', 'b@x.com']);
     expect(emails[0]!.html).toContain('Open the board');
-    expect(emails[0]!.text).toContain('https://wwtb.poddn.com\n');
+    expect(emails[0]!.text).toContain('https://wwtb.poddn.com/board\n');
     const closed = boardEmails({ subject: 'x', body: 'y', url: '/rundown', recipients: [{ email: 'a@x.com', name: 'A' }] }, 'https://wwtb.poddn.com');
     expect(closed[0]!.text).toContain('https://wwtb.poddn.com/rundown');
   });
@@ -251,5 +251,14 @@ describe('wwtb_notify to the Poddn app', () => {
     const apps = { async send() { return { ok: 3, failed: 0, gone: [] }; } };
     expect(await wwtbNotifyJob(job('wwtb_notify', { message_id: 5 }), { store: store({ wwtb_worker_notify_input: both }), sender: web, apps })).toEqual({ ok: 4, gone: 0, failed: 0 });
     expect(await wwtbNotifyJob(job('wwtb_notify', { message_id: 5 }), { store: store({ wwtb_worker_notify_input: input }), sender: web, apps: null })).toBe('off');
+  });
+});
+
+describe('chat is WWTB home', () => {
+  it('board news opens the board, not the chat', async () => {
+    const seen: string[] = [];
+    const s = store({ wwtb_worker_notify_input: { title: 'WWTB board', body: 'A topic was added', url: '/', tag: 'wwtb-board-4', subs: [SUB(1, 'https://fcm.googleapis.com/a')] } });
+    await wwtbNotifyJob(job('wwtb_notify', { message_id: 4 }), { store: s, sender: { async send(_t, m) { seen.push(m.url); return 'ok'; } } });
+    expect(seen).toEqual(['/board']);
   });
 });
