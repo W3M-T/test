@@ -51,6 +51,8 @@ export interface PoddnApi {
   onAuthChange(cb: (profile: Profile | null) => void): () => void;
   sendCode(email: string): Promise<void>;
   verifyCode(email: string, code: string): Promise<Profile>;
+  /** Accounts that have a password (made on the website, or App Review's account). */
+  signInWithPassword(email: string, password: string): Promise<Profile>;
   /** Sign in with Apple / Google: an ID token from the native SDK, verified by Supabase. */
   signInWithIdToken(cred: { provider: 'apple' | 'google'; token: string; nonce?: string }): Promise<Profile>;
   signOut(): Promise<void>;

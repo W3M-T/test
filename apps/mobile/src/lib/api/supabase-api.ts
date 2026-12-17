@@ -79,6 +79,13 @@ export function createSupabaseApi(sb: SupabaseClient): PoddnApi {
       if (!p) throw new Error('Profile not found.');
       return p;
     },
+    async signInWithPassword(email, password) {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error || !data.user) throw new Error(error?.message === 'Invalid login credentials' ? 'That email and password don’t match.' : (error?.message ?? 'Signing in didn’t work. Try again.'));
+      const p = await profileById(data.user.id);
+      if (!p) throw new Error('Profile not found.');
+      return p;
+    },
     async signInWithIdToken({ provider, token, nonce }) {
       const { data, error } = await sb.auth.signInWithIdToken({ provider, token, ...(nonce ? { nonce } : {}) });
       if (error || !data.user) throw new Error(error?.message ?? 'Signing in didn’t work. Try again.');
