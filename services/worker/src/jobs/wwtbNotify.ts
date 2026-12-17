@@ -38,6 +38,8 @@ export async function wwtbNotifyJob(job: JobRow, deps: WwtbNotifyDeps): Promise<
   const subs = input?.subs ?? [];
   const apps = input?.apps ?? [];
   if (!input || (!subs.length && !apps.length)) return 'stale';
+  // "/" is the chat now (WWTB's home); board news opens the board.
+  if (input.url === '/') input.url = '/board';
   const sendWeb = subs.length > 0 && !!deps.sender;
   const sendApps = apps.length > 0 && !!deps.apps;
   if (!sendWeb && !sendApps) {

@@ -1,5 +1,6 @@
-import { BoardScreen } from '@/components/wwtb/Board';
+import { ChatScreen } from '@/components/wwtb/Chat';
 
-export default function WwtbBoardPage() {
-  return <BoardScreen />;
+// The team chat is WWTB's home: most of the time people just talk. The board is at /board.
+export default function WwtbHomePage() {
+  return <ChatScreen />;
 }

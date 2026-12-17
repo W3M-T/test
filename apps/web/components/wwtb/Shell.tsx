@@ -59,8 +59,9 @@ function useChatUnread(active: Tab): number {
 
 function Tabs({ base, active, admin, unread = 0, className, style }: { base: string; active: Tab; admin: boolean; unread?: number; className?: string; style?: React.CSSProperties }) {
   const tabs: [Tab, string, string][] = [
-    ['board', 'Board', '/'],
-    ['chat', 'Chat', '/chat'],
+    // The chat is home; the board is a tab away.
+    ['chat', 'Chat', '/'],
+    ['board', 'Board', '/board'],
     ['rundown', 'Rundown', '/rundown'],
     ['past', 'Past weeks', '/past'],
   ];

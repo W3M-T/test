@@ -83,7 +83,7 @@ export function TopicForm({ mode, base, cutoffText, heading, subline, notice, in
 
   return (
     <div className="narrow" style={{ display: 'flex', flexDirection: 'column', gap: 18, padding: '8px 16px 32px' }}>
-      <Link href={href(base, '/')} className="btn" style={{ alignSelf: 'flex-start', height: 44, padding: '0 8px', gap: 6, color: 'rgba(255,255,255,.76)' }}>
+      <Link href={href(base, '/board')} className="btn" style={{ alignSelf: 'flex-start', height: 44, padding: '0 8px', gap: 6, color: 'rgba(255,255,255,.76)' }}>
         <ArrowLeft />
         Board
       </Link>
@@ -160,7 +160,7 @@ export function TopicForm({ mode, base, cutoffText, heading, subline, notice, in
             {busy ? 'Saving…' : mode === 'new' ? 'Add topic' : 'Save changes'}
           </button>
           <Link
-            href={href(base, '/')}
+            href={href(base, '/board')}
             className="btn bg bl bw"
             onClick={() => {
               if (mode === 'new') {
@@ -234,7 +234,7 @@ export function NewTopicScreen() {
       }
       onSave={async (v) => {
         await api.addTopic(weekId, '', v.description, v.link);
-        router.push(`${href(base, '/')}?added=1`);
+        router.push(`${href(base, '/board')}?added=1`);
       }}
     />,
   );
@@ -256,7 +256,7 @@ export function EditTopicScreen({ topicId }: { topicId: number }) {
       <div className="narrow" style={{ padding: '40px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <h1 className="h1">Topic not found</h1>
         <p className="ds">You can only edit your own topics on this week’s board.</p>
-        <Link href={href(base, '/')} className="btn bp" style={{ alignSelf: 'flex-start' }}>
+        <Link href={href(base, '/board')} className="btn bp" style={{ alignSelf: 'flex-start' }}>
           Back to the board
         </Link>
       </div>,
@@ -279,7 +279,7 @@ export function EditTopicScreen({ topicId }: { topicId: number }) {
       }}
       onSave={async (v) => {
         await api.editTopic(topic.id, '', v.description, v.link);
-        router.push(href(base, '/'));
+        router.push(href(base, '/board'));
       }}
     />,
   );

@@ -552,7 +552,7 @@ function NotAdmin({ base }: { base: string }) {
     <div className="narrow" style={{ padding: '40px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
       <h1 className="h1">Admin only</h1>
       <p className="ds">Only the admin can open this page.</p>
-      <Link href={href(base, '/')} className="btn bp" style={{ alignSelf: 'flex-start' }}>
+      <Link href={href(base, '/board')} className="btn bp" style={{ alignSelf: 'flex-start' }}>
         Back to the board
       </Link>
     </div>

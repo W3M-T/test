@@ -4,7 +4,8 @@ import type { Tab } from '@/components/wwtb/Shell';
 export function tabOf(path: string, base: string): Tab {
   const p = (base && path.startsWith(base) ? path.slice(base.length) : path) || '/';
   const first = p.split('/')[1] ?? '';
-  if (first === '' || first === 'new' || first === 'edit') return 'board';
-  if (first === 'chat' || first === 'rundown' || first === 'past' || first === 'admin' || first === 'settings') return first;
+  if (first === '' || first === 'chat') return 'chat';
+  if (first === 'board' || first === 'new' || first === 'edit') return 'board';
+  if ( first === 'rundown' || first === 'past' || first === 'admin' || first === 'settings') return first;
   return null;
 }

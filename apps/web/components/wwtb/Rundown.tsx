@@ -164,7 +164,7 @@ export function RundownEmpty({ board, base }: { board: Board; base: string }) {
             : 'Nothing was picked for this show.'}
       </span>
       {week.status === 'locked' ? (
-        <Link href={href(base, '/')} className="btn bp sm" style={{ marginTop: 8 }}>
+        <Link href={href(base, '/board')} className="btn bp sm" style={{ marginTop: 8 }}>
           Go to the board
         </Link>
       ) : null}
@@ -195,7 +195,7 @@ export function RundownScreen() {
             week={board.week}
             picks={picks}
             now={new Date(board.now)}
-            changeHref={locked ? href(base, '/') : undefined}
+            changeHref={locked ? href(base, '/board') : undefined}
             onMove={locked ? async (t, d) => { await api.move(t.week_id, t.id, d); await load(); } : undefined}
           />
           {picks.length === 0 ? <RundownEmpty board={board} base={base} /> : null}

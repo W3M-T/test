@@ -201,12 +201,15 @@ describe('email relay (the worker sends WWTB email with the site\'s Resend key)'
 describe('quick tab switches', () => {
   it('knows which tab a path is under, on either host', async () => {
     const { tabOf } = await import('@/lib/wwtb/tabs');
-    expect(tabOf('/', '')).toBe('board');
+    // The chat is home; the board has its own path.
+    expect(tabOf('/', '')).toBe('chat');
+    expect(tabOf('/board', '')).toBe('board');
     expect(tabOf('/new', '')).toBe('board');
     expect(tabOf('/edit/4', '')).toBe('board');
     expect(tabOf('/chat', '')).toBe('chat');
     expect(tabOf('/past/2026-12-07', '')).toBe('past');
-    expect(tabOf('/wwtb', '/wwtb')).toBe('board');
+    expect(tabOf('/wwtb', '/wwtb')).toBe('chat');
+    expect(tabOf('/wwtb/board', '/wwtb')).toBe('board');
     expect(tabOf('/wwtb/settings', '/wwtb')).toBe('settings');
     expect(tabOf('/elsewhere', '')).toBeNull();
   });
