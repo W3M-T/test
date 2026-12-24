@@ -1,3 +1,4 @@
+import { APP_STORE_URL } from './app-store';
 import { BRAND, SUPPORT_EMAIL } from '@poddn/core';
 import type { Metadata } from 'next';
 import { publicEnv } from '@/lib/env';
@@ -89,6 +90,9 @@ export function homeJsonLd() {
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     audience: { '@type': 'Audience', audienceType: AUDIENCE },
     publisher: publisher(),
+    // The same network as an iPhone app.
+    sameAs: [APP_STORE_URL],
+    installUrl: APP_STORE_URL,
   };
 }
 

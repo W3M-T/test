@@ -1,3 +1,4 @@
+import { APP_STORE_URL } from '@/lib/app-store';
 import { ANON_DAILY_LIMIT, ANON_MIN_ACCOUNT_DAYS, ANON_MIN_AGE, BRAND, KINDS, MIN_AGE, RECORDABLE_KINDS, recordCapFor, SUPPORT_EMAIL, TAGS, TOPICS } from '@poddn/core';
 import { LEGAL } from '@/lib/legal';
 import { GROUP_LABELS, GROUPS, HUB_PATH, pagesIn } from '@/lib/marketing';
@@ -26,6 +27,7 @@ export function GET() {
     '- Follower count is not a ranking input. Each pod earns its own reach.',
     '- Listeners reply with their own voice (voice replies and duets) or with text comments.',
     '- Listen on phones, the web, Bluetooth earbuds, smart glasses, Alexa and Meta Quest, hands-free with voice commands.',
+    `- iPhone app: ${APP_STORE_URL} (free on the App Store).`,
     `- Free to listen and free to post. Minimum age ${MIN_AGE}. Anonymous posting: ${ANON_MIN_AGE}+, accounts at least ${ANON_MIN_ACCOUNT_DAYS} days old, up to ${ANON_DAILY_LIMIT} a day.`,
     `- Operated by ${LEGAL.entity}, Tulsa, Oklahoma, USA. Contact: ${SUPPORT_EMAIL}.`,
     `- Tagline: “${BRAND.tagline}” Website: ${absoluteUrl()}`,
