@@ -11,6 +11,7 @@ export * from './captions';
 export * from './big-captions';
 export * from './sound';
 export * from './waveform';
+export * from './speaker';
 export * from './pairing';
 export * from './api';
 export * from './handles';

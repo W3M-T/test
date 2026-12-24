@@ -1,8 +1,9 @@
 'use client';
 /**
- * The feed's "big captions" pod: the words a few at a time in large type over the topic-colour
- * glow, who's talking at the bottom left, and the waveform as a thin scrubber. With the sound off
- * (how the feed starts for someone new) the captions are the pod; with it on they follow the voice.
+ * The feed's "big captions" pod: a speaker in the topic colour that moves with the voice, the
+ * words a few at a time in large type under it, who's talking at the bottom left, and the waveform
+ * as a thin scrubber. With the sound off (how the feed starts for someone new) the captions are the
+ * pod; with it on they follow the voice.
  *
  * Line breaking and timing come from @poddn/core (big-captions.ts), the same as the phone app.
  */
@@ -13,9 +14,11 @@ import {
 import Link from 'next/link';
 import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { onCaptionSize, readCaptionSize } from '@/lib/resume';
+import { useSpeakerMotion } from '@/lib/use-speaker-motion';
 import { parentLabel } from '@/lib/visibility';
 import { PlayIcon, ReplayIcon, ReplyIcon, SoundOffIcon, SoundOnIcon, VerifiedIcon } from './Icons';
-import { Avatar } from './Visuals';
+import { Speaker } from './Speaker';
+import { Avatar, topicHue } from './Visuals';
 import { Waveform } from './Waveform';
 
 /** Your caption size (Settings → Listening). Standard until the browser's storage has been read. */
@@ -138,6 +141,8 @@ export function PodInfo({ blurb: b, following, onFollow, sound }: { blurb: Blurb
 
 export interface BigStageProps {
   blurb: BlurbCard;
+  /** This pod or a neighbour is on screen: only these keep a speaker, so a long feed stays light. */
+  near: boolean;
   timeMs: number;
   playing: boolean;
   /** The pod has been started (it may be paused). Before that the first phrase waits. */
@@ -170,6 +175,7 @@ export function BigStage(p: BigStageProps) {
   const size = p.size === 'off' ? 'standard' : p.size;
   const anonymous = b.is_anonymous && !b.viewer.is_author;
   const name = nameOf(b.author, anonymous);
+  const motion = useSpeakerMotion(b, p.started && ready, !p.silent);
   return (
     <>
       <div
@@ -180,11 +186,14 @@ export function BigStage(p: BigStageProps) {
         aria-label={p.silent ? `Turn the sound on for this pod by ${name}` : p.playing ? `Pause this pod by ${name}` : `Play this pod by ${name}`}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); p.onToggle(); } }}
       >
-        <span className="cap-glow" aria-hidden />
+        {p.near && <Speaker hue={topicHue(b.topic)} motion={motion} timeMs={p.timeMs} playing={p.playing}>
+          {/* Sound off with nothing to read: it's waiting for sound, and the pill says so. */}
+          {p.started && !p.playing && !p.ended && ready && (at.chunk || !p.silent) && <span className="cap-paused" aria-hidden><PlayIcon size={30} /></span>}
+        </Speaker>}
+        <div className={`cap-words ${size}`}>
         {p.ended ? (
           // Sound off: a tap on the card (not Replay) is still "tap for sound", from the start.
           <div className="end-card">
-            {b.title && <p className="end-quote">{b.title}</p>}
             <button type="button" className="btn btn-glass btn-sm" onClick={(e) => { e.stopPropagation(); p.onReplay(); }}><ReplayIcon size={16} /> Replay</button>
             <span className="end-next">Swipe for next</span>
           </div>
@@ -198,8 +207,7 @@ export function BigStage(p: BigStageProps) {
               : p.silent && <span className="end-next">{p.size === 'off' ? 'Captions are off' : 'Captions aren’t ready for this one'}</span>}
           </div>
         )}
-        {/* Sound off with nothing to read: it's waiting for sound, and the pill says so. */}
-        {p.started && !p.playing && !p.ended && ready && (at.chunk || !p.silent) && <span className="cap-paused" aria-hidden><PlayIcon size={30} /></span>}
+        </div>
       </div>
       <PodInfo blurb={b} following={p.following} onFollow={p.onFollow}
         sound={p.canMute && ready ? <SoundPill on={!p.silent} justOn={p.justOn} onTap={() => p.onSound(p.silent)} /> : undefined} />

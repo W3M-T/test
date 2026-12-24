@@ -429,23 +429,23 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 .page { --scrub: 50px; }
 .page.is-loud { --scrub: 74px; }
 .cap-zone {
-  position: relative; flex: 1; min-height: 0; margin-right: 56px; display: grid; place-items: center; cursor: pointer;
+  position: relative; flex: 1; min-height: 0; margin-right: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
   container-type: inline-size; border-radius: 24px; -webkit-tap-highlight-color: transparent;
 }
 .cap-zone:focus-visible { outline: 2px solid var(--accent-a); outline-offset: 2px; }
-.cap-glow {
-  position: absolute; left: 50%; top: 50%; width: min(340px, 112%); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
-  background: radial-gradient(circle, rgba(17, 232, 249, 0.34), transparent 65%); filter: blur(20px); opacity: 0.3; pointer-events: none; transition: opacity 0.4s ease;
-}
-.page.is-loud .cap-glow { opacity: 0.75; }
-.page.is-loud .cap-zone.playing .cap-glow { animation: cap-pulse 2.6s ease-in-out infinite; }
-@keyframes cap-pulse { 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); } }
+/* The speaker takes the room the words leave (components/Speaker.tsx sizes and paints it). Its light
+   reaches past its box, so nothing here clips. */
+.speaker { position: relative; flex: 1; min-height: 0; width: 100%; max-height: 360px; pointer-events: none; }
+.speaker canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+/* The words keep two lines of room, so the speaker holds still while phrases change length. */
+.cap-words { flex: none; width: 100%; display: grid; place-items: center; min-height: calc(var(--cap-size) * 2.3); }
+.cap-words:has(.intl) { min-height: calc(var(--cap-size) * 2.6); }
 .bigcap {
   position: relative; margin: 0; max-width: 100%; text-align: center; font-weight: 800; letter-spacing: -0.028em; line-height: 1.14;
   font-size: calc(var(--cap-size) * var(--fit, 1)); text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
 }
-.bigcap.standard { --cap-size: clamp(27px, 11.8cqw, 46px); }
-.bigcap.large { --cap-size: clamp(33px, 14.4cqw, 58px); }
+.cap-words.standard { --cap-size: clamp(27px, 11.8cqw, 46px); }
+.cap-words.large { --cap-size: clamp(33px, 14.4cqw, 58px); }
 .bigcap .l { display: block; white-space: nowrap; }
 .bigcap .said { color: #fff; }
 /* 3:1 or better against the darkened background at this size (large bold text). */
@@ -497,13 +497,11 @@ kbd { font-family: inherit; font-size: 12px; font-weight: 700; padding: 2px 7px;
 @media (prefers-reduced-motion: reduce) {
   /* No word-by-word sweep and no pulse: each phrase appears whole and simply gives way to the next. */
   .bigcap .said, .bigcap .now, .bigcap .next { color: #fff; background: none; filter: none; text-shadow: inherit; }
-  .page.is-loud .cap-zone.playing .cap-glow { animation: none; }
-  .cap-glow, .scrub .wave { transition: none; }
+  .scrub .wave { transition: none; }
 }
 @media (prefers-contrast: more) {
   .bigcap .next { color: rgba(255, 255, 255, 0.8); }
   .bigcap .now { background: none; color: #7df4ff; filter: none; text-decoration: underline; text-underline-offset: 0.12em; }
-  .cap-glow { display: none; }
 }
 /* Tall phones: the scrubber runs the full width under the rail, as designed. Shorter ones keep the rail low. */
 @media (max-width: 899px) and (min-height: 760px) {

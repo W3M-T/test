@@ -65,6 +65,8 @@ interface PageProps {
   counts?: Counts;
   index: number;
   active: boolean;
+  /** On screen or next to it: these pages keep a speaker. */
+  near: boolean;
   timeMs: number;
   playing: boolean;
   /** This pod has been started (playing or paused); before that its first phrase waits. */
@@ -109,6 +111,7 @@ const FeedPage = memo(function FeedPage(p: PageProps) {
         <HoldSpeedPill holding={hold.holding} rate={p.hold.rate} />
         <BigStage
           blurb={b}
+          near={p.near}
           timeMs={time}
           playing={p.active && p.playing}
           started={p.active && p.started}
@@ -899,6 +902,7 @@ export default function Listener({ initial, initialMode = 'for_you', initialTopi
             blurb={b}
             index={i}
             active={i === active}
+            near={Math.abs(i - active) <= 1}
             timeMs={i === active ? (started ? pb.timeMs : resuming ? resumeMs ?? 0 : 0) : 0}
             playing={i === active && pb.playing}
             started={started || (resuming && i === 0)}
