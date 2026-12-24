@@ -1246,3 +1246,9 @@ input.adm-input { min-width: min(320px, 100%); flex: 1; max-width: 420px; }
 @keyframes route-in { to { opacity: 1; } }
 @keyframes route-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .route-spin { animation-duration: 2s; } }
+
+/* App Store badge (Apple's artwork, unaltered; at least 40px tall) */
+.appstore-badge { display: inline-flex; align-self: flex-start; border-radius: 9px; }
+.appstore-badge img { display: block; height: 48px; width: auto; }
+.appstore-badge:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.l-store { margin-top: 16px; }

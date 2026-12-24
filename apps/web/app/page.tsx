@@ -1,3 +1,4 @@
+import { AppStoreBadge } from '@/components/AppStoreBadge';
 import { ANON_DAILY_LIMIT, ANON_MIN_ACCOUNT_DAYS, ANON_MIN_AGE, BRAND, brandHue, getTopic, MAX_BLURB_MINUTES, MIN_AGE, TOPICS } from '@poddn/core';
 import type { Metadata } from 'next';
 import Image, { type StaticImageData } from 'next/image';
@@ -103,6 +104,7 @@ export default function Home() {
                 <Link href="/signup" className="btn btn-primary">Join the village <ArrowRightIcon size={18} /></Link>
                 <Link href="/listen" className="btn btn-glass">Start listening</Link>
               </div>
+              <AppStoreBadge className="l-store" />
               <p className="l-promise">No camera, ever. Your kids stay off screen.</p>
             </div>
             <div className="l-hero-visual">
@@ -265,6 +267,7 @@ export default function Home() {
                 <Link href="/signup" className="btn btn-primary">Join free <ArrowRightIcon size={18} /></Link>
                 <Link href="/listen" className="btn btn-glass">Start listening</Link>
               </div>
+              <AppStoreBadge className="l-store" />
             </div>
             <Photo src={PHOTOS.porch} alt="A grandmother on a porch swing at golden hour, smiling as she records a voice note" sizes="(max-width: 860px) 100vw, 520px" position="center 30%" />
           </div>

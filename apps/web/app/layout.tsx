@@ -7,6 +7,7 @@ import { AppOpen } from '@/components/AppOpen';
 import { VisitBeacon } from '@/components/VisitBeacon';
 import { publicEnv } from '@/lib/env';
 import { OG_BASE, organizationJsonLd, SITE_DESCRIPTION, siteVerification, TWITTER_BASE } from '@/lib/seo';
+import { APP_STORE_ID } from '@/lib/app-store';
 import './globals.css';
 
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
@@ -17,6 +18,8 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   applicationName: BRAND.name,
   appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: 'black-translucent' },
+  // Safari on iPhone shows its "Open / Get" banner for the Poddn app.
+  itunes: { appId: APP_STORE_ID },
   openGraph: OG_BASE,
   twitter: TWITTER_BASE,
   // Let search and answer engines show full snippets and large image previews. Pages that set
